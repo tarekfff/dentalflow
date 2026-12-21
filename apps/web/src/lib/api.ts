@@ -1,7 +1,41 @@
 import "server-only";
 import { healthResponseSchema, type HealthResponse } from "@dentalflow/validation";
 
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+export const API_URL = process.env.API_URL ?? "http://localhost:4000";
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+  ) {
+    super(`API responded ${status}`);
+  }
+}
+
+/**
+ * Calls the NestJS API from the Next.js server. Pass the session token to act
+ * as the logged-in user; the browser never talks to the API directly.
+ */
+export async function apiFetch<T>(
+  path: string,
+  { token, body, ...init }: Omit<RequestInit, "body"> & { token?: string; body?: unknown } = {},
+): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (token) headers.set("authorization", `Bearer ${token}`);
+  if (body !== undefined) headers.set("content-type", "application/json");
+
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+    signal: init.signal ?? AbortSignal.timeout(10_000),
+  });
+  const text = await res.text();
+  const data: unknown = text ? JSON.parse(text) : undefined;
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data as T;
+}
 
 export type HealthResult =
   | { reachable: true; health: HealthResponse }

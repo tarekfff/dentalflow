@@ -6,16 +6,11 @@ export type Role = z.infer<typeof roleSchema>;
 /** Roles an owner can invite. A clinic has owners only by signing up. */
 export const invitableRoleSchema = z.enum(['DENTIST', 'RECEPTIONIST']);
 
-const emailSchema = z
-  .email({ error: 'Enter a valid email address' })
-  .trim()
-  .toLowerCase()
-  .max(254);
-const passwordSchema = z
-  .string()
-  .min(8, { error: 'Use at least 8 characters' })
-  .max(128);
-const nameSchema = z.string().trim().min(1, { error: 'Required' }).max(120);
+// No custom messages here: the API returns Zod's defaults, and the web app
+// passes its own French error map when it validates a form.
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
+const passwordSchema = z.string().min(8).max(128);
+const nameSchema = z.string().trim().min(1).max(120);
 
 export const signUpSchema = z.object({
   clinicName: nameSchema,
@@ -27,7 +22,7 @@ export type SignUpInput = z.infer<typeof signUpSchema>;
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, { error: 'Required' }).max(128),
+  password: z.string().min(1).max(128),
   /** Picks the clinic when the user belongs to several. */
   organizationSlug: z.string().trim().min(1).optional(),
 });

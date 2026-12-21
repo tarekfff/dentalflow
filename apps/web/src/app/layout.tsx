@@ -13,14 +13,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DentalFlow",
-  description: "Dental clinic appointment management",
+  title: { default: "DentalFlow", template: "%s · DentalFlow" },
+  description: "Rendez-vous, patients et suivis pour cabinets dentaires.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="fr"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
