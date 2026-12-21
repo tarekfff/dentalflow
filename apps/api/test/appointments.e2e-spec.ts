@@ -200,7 +200,7 @@ describe('Appointments (e2e)', () => {
       const results = await Promise.all(
         Array.from({ length: 6 }, () => book(a, at('15:00'))),
       );
-      const statuses = results.map((r) => r.status).sort();
+      const statuses = results.map((r) => r.status).sort((x, y) => x - y);
       expect(statuses).toEqual([201, 409, 409, 409, 409, 409]);
       const stored = await t.prisma.appointment.count({
         where: { status: { not: 'CANCELLED' } },
