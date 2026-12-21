@@ -129,6 +129,9 @@ importers:
       '@dentalflow/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@fullcalendar/react':
+        specifier: 7.2.0
+        version: 7.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(temporal-polyfill@1.0.9)
       '@hookform/resolvers':
         specifier: ^7.0.24
         version: 7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7)
@@ -165,6 +168,9 @@ importers:
       tailwind-merge:
         specifier: ^3.7.3
         version: 3.7.3
+      temporal-polyfill:
+        specifier: ^1.0.9
+        version: 1.0.9
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -516,6 +522,25 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@full-ui/headless-calendar@7.2.0':
+    resolution: {integrity: sha512-BL74QrAYpxuTceH2/EilmpPcLbdjsyQuDqE8ZgiZw3y8xd/odAfp6ElJn5PrRPX8/GjuekKyl1B62J5vDN9kEg==}
+    peerDependencies:
+      temporal-polyfill: ^1.0.7
+
+  '@fullcalendar/core@7.2.0':
+    resolution: {integrity: sha512-vJthiKOACvFEPNCGXt67wcsbp6IhXXJf6D2GshBLX5kkWN+fwrh+x6bbt6dvv8mlqE+fh7TfiGXZB2b7KTtFVw==}
+    peerDependencies:
+      '@full-ui/headless-calendar': 7.2.0
+      temporal-polyfill: ^1.0.7
+
+  '@fullcalendar/react@7.2.0':
+    resolution: {integrity: sha512-u8z6XV4ZP75AUgidU+O107iY/1pg/WrTTihxEA49Iby0fxfNeYQZAJae5fXlyUBt+VlH5afzbh97XrACs1bVtA==}
+    hasBin: true
+    peerDependencies:
+      react: ^17 || ^18 || ^19
+      react-dom: ^17 || ^18 || ^19
+      temporal-polyfill: ^1.0.7
 
   '@hookform/resolvers@7.0.24':
     resolution: {integrity: sha512-GwnBel9/XgCl5+TkeVDhQjTdsuXpyRdSw7GTbcLyGIxoTo/9Fg2FMzAFXn34Qk1JHWC0v0QxuS7ZAtj61qEJPA==}
@@ -5689,6 +5714,15 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
+  temporal-polyfill@1.0.9:
+    resolution: {integrity: sha512-DPZZyb4Q8fwVUtWCN0Ugj4ZEHC0BfNHJxqRkNKpCSC9A0m7KowVRBz6mq8SjVvafMG+f7y8uioOICCNmj+j84Q==}
+
+  temporal-spec@1.0.1:
+    resolution: {integrity: sha512-wxVoanmDeavXie1vu2JaQ3WIc3JZnWAOYFBsJyATaVsXsycKYUflGsyBmrRSnoCpZJpwPyr38VpgSUlQ8CbFxg==}
+
+  temporal-utils@1.0.5:
+    resolution: {integrity: sha512-8gRTzLbYDO3e4riWZ+wbKQ70Q8A5j8EI7fpSPgni151f/dDg26mPwfin1d/xk0TssDGuPE3hNfUwWsZf9DZi3A==}
+
   terser@5.51.4:
     resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
     engines: {node: '>=10'}
@@ -6360,6 +6394,23 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@full-ui/headless-calendar@7.2.0(temporal-polyfill@1.0.9)':
+    dependencies:
+      temporal-polyfill: 1.0.9
+
+  '@fullcalendar/core@7.2.0(@full-ui/headless-calendar@7.2.0(temporal-polyfill@1.0.9))(temporal-polyfill@1.0.9)':
+    dependencies:
+      '@full-ui/headless-calendar': 7.2.0(temporal-polyfill@1.0.9)
+      temporal-polyfill: 1.0.9
+
+  '@fullcalendar/react@7.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(temporal-polyfill@1.0.9)':
+    dependencies:
+      '@full-ui/headless-calendar': 7.2.0(temporal-polyfill@1.0.9)
+      '@fullcalendar/core': 7.2.0(@full-ui/headless-calendar@7.2.0(temporal-polyfill@1.0.9))(temporal-polyfill@1.0.9)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      temporal-polyfill: 1.0.9
 
   '@hookform/resolvers@7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7)':
     dependencies:
@@ -11944,6 +11995,15 @@ snapshots:
   tailwindcss@4.3.3: {}
 
   tapable@2.3.6: {}
+
+  temporal-polyfill@1.0.9:
+    dependencies:
+      temporal-spec: 1.0.1
+      temporal-utils: 1.0.5
+
+  temporal-spec@1.0.1: {}
+
+  temporal-utils@1.0.5: {}
 
   terser@5.51.4:
     dependencies:

@@ -3,17 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Mail, Pencil, Phone } from "lucide-react";
-import { formatPhone, type PatientDto } from "@dentalflow/validation";
+import { formatPhone, zonedDate, type AppointmentDto, type PatientDto } from "@dentalflow/validation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, apiFetch } from "@/lib/api";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 import { setPatientArchivedAction } from "../actions";
 import { PatientDialog } from "../patient-dialog";
+import { STATUS_BADGE } from "../../appointments/status-style";
 
 export const metadata: Metadata = { title: t.patients.title };
 
@@ -51,6 +53,15 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
     throw error;
   }
   const tz = user.organization.timezone;
+  const now = new Date();
+  const upcoming = await apiFetch<AppointmentDto[]>(
+    `/appointments?${new URLSearchParams({
+      patientId: patient.id,
+      from: now.toISOString(),
+      to: new Date(now.getTime() + 92 * 86_400_000).toISOString(),
+    })}`,
+    { token },
+  );
 
   return (
     <div className="grid gap-6">
@@ -141,8 +152,31 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
           <Card>
             <CardHeader>
               <CardTitle>{t.patients.upcoming}</CardTitle>
-              <CardDescription>{t.patients.upcomingEmpty}</CardDescription>
+              {upcoming.length === 0 ? <CardDescription>{t.patients.upcomingEmpty}</CardDescription> : null}
             </CardHeader>
+            {upcoming.length > 0 ? (
+              <CardContent>
+                <ul className="divide-y text-sm" data-testid="patient-upcoming">
+                  {upcoming.map((a) => (
+                    <li key={a.id}>
+                      <Link
+                        href={`/appointments?view=day&date=${zonedDate(new Date(a.startsAt), tz)}`}
+                        className="hover:bg-accent -mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-2 py-2"
+                      >
+                        <span className="font-medium tabular-nums">
+                          {formatDate(a.startsAt, tz)} · {formatTime(a.startsAt, tz)}
+                        </span>
+                        <span>{a.service.name}</span>
+                        <span className="text-muted-foreground">{a.dentist.displayName}</span>
+                        <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", STATUS_BADGE[a.status])}>
+                          {t.calendar.statuses[a.status]}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            ) : null}
           </Card>
           <Card>
             <CardHeader>
