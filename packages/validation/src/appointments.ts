@@ -36,6 +36,8 @@ export const createAppointmentSchema = z.object({
   serviceId: z.uuid(),
   startsAt: isoInstant,
   notes: z.string().trim().max(1000).optional(),
+  /** Book from a follow-up: the task becomes BOOKED and links this visit. */
+  followUpTaskId: z.uuid().optional(),
 });
 export type CreateAppointmentInput = z.input<typeof createAppointmentSchema>;
 export type CreateAppointmentValues = z.output<typeof createAppointmentSchema>;

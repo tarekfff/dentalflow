@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { t } from "@/i18n/fr";
 
 /** Updates ?q= as the person types (debounced); the server does the search. */
-export function PatientsSearch() {
+export function PatientsSearch({ placeholder = t.patients.searchPlaceholder }: { placeholder?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -34,8 +34,8 @@ export function PatientsSearch() {
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder={t.patients.searchPlaceholder}
-        aria-label={t.patients.searchPlaceholder}
+        placeholder={placeholder}
+        aria-label={placeholder}
         className="pl-8"
       />
     </div>

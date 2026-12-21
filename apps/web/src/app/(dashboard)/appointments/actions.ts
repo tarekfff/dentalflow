@@ -21,7 +21,9 @@ function failure(error: unknown): CalendarResult {
   if (error instanceof ApiError) {
     if (error.status === 409) {
       const message = (error.body as { message?: string } | undefined)?.message ?? "";
-      return { error: message.includes("no longer free") ? t.calendar.slotTaken : t.calendar.cannotMove };
+      if (message.includes("no longer free")) return { error: t.calendar.slotTaken };
+      if (message.includes("follow-up")) return { error: t.calendar.followUpClosed };
+      return { error: t.calendar.cannotMove };
     }
     if (error.status === 422) return { error: t.calendar.outsideHours };
   }
@@ -32,6 +34,7 @@ function failure(error: unknown): CalendarResult {
 function refresh() {
   revalidatePath("/appointments");
   revalidatePath("/overview");
+  revalidatePath("/follow-ups");
   revalidatePath("/patients/[id]", "page");
 }
 

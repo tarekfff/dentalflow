@@ -37,6 +37,7 @@ export function BookingDialog({
   services,
   timeZone,
   initialPatient,
+  followUp,
 }: {
   draft: BookingDraft | null;
   onClose: () => void;
@@ -44,6 +45,8 @@ export function BookingDialog({
   services: ServiceDto[];
   timeZone: string;
   initialPatient?: Pick<PatientDto, "id" | "firstName" | "lastName" | "phone">;
+  /** Booking from a follow-up: links the new visit to the task. */
+  followUp?: { id: string; reason: string; serviceId?: string | null };
 }) {
   const uid = useId();
   const activeDentists = dentists.filter((d) => d.active);
@@ -52,7 +55,9 @@ export function BookingDialog({
   const [patient, setPatient] = useState(initialPatient ?? null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PatientDto[]>([]);
-  const [serviceId, setServiceId] = useState(activeServices[0]?.id ?? "");
+  const [serviceId, setServiceId] = useState(
+    activeServices.find((s) => s.id === followUp?.serviceId)?.id ?? activeServices[0]?.id ?? "",
+  );
   const [dentistId, setDentistId] = useState(draft?.dentistId ?? activeDentists[0]?.id ?? "");
   const [date, setDate] = useState(draft?.date ?? "");
   const [startsAt, setStartsAt] = useState(draft?.startsAt ?? "");
@@ -101,6 +106,7 @@ export function BookingDialog({
         serviceId,
         startsAt,
         notes: notes || undefined,
+        followUpTaskId: followUp?.id,
       });
       if (result.ok) onClose();
       else {
@@ -116,7 +122,9 @@ export function BookingDialog({
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t.calendar.bookTitle}</DialogTitle>
-          <DialogDescription>{t.calendar.bookSubtitle}</DialogDescription>
+          <DialogDescription>
+            {followUp ? t.calendar.fromFollowUp(followUp.reason) : t.calendar.bookSubtitle}
+          </DialogDescription>
         </DialogHeader>
         <form
           method="post"

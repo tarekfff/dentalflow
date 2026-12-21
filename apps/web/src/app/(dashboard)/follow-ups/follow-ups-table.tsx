@@ -1,0 +1,367 @@
+"use client";
+
+import { useId, useState, useTransition } from "react";
+import Link from "next/link";
+import { CalendarPlus, MoreHorizontal } from "lucide-react";
+import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
+import {
+  FOLLOW_UP_TRANSITIONS,
+  formatPhone,
+  type DentistDto,
+  type FollowUpDto,
+  type FollowUpStatus,
+  type ServiceDto,
+} from "@dentalflow/validation";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { FormError } from "@/components/form-field";
+import { formatDate, formatDay, formatTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { t } from "@/i18n/fr";
+import { BookingDialog } from "../appointments/booking-dialog";
+import { followUpAction } from "./actions";
+import { FOLLOW_UP_BADGE } from "./follow-up-style";
+
+type Action = Exclude<FollowUpStatus, "BOOKED" | "PENDING">;
+
+const ACTION_LABEL: Record<Action, string> = {
+  CONTACTED: t.followUps.actions.contacted,
+  UNREACHABLE: t.followUps.actions.unreachable,
+  POSTPONED: t.followUps.actions.postpone,
+  COMPLETED: t.followUps.actions.complete,
+  CANCELLED: t.followUps.actions.cancel,
+};
+
+interface Handlers {
+  today: string;
+  timeZone: string;
+  onBook: (task: FollowUpDto) => void;
+  onAction: (task: FollowUpDto, action: Action) => void;
+}
+
+const features = tableFeatures({});
+const column = createColumnHelper<typeof features, FollowUpDto>();
+
+function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
+  return column.columns([
+    column.display({
+      id: "due",
+      header: t.followUps.columns.due,
+      cell: ({ row }) => {
+        const f = row.original;
+        const open = !["BOOKED", "COMPLETED", "CANCELLED"].includes(f.status);
+        const late = open && (f.dueTo ?? f.dueFrom) < today;
+        const now = open && !late && f.dueFrom <= today;
+        return (
+          <div className="grid gap-1 whitespace-nowrap">
+            <span className="tabular-nums">
+              {f.dueTo
+                ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo))
+                : formatDay(f.dueFrom)}
+            </span>
+            {late ? (
+              <span className="text-destructive text-xs font-medium">{t.followUps.overdue}</span>
+            ) : now ? (
+              <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{t.followUps.dueToday}</span>
+            ) : null}
+          </div>
+        );
+      },
+    }),
+    column.display({
+      id: "patient",
+      header: t.followUps.columns.patient,
+      cell: ({ row }) => {
+        const p = row.original.patient;
+        return (
+          <div className="grid gap-0.5">
+            <Link href={`/patients/${p.id}`} className="font-medium hover:underline">
+              {p.lastName.toUpperCase()} {p.firstName}
+            </Link>
+            <a href={`tel:${p.phone}`} className="text-muted-foreground text-xs tabular-nums hover:underline">
+              {formatPhone(p.phone)}
+            </a>
+          </div>
+        );
+      },
+    }),
+    column.display({
+      id: "reason",
+      header: t.followUps.columns.reason,
+      cell: ({ row }) => {
+        const f = row.original;
+        return (
+          <div className="grid max-w-72 gap-0.5">
+            <span className="truncate">{f.reason}</span>
+            <span className="text-muted-foreground truncate text-xs">
+              {[t.followUps.kinds[f.kind], f.service?.name, f.contactAttempts ? t.followUps.attempts(f.contactAttempts) : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            {f.lastNote ? <span className="text-muted-foreground truncate text-xs italic">« {f.lastNote} »</span> : null}
+          </div>
+        );
+      },
+    }),
+    column.display({
+      id: "dentist",
+      header: t.followUps.columns.dentist,
+      cell: ({ row }) => {
+        const d = row.original.dentist;
+        return d ? (
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: d.color }} />
+            {d.displayName}
+          </span>
+        ) : (
+          "—"
+        );
+      },
+    }),
+    column.display({
+      id: "assignedTo",
+      header: t.followUps.columns.assignedTo,
+      cell: ({ row }) => row.original.assignedTo?.name ?? "—",
+    }),
+    column.display({
+      id: "status",
+      header: t.followUps.columns.status,
+      cell: ({ row }) => {
+        const f = row.original;
+        return (
+          <div className="grid gap-1">
+            <span className={cn("w-fit rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", FOLLOW_UP_BADGE[f.status])}>
+              {t.followUps.statuses[f.status]}
+            </span>
+            {f.appointment ? (
+              <span className="text-muted-foreground text-xs whitespace-nowrap">
+                {t.followUps.bookedFor(`${formatDate(f.appointment.startsAt, timeZone)} · ${formatTime(f.appointment.startsAt, timeZone)}`)}
+              </span>
+            ) : null}
+          </div>
+        );
+      },
+    }),
+    column.display({
+      id: "actions",
+      header: () => <span className="sr-only">{t.followUps.columns.actions}</span>,
+      cell: ({ row }) => {
+        const f = row.original;
+        const allowed = FOLLOW_UP_TRANSITIONS[f.status] as Action[];
+        if (allowed.length === 0) return null;
+        const canBook = f.kind === "APPOINTMENT" && f.status !== "BOOKED";
+        return (
+          <div className="flex justify-end gap-1">
+            {canBook ? (
+              <Button size="sm" onClick={() => onBook(f)}>
+                <CalendarPlus />
+                {t.followUps.actions.book}
+              </Button>
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="size-8" aria-label={t.followUps.actions.more}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {allowed
+                  .filter((a) => a !== "CANCELLED")
+                  .map((a) => (
+                    <DropdownMenuItem key={a} onSelect={() => onAction(f, a)}>
+                      {ACTION_LABEL[a]}
+                    </DropdownMenuItem>
+                  ))}
+                {allowed.includes("CANCELLED") ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={() => onAction(f, "CANCELLED")}>
+                      {ACTION_LABEL.CANCELLED}
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      },
+    }),
+  ]);
+}
+
+/** Reception's follow-up list: call, postpone, book, complete. */
+export function FollowUpsTable({
+  followUps,
+  today,
+  timeZone,
+  dentists,
+  services,
+}: {
+  followUps: FollowUpDto[];
+  today: string;
+  timeZone: string;
+  dentists: DentistDto[];
+  services: ServiceDto[];
+}) {
+  const [booking, setBooking] = useState<FollowUpDto | null>(null);
+  const [acting, setActing] = useState<{ task: FollowUpDto; action: Action } | null>(null);
+
+  const table = useTable({
+    features,
+    columns: buildColumns({
+      today,
+      timeZone,
+      onBook: setBooking,
+      onAction: (task, action) => setActing({ task, action }),
+    }),
+    data: followUps,
+    getRowId: (row) => row.id,
+  });
+
+  return (
+    <>
+      <div className="overflow-x-auto rounded-lg border">
+        <Table data-testid="follow-ups">
+          <TableHeader>
+            {table.getHeaderGroups().map((group) => (
+              <TableRow key={group.id}>
+                {group.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.map((row) => (
+              <TableRow key={row.id} data-follow-up={row.original.patient.lastName}>
+                {row.getAllCells().map((cell) => (
+                  <TableCell key={cell.id} className="align-top">
+                    <table.FlexRender cell={cell} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {booking ? (
+        <BookingDialog
+          key={booking.id}
+          draft={{ date: booking.dueFrom > today ? booking.dueFrom : today, dentistId: booking.dentist?.id }}
+          onClose={() => setBooking(null)}
+          dentists={dentists}
+          services={services}
+          timeZone={timeZone}
+          initialPatient={booking.patient}
+          followUp={{ id: booking.id, reason: booking.reason, serviceId: booking.service?.id }}
+        />
+      ) : null}
+      {acting ? (
+        <ActionDialog
+          key={`${acting.task.id}-${acting.action}`}
+          task={acting.task}
+          action={acting.action}
+          today={today}
+          onClose={() => setActing(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function ActionDialog({
+  task,
+  action,
+  today,
+  onClose,
+}: {
+  task: FollowUpDto;
+  action: Action;
+  today: string;
+  onClose: () => void;
+}) {
+  const uid = useId();
+  const [note, setNote] = useState("");
+  const [postponeTo, setPostponeTo] = useState(task.dueFrom > today ? task.dueFrom : today);
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+
+  const submit = () =>
+    startTransition(async () => {
+      const result = await followUpAction(task.id, {
+        status: action,
+        note: note || undefined,
+        postponeTo: action === "POSTPONED" ? postponeTo : undefined,
+      });
+      if (result.ok) onClose();
+      else setError(result.error);
+    });
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <form
+          method="post"
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{action === "POSTPONED" ? t.followUps.postponeTitle : ACTION_LABEL[action]}</DialogTitle>
+            <DialogDescription>
+              {task.patient.firstName} {task.patient.lastName} · {task.reason}
+            </DialogDescription>
+          </DialogHeader>
+          <FormError message={error} />
+          {action === "POSTPONED" ? (
+            <div className="grid gap-2">
+              <Label htmlFor={`${uid}-date`}>{t.followUps.postponeTo}</Label>
+              <Input id={`${uid}-date`} type="date" required value={postponeTo} onChange={(e) => setPostponeTo(e.target.value)} />
+            </div>
+          ) : null}
+          <div className="grid gap-2">
+            <Label htmlFor={`${uid}-note`}>{t.followUps.noteLabel}</Label>
+            <Textarea
+              id={`${uid}-note`}
+              rows={2}
+              placeholder={t.followUps.notePlaceholder}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t.setup.cancel}
+            </Button>
+            <Button type="submit" variant={action === "CANCELLED" ? "destructive" : "default"} disabled={pending || (action === "POSTPONED" && !postponeTo)}>
+              {t.followUps.confirm}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { localizeError } from "@/lib/form-errors";
 
 /** A labelled input with its validation message. */
 export function FormField({
@@ -22,7 +23,7 @@ export function FormField({
       <Input id={id} aria-invalid={!!error} aria-describedby={describedBy} {...props} />
       {error ? (
         <p id={`${id}-error`} className="text-destructive text-sm">
-          {error.message}
+          {localizeError(error.message)}
         </p>
       ) : hint ? (
         <p id={`${id}-hint`} className="text-muted-foreground text-sm">

@@ -21,3 +21,14 @@ export function formatTime(iso: string, timeZone: string): string {
     hourCycle: "h23",
   });
 }
+
+/** A calendar date "YYYY-MM-DD" (no time zone) as "12 janv. 2030". */
+export function formatDay(date: string, options: Intl.DateTimeFormatOptions = {}): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("fr-DZ", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...options,
+  });
+}

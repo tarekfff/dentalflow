@@ -20,8 +20,6 @@ export const frenchErrors: z.core.$ZodErrorMap = (issue) => {
     case "invalid_type":
       return issue.input === undefined ? t.errors.required : t.errors.invalid;
     case "custom":
-      if (issue.message === "Time ranges overlap") return t.setup.hours.overlap;
-      if (issue.message === "End must be after start") return t.setup.hours.endAfterStart;
       return t.errors.invalid;
     default:
       return t.errors.invalid;
@@ -29,3 +27,18 @@ export const frenchErrors: z.core.$ZodErrorMap = (issue) => {
 };
 
 export const zodFormOptions = { error: frenchErrors };
+
+/**
+ * Shared schemas name their own refinement errors in English (the API uses
+ * them too); Zod keeps those messages, so forms translate them here.
+ */
+const CUSTOM_MESSAGES: Record<string, string> = {
+  "Time ranges overlap": t.setup.hours.overlap,
+  "End must be after start": t.setup.hours.endAfterStart,
+  "The range must end after it starts": t.errors.rangeEnd,
+  "Pick the new date": t.errors.required,
+};
+
+export function localizeError(message: string | undefined): string | undefined {
+  return message === undefined ? undefined : (CUSTOM_MESSAGES[message] ?? message);
+}

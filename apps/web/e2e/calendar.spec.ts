@@ -1,35 +1,9 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { addDays, zonedDate } from "@dentalflow/validation";
-
-const API = "http://localhost:4000";
-
-/** A clinic with two dentists (8:00–18:00 every day), one service and one patient, set up through the API. */
-async function seedClinic(request: APIRequestContext) {
-  const run = `cal-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const signup = await request.post(`${API}/auth/signup`, {
-    data: { clinicName: `Cabinet ${run}`, name: "Yasmine Haddad", email: `owner-${run}@example.com`, password: "password123" },
-  });
-  expect(signup.ok()).toBeTruthy();
-  const { accessToken } = (await signup.json()) as { accessToken: string };
-  const headers = { Authorization: `Bearer ${accessToken}` };
-  const post = async (path: string, data: unknown, method: "post" | "put" = "post") => {
-    const res = await request[method](`${API}${path}`, { headers, data });
-    expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
-    return res.json();
-  };
-
-  const week = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, startMinute: 8 * 60, endMinute: 18 * 60 }));
-  const benali = await post("/dentists", { displayName: "Dr Benali", color: "#2563eb" });
-  const saadi = await post("/dentists", { displayName: "Dr Saadi", color: "#16a34a" });
-  await post(`/dentists/${benali.id}/availability`, { slots: week }, "put");
-  await post(`/dentists/${saadi.id}/availability`, { slots: week }, "put");
-  await post("/services", { name: "Détartrage", durationMinutes: 30, bufferMinutes: 0 });
-  await post("/patients", { firstName: "Amina", lastName: "Belkacem", phone: "0555123456", preferredChannel: "PHONE" });
-  return accessToken;
-}
+import { seedClinic } from "./helpers";
 
 test("book, move, confirm and cancel an appointment on the calendar", async ({ page, request, context }) => {
-  const token = await seedClinic(request);
+  const { token } = await seedClinic(request);
   await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
   const tomorrow = addDays(zonedDate(new Date(), "Africa/Algiers"), 1);
 

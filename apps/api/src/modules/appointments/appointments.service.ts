@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@dentalflow/database';
 import {
+  OPEN_FOLLOW_UP_STATUSES,
   OPEN_STATUSES,
   STATUS_TRANSITIONS,
   zonedDate,
@@ -136,6 +137,9 @@ export class AppointmentsService {
       this.activeService(auth, input.serviceId),
     ]);
     await this.activePatient(auth, input.patientId);
+    if (input.followUpTaskId) {
+      await this.openFollowUp(auth, input.followUpTaskId, input.patientId);
+    }
     const dentist = await this.activeDentist(auth, input.dentistId);
 
     const endsAt = new Date(
@@ -149,19 +153,36 @@ export class AppointmentsService {
     );
 
     try {
-      const row = await this.prisma.appointment.create({
-        data: {
-          organizationId: auth.organizationId,
-          patientId: input.patientId,
-          dentistId: input.dentistId,
-          serviceId: input.serviceId,
-          startsAt: input.startsAt,
-          endsAt,
-          bufferMinutes: service.bufferMinutes,
-          notes: input.notes || null,
-          createdById: auth.userId,
-        },
-        include,
+      const row = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.appointment.create({
+          data: {
+            organizationId: auth.organizationId,
+            patientId: input.patientId,
+            dentistId: input.dentistId,
+            serviceId: input.serviceId,
+            startsAt: input.startsAt,
+            endsAt,
+            bufferMinutes: service.bufferMinutes,
+            notes: input.notes || null,
+            createdById: auth.userId,
+          },
+          include,
+        });
+        if (input.followUpTaskId) {
+          // Conditional update: two people booking the same task can't both win.
+          const { count } = await tx.followUpTask.updateMany({
+            where: {
+              id: input.followUpTaskId,
+              organizationId: auth.organizationId,
+              status: { in: OPEN_FOLLOW_UP_STATUSES },
+            },
+            data: { status: 'BOOKED', appointmentId: created.id },
+          });
+          if (count === 0) {
+            throw new ConflictException('This follow-up was already booked or closed');
+          }
+        }
+        return created;
       });
       return toDto(row);
     } catch (error) {
@@ -218,14 +239,18 @@ export class AppointmentsService {
         `A ${current.status} appointment cannot be cancelled`,
       );
     }
-    const row = await this.prisma.appointment.update({
-      where: { id: current.id },
-      data: {
-        status: 'CANCELLED',
-        cancelledAt: new Date(),
-        cancellationReason: input.reason || null,
-      },
-      include,
+    const row = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.appointment.update({
+        where: { id: current.id },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date(),
+          cancellationReason: input.reason || null,
+        },
+        include,
+      });
+      await reopenFollowUp(tx, current.id);
+      return updated;
     });
     return toDto(row);
   }
@@ -241,10 +266,21 @@ export class AppointmentsService {
         `Cannot go from ${current.status} to ${input.status}`,
       );
     }
-    const row = await this.prisma.appointment.update({
-      where: { id: current.id },
-      data: { status: input.status },
-      include,
+    const row = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.appointment.update({
+        where: { id: current.id },
+        data: { status: input.status },
+        include,
+      });
+      if (input.status === 'COMPLETED') {
+        await tx.followUpTask.updateMany({
+          where: { appointmentId: current.id, status: 'BOOKED' },
+          data: { status: 'COMPLETED' },
+        });
+      } else if (input.status === 'NO_SHOW') {
+        await reopenFollowUp(tx, current.id);
+      }
+      return updated;
     });
     return toDto(row);
   }
@@ -292,6 +328,19 @@ export class AppointmentsService {
     return patient;
   }
 
+  private async openFollowUp(auth: AuthUser, id: string, patientId: string) {
+    const task = await this.prisma.followUpTask.findFirst({
+      where: { id, organizationId: auth.organizationId },
+    });
+    if (!task) throw new BadRequestException('Unknown follow-up');
+    if (task.patientId !== patientId) {
+      throw new BadRequestException('This follow-up is for another patient');
+    }
+    if (!OPEN_FOLLOW_UP_STATUSES.includes(task.status)) {
+      throw new ConflictException('This follow-up was already booked or closed');
+    }
+  }
+
   private assertWorkingHours(
     startsAt: Date,
     endsAt: Date,
@@ -305,6 +354,17 @@ export class AppointmentsService {
       );
     }
   }
+}
+
+/** A cancelled or missed visit puts its follow-up back in reception's list. */
+async function reopenFollowUp(
+  tx: Prisma.TransactionClient,
+  appointmentId: string,
+): Promise<void> {
+  await tx.followUpTask.updateMany({
+    where: { appointmentId, status: 'BOOKED' },
+    data: { status: 'PENDING', appointmentId: null },
+  });
 }
 
 /** The exclusion constraint (SQLSTATE 23P01) means the slot was taken. */

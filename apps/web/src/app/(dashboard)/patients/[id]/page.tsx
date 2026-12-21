@@ -2,20 +2,31 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mail, Pencil, Phone } from "lucide-react";
-import { formatPhone, zonedDate, type AppointmentDto, type PatientDto } from "@dentalflow/validation";
+import { ArrowLeft, ClipboardPlus, Mail, Pencil, Phone } from "lucide-react";
+import {
+  formatPhone,
+  zonedDate,
+  type AppointmentDto,
+  type DentistDto,
+  type FollowUpDto,
+  type MemberDto,
+  type PatientDto,
+  type ServiceDto,
+} from "@dentalflow/validation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, apiFetch } from "@/lib/api";
-import { formatDate, formatTime } from "@/lib/dates";
+import { formatDate, formatDay, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 import { setPatientArchivedAction } from "../actions";
 import { PatientDialog } from "../patient-dialog";
 import { STATUS_BADGE } from "../../appointments/status-style";
+import { FollowUpDialog } from "../../follow-ups/follow-up-dialog";
+import { FOLLOW_UP_BADGE } from "../../follow-ups/follow-up-style";
 
 export const metadata: Metadata = { title: t.patients.title };
 
@@ -54,14 +65,21 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
   }
   const tz = user.organization.timezone;
   const now = new Date();
-  const upcoming = await apiFetch<AppointmentDto[]>(
-    `/appointments?${new URLSearchParams({
-      patientId: patient.id,
-      from: now.toISOString(),
-      to: new Date(now.getTime() + 92 * 86_400_000).toISOString(),
-    })}`,
-    { token },
-  );
+  const [upcoming, followUps, dentists, services, members] = await Promise.all([
+    apiFetch<AppointmentDto[]>(
+      `/appointments?${new URLSearchParams({
+        patientId: patient.id,
+        from: now.toISOString(),
+        to: new Date(now.getTime() + 92 * 86_400_000).toISOString(),
+      })}`,
+      { token },
+    ),
+    apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ patientId: patient.id, scope: "all" })}`, { token }),
+    apiFetch<DentistDto[]>("/dentists", { token }),
+    apiFetch<ServiceDto[]>("/services", { token }),
+    apiFetch<MemberDto[]>("/organization/members", { token }),
+  ]);
+  const myDentist = dentists.find((d) => d.userId === user.id && d.active);
 
   return (
     <div className="grid gap-6">
@@ -76,6 +94,22 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
           </p>
         </div>
         <div className="flex gap-2">
+          {patient.archived ? null : (
+            <FollowUpDialog
+              patient={patient}
+              today={zonedDate(now, tz)}
+              dentists={dentists}
+              services={services}
+              members={members}
+              defaultDentistId={myDentist?.id}
+              trigger={
+                <Button>
+                  <ClipboardPlus />
+                  {t.followUps.create}
+                </Button>
+              }
+            />
+          )}
           <PatientDialog
             patient={patient}
             trigger={
@@ -181,8 +215,28 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
           <Card>
             <CardHeader>
               <CardTitle>{t.patients.followUps}</CardTitle>
-              <CardDescription>{t.patients.followUpsEmpty}</CardDescription>
+              {followUps.length === 0 ? <CardDescription>{t.patients.followUpsEmpty}</CardDescription> : null}
             </CardHeader>
+            {followUps.length > 0 ? (
+              <CardContent>
+                <ul className="divide-y text-sm" data-testid="patient-follow-ups">
+                  {followUps.map((f) => (
+                    <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                      <span className="font-medium tabular-nums">
+                        {f.dueTo ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo)) : formatDay(f.dueFrom)}
+                      </span>
+                      <span>{f.reason}</span>
+                      <span className="text-muted-foreground">
+                        {[t.followUps.kinds[f.kind], f.dentist?.displayName].filter(Boolean).join(" · ")}
+                      </span>
+                      <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", FOLLOW_UP_BADGE[f.status])}>
+                        {t.followUps.statuses[f.status]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            ) : null}
           </Card>
         </div>
       </div>

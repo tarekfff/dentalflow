@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, ClipboardList, Clock, UserX } from "lucide-react";
-import { addDays, zonedDate, zonedTimeToUtc, type AppointmentDto } from "@dentalflow/validation";
+import { addDays, zonedDate, zonedTimeToUtc, type AppointmentDto, type FollowUpDto } from "@dentalflow/validation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,14 +27,17 @@ async function Today() {
   const { token, user } = await requireSession();
   const tz = user.organization.timezone;
   const today = zonedDate(new Date(), tz);
-  const appointments = await apiFetch<AppointmentDto[]>(
-    `/appointments?${new URLSearchParams({
-      from: zonedTimeToUtc(today, 0, tz).toISOString(),
-      to: zonedTimeToUtc(addDays(today, 1), 0, tz).toISOString(),
-      includeCancelled: "true",
-    })}`,
-    { token },
-  );
+  const [appointments, followUpsDue] = await Promise.all([
+    apiFetch<AppointmentDto[]>(
+      `/appointments?${new URLSearchParams({
+        from: zonedTimeToUtc(today, 0, tz).toISOString(),
+        to: zonedTimeToUtc(addDays(today, 1), 0, tz).toISOString(),
+        includeCancelled: "true",
+      })}`,
+      { token },
+    ),
+    apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ dueBefore: today })}`, { token }),
+  ]);
   const active = appointments.filter((a) => a.status !== "CANCELLED");
   const now = new Date().getTime();
   const upcoming = active.filter(
@@ -44,8 +47,7 @@ async function Today() {
   const stats = [
     { label: t.overview.todayAppointments, icon: CalendarDays, value: active.length },
     { label: t.overview.waiting, icon: Clock, value: active.filter((a) => a.status === "ARRIVED").length },
-    // Follow-ups arrive with their own step.
-    { label: t.overview.followUpsDue, icon: ClipboardList, value: 0 },
+    { label: t.overview.followUpsDue, icon: ClipboardList, value: followUpsDue.length },
     { label: t.overview.noShows, icon: UserX, value: active.filter((a) => a.status === "NO_SHOW").length },
   ];
 
