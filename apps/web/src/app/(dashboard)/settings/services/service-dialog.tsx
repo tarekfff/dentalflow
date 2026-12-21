@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createServiceSchema, type ServiceDto } from "@dentalflow/validation";
@@ -24,6 +24,8 @@ type ServiceInput = z.input<typeof createServiceSchema>;
 type ServiceValues = z.output<typeof createServiceSchema>;
 
 export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trigger: ReactNode }) {
+  // Unique ids: a closed dialog can stay mounted in a hidden earlier page.
+  const uid = useId();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -66,7 +68,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
           </DialogHeader>
           <FormError message={error} />
           <FormField
-            id="service-name"
+            id={`${uid}-name`}
             label={t.setup.services.name}
             placeholder={t.setup.services.namePlaceholder}
             error={errors.name}
@@ -74,7 +76,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
-              id="service-duration"
+              id={`${uid}-duration`}
               type="number"
               min={5}
               step={5}
@@ -83,7 +85,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
               {...form.register("durationMinutes")}
             />
             <FormField
-              id="service-buffer"
+              id={`${uid}-buffer`}
               type="number"
               min={0}
               step={5}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -39,6 +39,8 @@ export function DentistDialog({
   members: Pick<MemberDto, "userId" | "name">[];
   trigger: ReactNode;
 }) {
+  // Unique ids: a closed dialog can stay mounted in a hidden earlier page.
+  const uid = useId();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -85,7 +87,7 @@ export function DentistDialog({
           </DialogHeader>
           <FormError message={error} />
           <FormField
-            id="dentist-name"
+            id={`${uid}-name`}
             label={t.setup.dentists.displayName}
             placeholder={t.setup.dentists.displayNamePlaceholder}
             error={errors.displayName}
@@ -115,9 +117,9 @@ export function DentistDialog({
             </div>
           </fieldset>
           <div className="grid gap-2">
-            <Label htmlFor="dentist-member">{t.setup.dentists.member}</Label>
+            <Label htmlFor={`${uid}-member`}>{t.setup.dentists.member}</Label>
             <select
-              id="dentist-member"
+              id={`${uid}-member`}
               className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
               {...form.register("userId")}
             >

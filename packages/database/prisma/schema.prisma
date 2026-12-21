@@ -14,6 +14,13 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ContactChannel {
+  PHONE
+  SMS
+  EMAIL
+  WHATSAPP
+}
+
 enum Role {
   OWNER
   DENTIST
@@ -34,6 +41,7 @@ model Organization {
   dentists       Dentist[]
   services       Service[]
   availabilities Availability[]
+  patients       Patient[]
 }
 
 /// A login. One user can belong to several clinics through Membership.
@@ -143,4 +151,28 @@ model Availability {
 
   @@index([organizationId])
   @@index([dentistId, weekday])
+}
+
+/// A patient of the clinic. Admin data only: no medical records in v1.
+model Patient {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  organizationId   String         @db.Uuid
+  firstName        String
+  lastName         String
+  /// E.164 when it could be normalized ("+213555123456"), else as typed.
+  phone            String
+  email            String?
+  /// A calendar date, stored at midnight UTC.
+  dateOfBirth      DateTime?      @db.Date
+  preferredChannel ContactChannel @default(PHONE)
+  /// Admin notes (e.g. "prefers mornings"). Not for medical information.
+  notes            String?
+  archivedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, lastName, firstName])
+  @@index([organizationId, phone])
 }
