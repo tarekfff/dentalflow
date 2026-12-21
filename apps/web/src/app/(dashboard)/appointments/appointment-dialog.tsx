@@ -25,6 +25,7 @@ import { t } from "@/i18n/fr";
 import { cancelAppointmentAction, setAppointmentStatusAction } from "./actions";
 import { formatTime } from "@/lib/dates";
 import { STATUS_BADGE } from "./status-style";
+import { AppointmentHistory } from "./appointment-history";
 
 export function AppointmentDialog({
   appointment,
@@ -150,6 +151,8 @@ export function AppointmentDialog({
             ) : null}
           </div>
         )}
+
+        <AppointmentHistory appointmentId={a.id} timeZone={timeZone} />
 
         <DialogFooter>
           <Button asChild variant="link" className="px-0">

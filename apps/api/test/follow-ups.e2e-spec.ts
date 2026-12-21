@@ -34,8 +34,19 @@ describe('Follow-ups (e2e)', () => {
   async function setUpClinic(name: string, domain: string): Promise<Clinic> {
     const owner = await signUpClinic(t, name, `owner@${domain}`);
     // Accepting a DENTIST invitation creates the dentist profile.
-    const dentistUser = await addMember(t, owner, `dr@${domain}`, 'DENTIST', 'Dr Benali');
-    const receptionist = await addMember(t, owner, `desk@${domain}`, 'RECEPTIONIST');
+    const dentistUser = await addMember(
+      t,
+      owner,
+      `dr@${domain}`,
+      'DENTIST',
+      'Dr Benali',
+    );
+    const receptionist = await addMember(
+      t,
+      owner,
+      `desk@${domain}`,
+      'RECEPTIONIST',
+    );
     const dentists = await as(owner, http().get('/dentists')).expect(200);
     const dentistId = dentists.body[0].id as string;
     await as(
@@ -58,7 +69,11 @@ describe('Follow-ups (e2e)', () => {
       owner,
       http()
         .post('/patients')
-        .send({ firstName: 'Sarah', lastName: 'Mansouri', phone: '0661987654' }),
+        .send({
+          firstName: 'Sarah',
+          lastName: 'Mansouri',
+          phone: '0661987654',
+        }),
     ).expect(201);
     return {
       owner,
@@ -129,7 +144,9 @@ describe('Follow-ups (e2e)', () => {
       appointment: null,
     });
 
-    const open = await as(a.receptionist, http().get('/follow-ups')).expect(200);
+    const open = await as(a.receptionist, http().get('/follow-ups')).expect(
+      200,
+    );
     expect((open.body as FollowUpDto[]).map((f) => f.id)).toEqual([task.id]);
 
     // Due filter, search and patient filter.
@@ -156,36 +173,62 @@ describe('Follow-ups (e2e)', () => {
 
     const b = await setUpClinic('Clinic B', 'b.dz');
     await createFollowUp(a, { serviceId: b.serviceId }).expect(400);
-    await createFollowUp(a, { assignedToId: b.receptionist.user.id }).expect(400);
+    await createFollowUp(a, { assignedToId: b.receptionist.user.id }).expect(
+      400,
+    );
     await createFollowUp(a, { patientId: b.patientId }).expect(400);
   });
 
   it('reception logs calls, postpones keeping the range length, then cancels', async () => {
     const task = (await createFollowUp(a).expect(201)).body as FollowUpDto;
     const act = (body: Record<string, unknown>) =>
-      as(a.receptionist, http().post(`/follow-ups/${task.id}/status`).send(body));
+      as(
+        a.receptionist,
+        http().post(`/follow-ups/${task.id}/status`).send(body),
+      );
 
-    let res = await act({ status: 'UNREACHABLE', note: 'Pas de réponse' }).expect(200);
-    expect(res.body).toMatchObject({ status: 'UNREACHABLE', contactAttempts: 1, lastNote: 'Pas de réponse' });
+    let res = await act({
+      status: 'UNREACHABLE',
+      note: 'Pas de réponse',
+    }).expect(200);
+    expect(res.body).toMatchObject({
+      status: 'UNREACHABLE',
+      contactAttempts: 1,
+      lastNote: 'Pas de réponse',
+    });
     expect(res.body.lastContactedAt).not.toBeNull();
 
     res = await act({ status: 'CONTACTED' }).expect(200);
     expect(res.body.contactAttempts).toBe(2);
 
     await act({ status: 'POSTPONED' }).expect(400); // needs a date
-    res = await act({ status: 'POSTPONED', postponeTo: '2030-02-01' }).expect(200);
-    expect(res.body).toMatchObject({ status: 'POSTPONED', dueFrom: '2030-02-01', dueTo: '2030-02-07' });
+    res = await act({ status: 'POSTPONED', postponeTo: '2030-02-01' }).expect(
+      200,
+    );
+    expect(res.body).toMatchObject({
+      status: 'POSTPONED',
+      dueFrom: '2030-02-01',
+      dueTo: '2030-02-07',
+    });
 
     // BOOKED only comes from booking an appointment.
     await act({ status: 'BOOKED' }).expect(400);
 
     res = await act({ status: 'CANCELLED' }).expect(200);
     await act({ status: 'CONTACTED' }).expect(409);
-    await as(a.receptionist, http().patch(`/follow-ups/${task.id}`).send({ reason: 'x' })).expect(409);
+    await as(
+      a.receptionist,
+      http().patch(`/follow-ups/${task.id}`).send({ reason: 'x' }),
+    ).expect(409);
 
-    const open = await as(a.receptionist, http().get('/follow-ups')).expect(200);
+    const open = await as(a.receptionist, http().get('/follow-ups')).expect(
+      200,
+    );
     expect(open.body).toHaveLength(0);
-    const done = await as(a.receptionist, http().get('/follow-ups').query({ scope: 'done' })).expect(200);
+    const done = await as(
+      a.receptionist,
+      http().get('/follow-ups').query({ scope: 'done' }),
+    ).expect(200);
     expect(done.body).toHaveLength(1);
   });
 
@@ -195,14 +238,20 @@ describe('Follow-ups (e2e)', () => {
 
     let current = await getTask(a, task.id);
     expect(current.status).toBe('BOOKED');
-    expect(current.appointment).toMatchObject({ id: appt.id, startsAt: STARTS_AT });
+    expect(current.appointment).toMatchObject({
+      id: appt.id,
+      startsAt: STARTS_AT,
+    });
 
     // The same task can't be booked twice.
     const later = new Date(Date.UTC(2030, 0, 8, 13, 0)).toISOString();
     await book(a, task.id, later).expect(409);
 
     for (const status of ['ARRIVED', 'IN_TREATMENT', 'COMPLETED']) {
-      await as(a.receptionist, http().patch(`/appointments/${appt.id}/status`).send({ status })).expect(200);
+      await as(
+        a.receptionist,
+        http().patch(`/appointments/${appt.id}/status`).send({ status }),
+      ).expect(200);
     }
     current = await getTask(a, task.id);
     expect(current.status).toBe('COMPLETED');
@@ -211,7 +260,10 @@ describe('Follow-ups (e2e)', () => {
   it('cancelling the booked visit puts the follow-up back to pending', async () => {
     const task = (await createFollowUp(a).expect(201)).body as FollowUpDto;
     const appt = (await book(a, task.id).expect(201)).body as AppointmentDto;
-    await as(a.receptionist, http().post(`/appointments/${appt.id}/cancel`).send({})).expect(200);
+    await as(
+      a.receptionist,
+      http().post(`/appointments/${appt.id}/cancel`).send({}),
+    ).expect(200);
 
     const current = await getTask(a, task.id);
     expect(current.status).toBe('PENDING');
@@ -232,7 +284,9 @@ describe('Follow-ups (e2e)', () => {
     const task = (await createFollowUp(a).expect(201)).body as FollowUpDto;
     const other = await as(
       a.owner,
-      http().post('/patients').send({ firstName: 'Karim', lastName: 'Ziani', phone: '0770112233' }),
+      http()
+        .post('/patients')
+        .send({ firstName: 'Karim', lastName: 'Ziani', phone: '0770112233' }),
     ).expect(201);
     await as(
       a.receptionist,
@@ -247,8 +301,16 @@ describe('Follow-ups (e2e)', () => {
 
     const b = await setUpClinic('Clinic B', 'b.dz');
     await as(b.owner, http().get(`/follow-ups/${task.id}`)).expect(404);
-    await as(b.owner, http().post(`/follow-ups/${task.id}/status`).send({ status: 'CANCELLED' })).expect(404);
-    const list = await as(b.owner, http().get('/follow-ups').query({ scope: 'all' })).expect(200);
+    await as(
+      b.owner,
+      http()
+        .post(`/follow-ups/${task.id}/status`)
+        .send({ status: 'CANCELLED' }),
+    ).expect(404);
+    const list = await as(
+      b.owner,
+      http().get('/follow-ups').query({ scope: 'all' }),
+    ).expect(200);
     expect(list.body).toHaveLength(0);
   });
 });

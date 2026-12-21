@@ -50,7 +50,9 @@ describe('Public booking (e2e)', () => {
     owner = await signUpClinic(t, 'Cabinet El Djazair', 'owner@a.dz');
     slug = owner.user.organization.slug;
     const dentist = await as(
-      http().post('/dentists').send({ displayName: 'Dr Benali', color: '#2563eb' }),
+      http()
+        .post('/dentists')
+        .send({ displayName: 'Dr Benali', color: '#2563eb' }),
     ).expect(201);
     dentistId = dentist.body.id;
     await as(
@@ -65,15 +67,25 @@ describe('Public booking (e2e)', () => {
         }),
     ).expect(200);
     // No working hours: not offered online.
-    await as(http().post('/dentists').send({ displayName: 'Dr Sans Horaires', color: '#16a34a' })).expect(201);
+    await as(
+      http()
+        .post('/dentists')
+        .send({ displayName: 'Dr Sans Horaires', color: '#16a34a' }),
+    ).expect(201);
     const service = await as(
-      http().post('/services').send({ name: 'Consultation', durationMinutes: 30 }),
+      http()
+        .post('/services')
+        .send({ name: 'Consultation', durationMinutes: 30 }),
     ).expect(201);
     serviceId = service.body.id;
     const archived = await as(
-      http().post('/services').send({ name: 'Ancien soin', durationMinutes: 30 }),
+      http()
+        .post('/services')
+        .send({ name: 'Ancien soin', durationMinutes: 30 }),
     ).expect(201);
-    await as(http().patch(`/services/${archived.body.id}`).send({ active: false })).expect(200);
+    await as(
+      http().patch(`/services/${archived.body.id}`).send({ active: false }),
+    ).expect(200);
   });
 
   afterAll(async () => {
@@ -83,7 +95,11 @@ describe('Public booking (e2e)', () => {
   it('shows the clinic, its active services and dentists with hours, without logging in', async () => {
     const res = await http().get(`/public/clinics/${slug}`).expect(200);
     const clinic = res.body as PublicClinicDto;
-    expect(clinic).toMatchObject({ name: 'Cabinet El Djazair', slug, timezone: 'Africa/Algiers' });
+    expect(clinic).toMatchObject({
+      name: 'Cabinet El Djazair',
+      slug,
+      timezone: 'Africa/Algiers',
+    });
     expect(clinic.services.map((s) => s.name)).toEqual(['Consultation']);
     expect(clinic.dentists.map((d) => d.displayName)).toEqual(['Dr Benali']);
     await http().get('/public/clinics/nope').expect(404);
@@ -110,15 +126,26 @@ describe('Public booking (e2e)', () => {
     });
 
     // The same phone, typed differently, is the same patient.
-    await book(at('10:00'), { phone: '+213555667788', firstName: 'N.' }).expect(201);
+    await book(at('10:00'), { phone: '+213555667788', firstName: 'N.' }).expect(
+      201,
+    );
     const patients = await as(http().get('/patients')).expect(200);
     expect(patients.body.total).toBe(1);
-    expect(patients.body.items[0]).toMatchObject({ firstName: 'Nadia', phone: '+213555667788', email: 'nadia@example.com' });
+    expect(patients.body.items[0]).toMatchObject({
+      firstName: 'Nadia',
+      phone: '+213555667788',
+      email: 'nadia@example.com',
+    });
 
     const list = await as(
-      http().get('/appointments').query({ from: at('00:00'), to: at('23:00') }),
+      http()
+        .get('/appointments')
+        .query({ from: at('00:00'), to: at('23:00') }),
     ).expect(200);
-    expect((list.body as AppointmentDto[]).map((a) => a.source)).toEqual(['ONLINE', 'ONLINE']);
+    expect((list.body as AppointmentDto[]).map((a) => a.source)).toEqual([
+      'ONLINE',
+      'ONLINE',
+    ]);
   });
 
   it('refuses taken, unoffered and invalid slots', async () => {
@@ -134,20 +161,34 @@ describe('Public booking (e2e)', () => {
   });
 
   it('the manage link shows, reschedules and cancels the booking', async () => {
-    const { manageToken } = (await book(at('09:00')).expect(201)).body as PublicBookingCreatedDto;
+    const { manageToken } = (await book(at('09:00')).expect(201))
+      .body as PublicBookingCreatedDto;
     const link = `/public/bookings/${manageToken}`;
 
-    await http().get('/public/bookings/not-a-real-token-at-all-123').expect(404);
-    expect((await http().get(link).expect(200)).body.startsAt).toBe(at('09:00'));
+    await http()
+      .get('/public/bookings/not-a-real-token-at-all-123')
+      .expect(404);
+    expect((await http().get(link).expect(200)).body.startsAt).toBe(
+      at('09:00'),
+    );
 
     // Someone else takes 11:00.
     await book(at('11:00'), { phone: '0770112233' }).expect(201);
-    await http().post(`${link}/reschedule`).send({ startsAt: at('11:00') }).expect(409);
-    const moved = await http().post(`${link}/reschedule`).send({ startsAt: at('10:30') }).expect(200);
+    await http()
+      .post(`${link}/reschedule`)
+      .send({ startsAt: at('11:00') })
+      .expect(409);
+    const moved = await http()
+      .post(`${link}/reschedule`)
+      .send({ startsAt: at('10:30') })
+      .expect(200);
     expect(moved.body.startsAt).toBe(at('10:30'));
 
     const cancelled = await http().post(`${link}/cancel`).expect(200);
-    expect(cancelled.body).toMatchObject({ status: 'CANCELLED', canChange: false });
+    expect(cancelled.body).toMatchObject({
+      status: 'CANCELLED',
+      canChange: false,
+    });
     await http().post(`${link}/cancel`).expect(400);
 
     // The slot is free again.

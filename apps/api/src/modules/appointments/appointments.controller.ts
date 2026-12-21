@@ -17,6 +17,7 @@ import {
   moveAppointmentSchema,
   updateAppointmentStatusSchema,
   type AppointmentDto,
+  type AppointmentHistoryDto,
   type AppointmentListQuery,
   type CancelAppointmentInput,
   type CreateAppointmentValues,
@@ -52,6 +53,14 @@ export class AppointmentsController {
     @Query(new ZodValidationPipe(freeSlotsQuerySchema)) query: FreeSlotsQuery,
   ): Promise<FreeSlotDto[]> {
     return this.appointments.freeSlots(user, query);
+  }
+
+  @Get(':id/history')
+  history(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+  ): Promise<AppointmentHistoryDto> {
+    return this.appointments.history(user, id);
   }
 
   @Get(':id')

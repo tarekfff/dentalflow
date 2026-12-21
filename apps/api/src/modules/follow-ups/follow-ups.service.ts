@@ -53,12 +53,22 @@ export class FollowUpsService {
         ...statusFilter,
         patientId: query.patientId,
         assignedToId: query.assignedToId,
-        ...(query.dueBefore ? { dueFrom: { lte: toDate(query.dueBefore) } } : {}),
+        ...(query.dueBefore
+          ? { dueFrom: { lte: toDate(query.dueBefore) } }
+          : {}),
         AND: words.map((word) => ({
           OR: [
             { reason: { contains: word, mode: 'insensitive' as const } },
-            { patient: { firstName: { contains: word, mode: 'insensitive' as const } } },
-            { patient: { lastName: { contains: word, mode: 'insensitive' as const } } },
+            {
+              patient: {
+                firstName: { contains: word, mode: 'insensitive' as const },
+              },
+            },
+            {
+              patient: {
+                lastName: { contains: word, mode: 'insensitive' as const },
+              },
+            },
             { patient: { phone: { contains: word.replace(/^0/, '') } } },
           ],
         })),
@@ -126,7 +136,9 @@ export class FollowUpsService {
   ): Promise<FollowUpDto> {
     const current = await this.find(auth, id);
     if (!OPEN_FOLLOW_UP_STATUSES.includes(current.status)) {
-      throw new ConflictException(`A ${current.status} follow-up cannot be edited`);
+      throw new ConflictException(
+        `A ${current.status} follow-up cannot be edited`,
+      );
     }
     await this.checkRefs(auth, input);
     const dueFrom = input.dueFrom ?? current.dueFrom.toISOString().slice(0, 10);
@@ -165,7 +177,8 @@ export class FollowUpsService {
         `Cannot go from ${current.status} to ${input.status}`,
       );
     }
-    const isCall = input.status === 'CONTACTED' || input.status === 'UNREACHABLE';
+    const isCall =
+      input.status === 'CONTACTED' || input.status === 'UNREACHABLE';
     const data: Prisma.FollowUpTaskUpdateInput = {
       status: input.status,
       ...(input.note !== undefined ? { lastNote: input.note || null } : {}),
@@ -211,10 +224,14 @@ export class FollowUpsService {
     const organizationId = auth.organizationId;
     const [dentist, service, member] = await Promise.all([
       refs.dentistId
-        ? this.prisma.dentist.findFirst({ where: { id: refs.dentistId, organizationId } })
+        ? this.prisma.dentist.findFirst({
+            where: { id: refs.dentistId, organizationId },
+          })
         : true,
       refs.serviceId
-        ? this.prisma.service.findFirst({ where: { id: refs.serviceId, organizationId } })
+        ? this.prisma.service.findFirst({
+            where: { id: refs.serviceId, organizationId },
+          })
         : true,
       refs.assignedToId
         ? this.prisma.membership.findFirst({

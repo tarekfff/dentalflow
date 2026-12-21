@@ -46,4 +46,7 @@ export default async function globalSetup(): Promise<void> {
   process.env.DATABASE_URL = testUrl.toString();
   process.env.BCRYPT_ROUNDS = '4';
   process.env.JWT_SECRET = 'e2e-test-secret';
+  // Tests drive the notification processor themselves, on their own queue.
+  process.env.NOTIFICATIONS_WORKER = 'false';
+  process.env.BULLMQ_PREFIX = 'dentalflow-test';
 }

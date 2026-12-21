@@ -28,9 +28,9 @@ import { SessionService } from '../auth/session.service';
 const INVITATION_TTL_DAYS = 7;
 
 const ROLE_LABELS = {
-  OWNER: 'owner',
-  DENTIST: 'dentist',
-  RECEPTIONIST: 'receptionist',
+  OWNER: 'propriétaire',
+  DENTIST: 'dentiste',
+  RECEPTIONIST: 'réceptionniste',
 };
 
 @Injectable()
@@ -98,13 +98,13 @@ export class InvitationsService {
     try {
       await this.mail.send({
         to: input.email,
-        subject: `${auth.name} invited you to ${organization.name} on DentalFlow`,
+        subject: `${auth.name} vous invite à rejoindre ${organization.name} sur DentalFlow`,
         text: [
-          `${auth.name} invited you to join ${organization.name} on DentalFlow as ${ROLE_LABELS[input.role]}.`,
+          `${auth.name} vous invite à rejoindre ${organization.name} sur DentalFlow en tant que ${ROLE_LABELS[input.role]}.`,
           '',
-          `Accept the invitation: ${link}`,
+          `Accepter l'invitation : ${link}`,
           '',
-          `This link expires in ${INVITATION_TTL_DAYS} days.`,
+          `Ce lien expire dans ${INVITATION_TTL_DAYS} jours.`,
         ].join('\n'),
       });
     } catch (error) {

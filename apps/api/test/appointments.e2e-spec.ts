@@ -63,13 +63,11 @@ describe('Appointments (e2e)', () => {
     ).expect(201);
     const patient = await as(
       owner,
-      http()
-        .post('/patients')
-        .send({
-          firstName: 'Amina',
-          lastName: 'Belkacem',
-          phone: '0555123456',
-        }),
+      http().post('/patients').send({
+        firstName: 'Amina',
+        lastName: 'Belkacem',
+        phone: '0555123456',
+      }),
     ).expect(201);
     return {
       owner,
@@ -109,13 +107,11 @@ describe('Appointments (e2e)', () => {
       const slots = async () => {
         const res = await as(
           a.owner,
-          http()
-            .get('/appointments/free-slots')
-            .query({
-              serviceId: a.serviceId,
-              dentistId: a.dentistId,
-              date: DAY,
-            }),
+          http().get('/appointments/free-slots').query({
+            serviceId: a.serviceId,
+            dentistId: a.dentistId,
+            date: DAY,
+          }),
         ).expect(200);
         return (res.body as FreeSlotDto[]).map((s) => s.startsAt);
       };

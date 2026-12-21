@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -18,10 +18,10 @@ import {
   type RescheduleBookingValues,
 } from '@dentalflow/validation';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
-import { AppointmentsService } from '../appointments/appointments.service';
-
-export const hashToken = (token: string) =>
-  createHash('sha256').update(token).digest('hex');
+import {
+  AppointmentsService,
+  hashManageToken,
+} from '../appointments/appointments.service';
 
 /**
  * The public booking page. No login: the clinic comes from the URL slug,
@@ -71,7 +71,7 @@ export class PublicBookingService {
     input: PublicBookingValues,
   ): Promise<PublicBookingCreatedDto> {
     const org = await this.org(slug);
-    const scope = { organizationId: org.id };
+    const scope = { organizationId: org.id, actor: 'PATIENT' as const };
 
     // Only offered slots can be booked online (working hours, not past).
     const date = zonedDate(input.startsAt, org.timezone);
@@ -81,7 +81,9 @@ export class PublicBookingService {
       date,
     });
     if (!slots.some((s) => s.startsAt === input.startsAt.toISOString())) {
-      throw new ConflictException('This time is no longer free for this dentist');
+      throw new ConflictException(
+        'This time is no longer free for this dentist',
+      );
     }
 
     const patientId = await this.findOrCreatePatient(org.id, input);
@@ -94,7 +96,7 @@ export class PublicBookingService {
         serviceId: input.serviceId,
         startsAt: input.startsAt,
       },
-      { source: 'ONLINE', manageTokenHash: hashToken(manageToken) },
+      { source: 'ONLINE', manageToken },
     );
     return { booking: await this.get(manageToken, created.id), manageToken };
   }
@@ -108,7 +110,7 @@ export class PublicBookingService {
   async cancel(token: string): Promise<PublicBookingDto> {
     const row = await this.findChangeable(token);
     await this.appointments.cancel(
-      { organizationId: row.organizationId },
+      { organizationId: row.organizationId, actor: 'PATIENT' },
       row.id,
       { reason: 'Annulé par le patient (en ligne)' },
     );
@@ -120,7 +122,10 @@ export class PublicBookingService {
     input: RescheduleBookingValues,
   ): Promise<PublicBookingDto> {
     const row = await this.findChangeable(token);
-    const scope = { organizationId: row.organizationId };
+    const scope = {
+      organizationId: row.organizationId,
+      actor: 'PATIENT' as const,
+    };
     const date = zonedDate(input.startsAt, row.organization.timezone);
     const slots = await this.appointments.freeSlots(scope, {
       serviceId: row.serviceId,
@@ -128,7 +133,9 @@ export class PublicBookingService {
       date,
     });
     if (!slots.some((s) => s.startsAt === input.startsAt.toISOString())) {
-      throw new ConflictException('This time is no longer free for this dentist');
+      throw new ConflictException(
+        'This time is no longer free for this dentist',
+      );
     }
     await this.appointments.move(scope, row.id, { startsAt: input.startsAt });
     return this.get(token);
@@ -182,9 +189,10 @@ export class PublicBookingService {
 
   /** Looks a booking up by its manage token (only the hash is stored). */
   async findByToken(token: string) {
-    if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new NotFoundException('Booking not found');
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(token))
+      throw new NotFoundException('Booking not found');
     const row = await this.prisma.appointment.findUnique({
-      where: { manageTokenHash: hashToken(token) },
+      where: { manageTokenHash: hashManageToken(token) },
       include: {
         organization: { select: { name: true, slug: true, timezone: true } },
         service: { select: { id: true, name: true, durationMinutes: true } },
@@ -199,7 +207,9 @@ export class PublicBookingService {
   private async findChangeable(token: string) {
     const row = await this.findByToken(token);
     if (!canChange(row)) {
-      throw new BadRequestException('This booking can no longer be changed online');
+      throw new BadRequestException(
+        'This booking can no longer be changed online',
+      );
     }
     return row;
   }

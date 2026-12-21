@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -12,6 +13,7 @@ import {
   STATUS_TRANSITIONS,
   zonedDate,
   type AppointmentDto,
+  type AppointmentHistoryDto,
   type AppointmentListQuery,
   type CancelAppointmentInput,
   type CreateAppointmentValues,
@@ -25,8 +27,27 @@ import type { AuthUser } from '../../common/auth/auth-user';
 /** The clinic to act in: a logged-in member, or the public booking page. */
 export type ClinicScope = Pick<AuthUser, 'organizationId'> & {
   userId?: string | null;
+  /** Who acts when there is no user: the patient (booking page) or the system. */
+  actor?: 'PATIENT' | 'SYSTEM';
 };
+
+export const hashManageToken = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
+
+const snapshot = (a: {
+  startsAt: Date;
+  endsAt: Date;
+  dentistId: string;
+  status: string;
+}) => ({
+  startsAt: a.startsAt.toISOString(),
+  endsAt: a.endsAt.toISOString(),
+  dentistId: a.dentistId,
+  status: a.status,
+});
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { NotificationsQueue } from '../notifications/notifications.queue';
 import { computeFreeSlots, withinWorkingHours } from './slots';
 
 const include = {
@@ -43,7 +64,20 @@ const SLOT_TAKEN = 'This time is no longer free for this dentist';
 
 @Injectable()
 export class AppointmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsQueue,
+  ) {}
+
+  private actor(auth: ClinicScope) {
+    return {
+      organizationId: auth.organizationId,
+      actorType: auth.userId ? ('USER' as const) : (auth.actor ?? 'SYSTEM'),
+      actorUserId: auth.userId ?? null,
+      entityType: 'Appointment' as const,
+    };
+  }
 
   async list(
     auth: ClinicScope,
@@ -63,6 +97,45 @@ export class AppointmentsService {
       take: 2000,
     });
     return rows.map(toDto);
+  }
+
+  /** Who changed what, and which emails went out. */
+  async history(auth: ClinicScope, id: string): Promise<AppointmentHistoryDto> {
+    const appt = await this.find(auth, id);
+    const [changes, notifications] = await Promise.all([
+      this.prisma.auditLog.findMany({
+        where: {
+          organizationId: auth.organizationId,
+          entityType: 'Appointment',
+          entityId: appt.id,
+        },
+        include: { actorUser: { select: { name: true } } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+      this.prisma.notification.findMany({
+        where: { organizationId: auth.organizationId, appointmentId: appt.id },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
+    return {
+      changes: changes.map((c) => ({
+        id: c.id,
+        action: c.action as AppointmentHistoryDto['changes'][number]['action'],
+        actorType: c.actorType,
+        actorName: c.actorUser?.name ?? null,
+        before: (c.before as Record<string, unknown> | null) ?? null,
+        after: (c.after as Record<string, unknown> | null) ?? null,
+        createdAt: c.createdAt.toISOString(),
+      })),
+      notifications: notifications.map((n) => ({
+        id: n.id,
+        kind: n.kind,
+        status: n.status,
+        recipient: n.recipient,
+        detail: n.detail,
+        createdAt: n.createdAt.toISOString(),
+      })),
+    };
   }
 
   async get(auth: ClinicScope, id: string): Promise<AppointmentDto> {
@@ -136,7 +209,7 @@ export class AppointmentsService {
   async create(
     auth: ClinicScope,
     input: CreateAppointmentValues,
-    extra: { source?: 'STAFF' | 'ONLINE'; manageTokenHash?: string } = {},
+    extra: { source?: 'STAFF' | 'ONLINE'; manageToken?: string } = {},
   ): Promise<AppointmentDto> {
     const [org, service] = await Promise.all([
       this.org(auth),
@@ -172,7 +245,9 @@ export class AppointmentsService {
             notes: input.notes || null,
             createdById: auth.userId ?? null,
             source: extra.source ?? 'STAFF',
-            manageTokenHash: extra.manageTokenHash ?? null,
+            manageTokenHash: extra.manageToken
+              ? hashManageToken(extra.manageToken)
+              : null,
           },
           include,
         });
@@ -187,11 +262,23 @@ export class AppointmentsService {
             data: { status: 'BOOKED', appointmentId: created.id },
           });
           if (count === 0) {
-            throw new ConflictException('This follow-up was already booked or closed');
+            throw new ConflictException(
+              'This follow-up was already booked or closed',
+            );
           }
         }
+        await this.audit.record(
+          {
+            ...this.actor(auth),
+            entityId: created.id,
+            action: 'created',
+            after: snapshot(created),
+          },
+          tx,
+        );
         return created;
       });
+      await this.notifications.booked(row, extra.manageToken);
       return toDto(row);
     } catch (error) {
       throw mapDoubleBooking(error);
@@ -225,11 +312,27 @@ export class AppointmentsService {
     );
 
     try {
-      const row = await this.prisma.appointment.update({
-        where: { id: current.id },
-        data: { startsAt: input.startsAt, endsAt, dentistId: dentist.id },
-        include,
+      const row = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.appointment.update({
+          where: { id: current.id },
+          data: { startsAt: input.startsAt, endsAt, dentistId: dentist.id },
+          include,
+        });
+        await this.audit.record(
+          {
+            ...this.actor(auth),
+            entityId: current.id,
+            action: 'moved',
+            before: snapshot(current),
+            after: snapshot(updated),
+          },
+          tx,
+        );
+        return updated;
       });
+      if (row.startsAt.getTime() !== current.startsAt.getTime()) {
+        await this.notifications.moved(row, current.startsAt);
+      }
       return toDto(row);
     } catch (error) {
       throw mapDoubleBooking(error);
@@ -258,8 +361,19 @@ export class AppointmentsService {
         include,
       });
       await reopenFollowUp(tx, current.id);
+      await this.audit.record(
+        {
+          ...this.actor(auth),
+          entityId: current.id,
+          action: 'cancelled',
+          before: snapshot(current),
+          after: { ...snapshot(updated), reason: input.reason || null },
+        },
+        tx,
+      );
       return updated;
     });
+    await this.notifications.cancelled(row);
     return toDto(row);
   }
 
@@ -288,6 +402,16 @@ export class AppointmentsService {
       } else if (input.status === 'NO_SHOW') {
         await reopenFollowUp(tx, current.id);
       }
+      await this.audit.record(
+        {
+          ...this.actor(auth),
+          entityId: current.id,
+          action: 'status_changed',
+          before: snapshot(current),
+          after: snapshot(updated),
+        },
+        tx,
+      );
       return updated;
     });
     return toDto(row);
@@ -345,7 +469,9 @@ export class AppointmentsService {
       throw new BadRequestException('This follow-up is for another patient');
     }
     if (!OPEN_FOLLOW_UP_STATUSES.includes(task.status)) {
-      throw new ConflictException('This follow-up was already booked or closed');
+      throw new ConflictException(
+        'This follow-up was already booked or closed',
+      );
     }
   }
 

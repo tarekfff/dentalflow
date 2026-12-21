@@ -8,6 +8,7 @@ import {
   moveAppointmentSchema,
   updateAppointmentStatusSchema,
   type AppointmentDto,
+  type AppointmentHistoryDto,
   type FreeSlotDto,
   type PatientListDto,
 } from "@dentalflow/validation";
@@ -121,4 +122,14 @@ export async function setAppointmentStatusAction(id: string, status: string): Pr
   }
   refresh();
   return { ok: true };
+}
+
+export async function appointmentHistoryAction(id: string): Promise<AppointmentHistoryDto | null> {
+  const { token } = await requireSession();
+  try {
+    return await apiFetch<AppointmentHistoryDto>(`/appointments/${encodeURIComponent(id)}/history`, { token });
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }

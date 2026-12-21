@@ -90,15 +90,13 @@ describe('Patients (e2e)', () => {
   it('validates input', async () => {
     const res = await as(
       owner,
-      http()
-        .post('/patients')
-        .send({
-          firstName: '',
-          lastName: 'X',
-          phone: '12',
-          email: 'nope',
-          dateOfBirth: '1990-13-01',
-        }),
+      http().post('/patients').send({
+        firstName: '',
+        lastName: 'X',
+        phone: '12',
+        email: 'nope',
+        dateOfBirth: '1990-13-01',
+      }),
     ).expect(400);
     expect(res.body.errors.map((e: { path: string }) => e.path).sort()).toEqual(
       ['dateOfBirth', 'email', 'firstName', 'phone'],

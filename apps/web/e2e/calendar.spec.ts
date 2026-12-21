@@ -63,6 +63,11 @@ test("book, move, confirm and cancel an appointment on the calendar", async ({ p
 
   // Cancel it from the day view; it disappears from the calendar.
   await saadi.getByTestId("appointment").click();
+  await page.getByRole("dialog").getByText("Historique").click();
+  const history = page.getByTestId("appointment-history");
+  await expect(history).toContainText("Créé par Yasmine Haddad");
+  await expect(history).toContainText("Déplacé (10:00 → 11:00) par Yasmine Haddad");
+  await expect(history).toContainText("Statut changé : Confirmé");
   await page.getByRole("dialog").getByRole("button", { name: "Annuler le rendez-vous" }).click();
   await page.getByRole("dialog").getByLabel("Motif (facultatif)").fill("Le patient a appelé");
   await page.getByRole("dialog").getByRole("button", { name: "Confirmer l'annulation" }).click();

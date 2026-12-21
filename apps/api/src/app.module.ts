@@ -3,7 +3,9 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
+import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { DentistsModule } from './modules/dentists/dentists.module';
 import { FollowUpsModule } from './modules/follow-ups/follow-ups.module';
@@ -24,6 +26,8 @@ import { ServicesModule } from './modules/services/services.module';
     DatabaseModule,
     RedisModule,
     MailModule,
+    AuditModule,
+    NotificationsModule,
     AuthModule,
     HealthModule,
     OrganizationsModule,

@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/infrastructure/database/prisma.service';
+import { NotificationsQueue } from '../../src/modules/notifications/notifications.queue';
 import {
   MailMessage,
   MailService,
@@ -32,6 +33,8 @@ export async function createTestApp(): Promise<TestApp> {
     .compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   await app.init();
+  // Start each suite with an empty test queue.
+  await app.get(NotificationsQueue).queue.obliterate({ force: true });
   return { app, prisma: app.get(PrismaService), mail };
 }
 

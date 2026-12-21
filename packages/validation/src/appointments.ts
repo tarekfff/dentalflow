@@ -110,3 +110,23 @@ export interface AppointmentDto {
   service: { id: string; name: string; durationMinutes: number };
   createdAt: string;
 }
+
+export interface AppointmentHistoryDto {
+  changes: {
+    id: string;
+    action: 'created' | 'moved' | 'cancelled' | 'status_changed';
+    actorType: 'USER' | 'PATIENT' | 'SYSTEM';
+    actorName: string | null;
+    before: Record<string, unknown> | null;
+    after: Record<string, unknown> | null;
+    createdAt: string;
+  }[];
+  notifications: {
+    id: string;
+    kind: 'CONFIRMATION' | 'REMINDER_24H' | 'REMINDER_2H' | 'RESCHEDULED' | 'CANCELLATION';
+    status: 'SENT' | 'SKIPPED' | 'FAILED';
+    recipient: string | null;
+    detail: string | null;
+    createdAt: string;
+  }[];
+}

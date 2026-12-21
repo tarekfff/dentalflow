@@ -54,6 +54,8 @@ model Organization {
   patients       Patient[]
   appointments   Appointment[]
   followUpTasks  FollowUpTask[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
 }
 
 /// A login. One user can belong to several clinics through Membership.
@@ -72,6 +74,7 @@ model User {
   appointmentsCreated Appointment[]  @relation("AppointmentCreatedBy")
   followUpsCreated    FollowUpTask[] @relation("FollowUpCreatedBy")
   followUpsAssigned   FollowUpTask[] @relation("FollowUpAssignedTo")
+  auditLogs           AuditLog[]
 }
 
 /// A user's role in a clinic.
@@ -227,13 +230,14 @@ model Appointment {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  patient      Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  dentist      Dentist       @relation(fields: [dentistId], references: [id], onDelete: Restrict)
-  service      Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  createdBy    User?         @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  dentist       Dentist        @relation(fields: [dentistId], references: [id], onDelete: Restrict)
+  service       Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  createdBy     User?          @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   /// The follow-up this visit was booked from, if any.
-  followUpTask FollowUpTask?
+  followUpTask  FollowUpTask?
+  notifications Notification[]
 
   @@index([organizationId, startsAt])
   @@index([dentistId, startsAt])
@@ -298,4 +302,72 @@ model FollowUpTask {
 enum AppointmentSource {
   STAFF
   ONLINE
+}
+
+enum NotificationKind {
+  CONFIRMATION
+  REMINDER_24H
+  REMINDER_2H
+  RESCHEDULED
+  CANCELLATION
+}
+
+enum NotificationChannel {
+  EMAIL
+}
+
+enum NotificationStatus {
+  SENT
+  SKIPPED
+  FAILED
+}
+
+/// One row per notification the worker handled: sent, skipped (with the
+/// reason) or failed.
+model Notification {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  organizationId String              @db.Uuid
+  appointmentId  String?             @db.Uuid
+  kind           NotificationKind
+  channel        NotificationChannel @default(EMAIL)
+  status         NotificationStatus
+  /// The BullMQ job id: one row per job, so retries never send twice.
+  jobId          String              @unique
+  recipient      String?
+  subject        String?
+  /// Why it was skipped or failed.
+  detail         String?
+  createdAt      DateTime            @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([appointmentId])
+}
+
+enum AuditActor {
+  USER
+  PATIENT
+  SYSTEM
+}
+
+/// Who changed what on an appointment, with the values before and after.
+model AuditLog {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @db.Uuid
+  actorType      AuditActor
+  actorUserId    String?    @db.Uuid
+  entityType     String
+  entityId       String     @db.Uuid
+  /// created, moved, cancelled, status_changed
+  action         String
+  before         Json?
+  after          Json?
+  createdAt      DateTime   @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorUser    User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, entityType, entityId, createdAt])
 }
