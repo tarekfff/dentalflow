@@ -4,6 +4,7 @@ import { DatabaseModule } from './infrastructure/database/database.module';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { DentistsModule } from './modules/dentists/dentists.module';
 import { HealthModule } from './modules/health/health.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
@@ -28,6 +29,7 @@ import { ServicesModule } from './modules/services/services.module';
     DentistsModule,
     ServicesModule,
     PatientsModule,
+    AppointmentsModule,
   ],
 })
 export class AppModule {}

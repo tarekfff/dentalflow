@@ -1,0 +1,342 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { Prisma } from '@dentalflow/database';
+import {
+  OPEN_STATUSES,
+  STATUS_TRANSITIONS,
+  zonedDate,
+  type AppointmentDto,
+  type AppointmentListQuery,
+  type CancelAppointmentInput,
+  type CreateAppointmentValues,
+  type FreeSlotDto,
+  type FreeSlotsQuery,
+  type MoveAppointmentValues,
+  type UpdateAppointmentStatusInput,
+} from '@dentalflow/validation';
+import type { AuthUser } from '../../common/auth/auth-user';
+import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { computeFreeSlots, withinWorkingHours } from './slots';
+
+const include = {
+  patient: {
+    select: { id: true, firstName: true, lastName: true, phone: true },
+  },
+  dentist: { select: { id: true, displayName: true, color: true } },
+  service: { select: { id: true, name: true, durationMinutes: true } },
+} satisfies Prisma.AppointmentInclude;
+
+type AppointmentRow = Prisma.AppointmentGetPayload<{ include: typeof include }>;
+
+const SLOT_TAKEN = 'This time is no longer free for this dentist';
+
+@Injectable()
+export class AppointmentsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(
+    auth: AuthUser,
+    query: AppointmentListQuery,
+  ): Promise<AppointmentDto[]> {
+    const rows = await this.prisma.appointment.findMany({
+      where: {
+        organizationId: auth.organizationId,
+        startsAt: { lt: query.to },
+        endsAt: { gt: query.from },
+        dentistId: query.dentistId,
+        patientId: query.patientId,
+        ...(query.includeCancelled ? {} : { status: { not: 'CANCELLED' } }),
+      },
+      include,
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      take: 2000,
+    });
+    return rows.map(toDto);
+  }
+
+  async get(auth: AuthUser, id: string): Promise<AppointmentDto> {
+    return toDto(await this.find(auth, id));
+  }
+
+  async freeSlots(
+    auth: AuthUser,
+    query: FreeSlotsQuery,
+  ): Promise<FreeSlotDto[]> {
+    const [org, service] = await Promise.all([
+      this.org(auth),
+      this.activeService(auth, query.serviceId),
+    ]);
+    const dentists = await this.prisma.dentist.findMany({
+      where: {
+        organizationId: auth.organizationId,
+        active: true,
+        ...(query.dentistId ? { id: query.dentistId } : {}),
+      },
+      include: { availabilities: true },
+      orderBy: { displayName: 'asc' },
+    });
+    if (query.dentistId && dentists.length === 0) {
+      throw new NotFoundException('Dentist not found');
+    }
+
+    // Busy ranges of that local day (with a day of margin for time zones).
+    const dayStart = new Date(`${query.date}T00:00:00.000Z`);
+    const from = new Date(dayStart.getTime() - 86_400_000);
+    const to = new Date(dayStart.getTime() + 2 * 86_400_000);
+    const appointments = await this.prisma.appointment.findMany({
+      where: {
+        organizationId: auth.organizationId,
+        dentistId: { in: dentists.map((d) => d.id) },
+        status: { not: 'CANCELLED' },
+        startsAt: { lt: to },
+        endsAt: { gt: from },
+      },
+      select: {
+        dentistId: true,
+        startsAt: true,
+        endsAt: true,
+        bufferMinutes: true,
+      },
+    });
+
+    const now = new Date();
+    return dentists.flatMap((dentist) =>
+      computeFreeSlots({
+        date: query.date,
+        timeZone: org.timezone,
+        durationMinutes: service.durationMinutes,
+        bufferMinutes: service.bufferMinutes,
+        hours: dentist.availabilities,
+        busy: appointments
+          .filter((a) => a.dentistId === dentist.id)
+          .map((a) => ({
+            start: a.startsAt,
+            end: new Date(a.endsAt.getTime() + a.bufferMinutes * 60_000),
+          })),
+        notBefore: now,
+      }).map((slot) => ({
+        dentistId: dentist.id,
+        startsAt: slot.start.toISOString(),
+        endsAt: slot.end.toISOString(),
+      })),
+    );
+  }
+
+  async create(
+    auth: AuthUser,
+    input: CreateAppointmentValues,
+  ): Promise<AppointmentDto> {
+    const [org, service] = await Promise.all([
+      this.org(auth),
+      this.activeService(auth, input.serviceId),
+    ]);
+    await this.activePatient(auth, input.patientId);
+    const dentist = await this.activeDentist(auth, input.dentistId);
+
+    const endsAt = new Date(
+      input.startsAt.getTime() + service.durationMinutes * 60_000,
+    );
+    this.assertWorkingHours(
+      input.startsAt,
+      endsAt,
+      org.timezone,
+      dentist.availabilities,
+    );
+
+    try {
+      const row = await this.prisma.appointment.create({
+        data: {
+          organizationId: auth.organizationId,
+          patientId: input.patientId,
+          dentistId: input.dentistId,
+          serviceId: input.serviceId,
+          startsAt: input.startsAt,
+          endsAt,
+          bufferMinutes: service.bufferMinutes,
+          notes: input.notes || null,
+          createdById: auth.userId,
+        },
+        include,
+      });
+      return toDto(row);
+    } catch (error) {
+      throw mapDoubleBooking(error);
+    }
+  }
+
+  /** Moves an open appointment to a new time and, optionally, dentist. */
+  async move(
+    auth: AuthUser,
+    id: string,
+    input: MoveAppointmentValues,
+  ): Promise<AppointmentDto> {
+    const current = await this.find(auth, id);
+    if (!OPEN_STATUSES.includes(current.status)) {
+      throw new ConflictException(
+        `A ${current.status} appointment cannot be moved`,
+      );
+    }
+    const org = await this.org(auth);
+    const dentist = await this.activeDentist(
+      auth,
+      input.dentistId ?? current.dentistId,
+    );
+    const duration = current.endsAt.getTime() - current.startsAt.getTime();
+    const endsAt = new Date(input.startsAt.getTime() + duration);
+    this.assertWorkingHours(
+      input.startsAt,
+      endsAt,
+      org.timezone,
+      dentist.availabilities,
+    );
+
+    try {
+      const row = await this.prisma.appointment.update({
+        where: { id: current.id },
+        data: { startsAt: input.startsAt, endsAt, dentistId: dentist.id },
+        include,
+      });
+      return toDto(row);
+    } catch (error) {
+      throw mapDoubleBooking(error);
+    }
+  }
+
+  async cancel(
+    auth: AuthUser,
+    id: string,
+    input: CancelAppointmentInput,
+  ): Promise<AppointmentDto> {
+    const current = await this.find(auth, id);
+    if (!OPEN_STATUSES.includes(current.status)) {
+      throw new ConflictException(
+        `A ${current.status} appointment cannot be cancelled`,
+      );
+    }
+    const row = await this.prisma.appointment.update({
+      where: { id: current.id },
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: new Date(),
+        cancellationReason: input.reason || null,
+      },
+      include,
+    });
+    return toDto(row);
+  }
+
+  async setStatus(
+    auth: AuthUser,
+    id: string,
+    input: UpdateAppointmentStatusInput,
+  ): Promise<AppointmentDto> {
+    const current = await this.find(auth, id);
+    if (!STATUS_TRANSITIONS[current.status].includes(input.status)) {
+      throw new ConflictException(
+        `Cannot go from ${current.status} to ${input.status}`,
+      );
+    }
+    const row = await this.prisma.appointment.update({
+      where: { id: current.id },
+      data: { status: input.status },
+      include,
+    });
+    return toDto(row);
+  }
+
+  // ---------- helpers, all scoped to the logged-in clinic ----------
+
+  private async find(auth: AuthUser, id: string): Promise<AppointmentRow> {
+    const row = await this.prisma.appointment.findFirst({
+      where: { id, organizationId: auth.organizationId },
+      include,
+    });
+    if (!row) throw new NotFoundException('Appointment not found');
+    return row;
+  }
+
+  private org(auth: AuthUser) {
+    return this.prisma.organization.findUniqueOrThrow({
+      where: { id: auth.organizationId },
+      select: { timezone: true },
+    });
+  }
+
+  private async activeService(auth: AuthUser, id: string) {
+    const service = await this.prisma.service.findFirst({
+      where: { id, organizationId: auth.organizationId, active: true },
+    });
+    if (!service) throw new BadRequestException('Unknown or archived service');
+    return service;
+  }
+
+  private async activeDentist(auth: AuthUser, id: string) {
+    const dentist = await this.prisma.dentist.findFirst({
+      where: { id, organizationId: auth.organizationId, active: true },
+      include: { availabilities: true },
+    });
+    if (!dentist) throw new BadRequestException('Unknown or archived dentist');
+    return dentist;
+  }
+
+  private async activePatient(auth: AuthUser, id: string) {
+    const patient = await this.prisma.patient.findFirst({
+      where: { id, organizationId: auth.organizationId, archivedAt: null },
+    });
+    if (!patient) throw new BadRequestException('Unknown or archived patient');
+    return patient;
+  }
+
+  private assertWorkingHours(
+    startsAt: Date,
+    endsAt: Date,
+    timeZone: string,
+    hours: { weekday: number; startMinute: number; endMinute: number }[],
+  ): void {
+    const date = zonedDate(startsAt, timeZone);
+    if (!withinWorkingHours(startsAt, endsAt, date, timeZone, hours)) {
+      throw new UnprocessableEntityException(
+        "This time is outside the dentist's working hours",
+      );
+    }
+  }
+}
+
+/** The exclusion constraint (SQLSTATE 23P01) means the slot was taken. */
+function mapDoubleBooking(error: unknown): unknown {
+  if (isExclusionViolation(error)) return new ConflictException(SLOT_TAKEN);
+  return error;
+}
+
+function isExclusionViolation(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const text = JSON.stringify({
+    message: error.message,
+    meta: (error as Prisma.PrismaClientKnownRequestError).meta,
+  });
+  return (
+    text.includes('23P01') || text.includes('Appointment_no_double_booking')
+  );
+}
+
+function toDto(row: AppointmentRow): AppointmentDto {
+  return {
+    id: row.id,
+    status: row.status,
+    startsAt: row.startsAt.toISOString(),
+    endsAt: row.endsAt.toISOString(),
+    bufferMinutes: row.bufferMinutes,
+    notes: row.notes,
+    cancelledAt: row.cancelledAt?.toISOString() ?? null,
+    cancellationReason: row.cancellationReason,
+    patient: row.patient,
+    dentist: row.dentist,
+    service: row.service,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
