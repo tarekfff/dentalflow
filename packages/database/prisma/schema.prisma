@@ -1,0 +1,13 @@
+// DentalFlow database schema.
+// Models are added step by step (see the build guide in Notion).
+// Rule: every clinic-owned model has an organizationId.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
