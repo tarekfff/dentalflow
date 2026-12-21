@@ -8,7 +8,7 @@ import { PrismaService } from '../src/infrastructure/database/prisma.service';
 
 /**
  * Runs against the real PostgreSQL and Redis from docker compose
- * (`docker compose up -d`), using DATABASE_URL and REDIS_URL from .env.
+ * (`docker compose up -d`). See test/utils/global-setup.ts.
  */
 describe('GET /health (e2e)', () => {
   let app: INestApplication<App>;

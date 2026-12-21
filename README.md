@@ -14,8 +14,9 @@ See [`CLAUDE.md`](./CLAUDE.md) for the layout and the rules every change must fo
 
 ```bash
 cp .env.example .env
-docker compose up -d        # PostgreSQL on :5432, Redis on :6379
+docker compose up -d        # PostgreSQL :5432, Redis :6379, Mailpit :8025
 pnpm install
+pnpm --filter database prisma migrate dev
 pnpm dev                    # API on http://localhost:4000, web on http://localhost:3000
 ```
 
@@ -39,7 +40,9 @@ Open http://localhost:3000: the home page calls the API's `GET /health` and show
 | `pnpm build` | Builds everything (Turborepo, dependencies first) |
 | `pnpm lint` / `pnpm typecheck` | Lint (ESLint for web, oxlint for api) and type checks |
 | `pnpm test` | Unit tests (no Docker needed) |
-| `pnpm test:e2e` | API e2e tests (Jest + supertest) and web key flows (Playwright). Needs `docker compose up -d`, and `pnpm build` first for Playwright |
+| `pnpm test:e2e` | API e2e tests (Jest + supertest, on a separate `dentalflow_test` database) and web key flows (Playwright). Needs `docker compose up -d`, and `pnpm build` first for Playwright |
 | `pnpm --filter database prisma migrate dev` | Creates and applies a migration |
+
+Emails sent in development (invitations, later reminders) land in Mailpit at http://localhost:8025.
 
 The first time you run Playwright, install its browser with `pnpm --filter web exec playwright install chromium`.

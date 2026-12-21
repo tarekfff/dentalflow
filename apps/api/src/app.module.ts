@@ -1,8 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './infrastructure/database/database.module';
+import { MailModule } from './infrastructure/mail/mail.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
+import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { InvitationsModule } from './modules/invitations/invitations.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
 
 @Module({
   imports: [
@@ -13,7 +17,11 @@ import { HealthModule } from './modules/health/health.module';
     }),
     DatabaseModule,
     RedisModule,
+    MailModule,
+    AuthModule,
     HealthModule,
+    OrganizationsModule,
+    InvitationsModule,
   ],
 })
 export class AppModule {}
