@@ -1,0 +1,305 @@
+import request from 'supertest';
+import type {
+  AuthResponse,
+  DentistDto,
+  ServiceDto,
+} from '@dentalflow/validation';
+import {
+  addMember,
+  createTestApp,
+  resetDatabase,
+  signUpClinic,
+  TestApp,
+} from './utils/test-app';
+
+describe('Clinic setup: dentists, services, availability (e2e)', () => {
+  let t: TestApp;
+  let owner: AuthResponse;
+  const http = () => request(t.app.getHttpServer());
+  const as = (session: AuthResponse, req: request.Test) =>
+    req.auth(session.accessToken, { type: 'bearer' });
+
+  beforeAll(async () => {
+    t = await createTestApp();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase(t.prisma);
+    owner = await signUpClinic(t, 'Clinic A', 'owner@a.dz');
+  });
+
+  afterAll(async () => {
+    await t.app.close();
+  });
+
+  describe('dentists', () => {
+    it('owner creates, renames and archives a dentist', async () => {
+      const created = await as(
+        owner,
+        http()
+          .post('/dentists')
+          .send({ displayName: 'Dr Benali', color: '#2563EB' }),
+      ).expect(201);
+      expect(created.body).toMatchObject({
+        displayName: 'Dr Benali',
+        color: '#2563eb',
+        active: true,
+        userId: null,
+      });
+
+      const id = (created.body as DentistDto).id;
+      await as(
+        owner,
+        http()
+          .patch(`/dentists/${id}`)
+          .send({ displayName: 'Dr S. Benali', active: false }),
+      ).expect(200);
+
+      const list = await as(owner, http().get('/dentists')).expect(200);
+      expect(list.body).toEqual([
+        expect.objectContaining({ displayName: 'Dr S. Benali', active: false }),
+      ]);
+    });
+
+    it('links a profile to a member of the clinic only once', async () => {
+      const me = owner.user.id;
+      await as(
+        owner,
+        http()
+          .post('/dentists')
+          .send({ displayName: 'Me', color: '#0d9488', userId: me }),
+      ).expect(201);
+      await as(
+        owner,
+        http()
+          .post('/dentists')
+          .send({ displayName: 'Me again', color: '#0d9488', userId: me }),
+      ).expect(409);
+    });
+
+    it('accepting a dentist invitation creates a dentist profile', async () => {
+      const dentist = await addMember(
+        t,
+        owner,
+        'karim@a.dz',
+        'DENTIST',
+        'Dr Karim',
+      );
+      const list = await as(owner, http().get('/dentists')).expect(200);
+      expect(list.body).toEqual([
+        expect.objectContaining({
+          displayName: 'Dr Karim',
+          userId: dentist.user.id,
+          userName: 'Dr Karim',
+        }),
+      ]);
+    });
+
+    it('validates input', async () => {
+      const res = await as(
+        owner,
+        http().post('/dentists').send({ displayName: '', color: 'blue' }),
+      ).expect(400);
+      expect(
+        res.body.errors.map((e: { path: string }) => e.path).sort(),
+      ).toEqual(['color', 'displayName']);
+    });
+
+    it('staff can read but not change dentists', async () => {
+      const receptionist = await addMember(t, owner, 'r@a.dz', 'RECEPTIONIST');
+      await as(receptionist, http().get('/dentists')).expect(200);
+      await as(
+        receptionist,
+        http().post('/dentists').send({ displayName: 'X', color: '#000000' }),
+      ).expect(403);
+    });
+  });
+
+  describe('services', () => {
+    it('owner creates, edits and archives a service', async () => {
+      const created = await as(
+        owner,
+        http()
+          .post('/services')
+          .send({ name: 'Détartrage', durationMinutes: 30, bufferMinutes: 10 }),
+      ).expect(201);
+      expect(created.body).toMatchObject({
+        name: 'Détartrage',
+        durationMinutes: 30,
+        bufferMinutes: 10,
+        active: true,
+      });
+
+      const id = (created.body as ServiceDto).id;
+      const updated = await as(
+        owner,
+        http()
+          .patch(`/services/${id}`)
+          .send({ durationMinutes: 45, active: false }),
+      ).expect(200);
+      expect(updated.body).toMatchObject({
+        durationMinutes: 45,
+        bufferMinutes: 10,
+        active: false,
+      });
+    });
+
+    it('rejects durations that are not 5-minute steps', async () => {
+      await as(
+        owner,
+        http().post('/services').send({ name: 'Bad', durationMinutes: 7 }),
+      ).expect(400);
+      await as(
+        owner,
+        http().post('/services').send({ name: 'Bad', durationMinutes: 0 }),
+      ).expect(400);
+    });
+  });
+
+  describe('availability', () => {
+    let dentistId: string;
+
+    beforeEach(async () => {
+      const res = await as(
+        owner,
+        http()
+          .post('/dentists')
+          .send({ displayName: 'Dr A', color: '#0d9488' }),
+      ).expect(201);
+      dentistId = res.body.id;
+    });
+
+    it('replaces the weekly hours and returns them sorted', async () => {
+      const week = {
+        slots: [
+          { weekday: 1, startMinute: 14 * 60, endMinute: 18 * 60 },
+          { weekday: 1, startMinute: 9 * 60, endMinute: 12 * 60 },
+          { weekday: 7, startMinute: 9 * 60, endMinute: 13 * 60 },
+        ],
+      };
+      const res = await as(
+        owner,
+        http().put(`/dentists/${dentistId}/availability`).send(week),
+      ).expect(200);
+      expect(res.body).toEqual([
+        { weekday: 1, startMinute: 540, endMinute: 720 },
+        { weekday: 1, startMinute: 840, endMinute: 1080 },
+        { weekday: 7, startMinute: 540, endMinute: 780 },
+      ]);
+
+      // A second save replaces, not appends.
+      await as(
+        owner,
+        http()
+          .put(`/dentists/${dentistId}/availability`)
+          .send({ slots: [{ weekday: 2, startMinute: 600, endMinute: 660 }] }),
+      ).expect(200);
+      const after = await as(
+        owner,
+        http().get(`/dentists/${dentistId}/availability`),
+      ).expect(200);
+      expect(after.body).toEqual([
+        { weekday: 2, startMinute: 600, endMinute: 660 },
+      ]);
+    });
+
+    it('rejects overlapping or inverted ranges', async () => {
+      await as(
+        owner,
+        http()
+          .put(`/dentists/${dentistId}/availability`)
+          .send({
+            slots: [
+              { weekday: 3, startMinute: 540, endMinute: 720 },
+              { weekday: 3, startMinute: 700, endMinute: 800 },
+            ],
+          }),
+      ).expect(400);
+      await as(
+        owner,
+        http()
+          .put(`/dentists/${dentistId}/availability`)
+          .send({ slots: [{ weekday: 3, startMinute: 720, endMinute: 540 }] }),
+      ).expect(400);
+      await as(
+        owner,
+        http()
+          .put(`/dentists/${dentistId}/availability`)
+          .send({ slots: [{ weekday: 8, startMinute: 540, endMinute: 600 }] }),
+      ).expect(400);
+    });
+  });
+
+  describe('clinic isolation', () => {
+    it("clinic B can't see or change clinic A's setup", async () => {
+      const dentist = await as(
+        owner,
+        http()
+          .post('/dentists')
+          .send({ displayName: 'Dr A', color: '#0d9488' }),
+      ).expect(201);
+      const service = await as(
+        owner,
+        http().post('/services').send({ name: 'Soin A', durationMinutes: 30 }),
+      ).expect(201);
+      await as(
+        owner,
+        http()
+          .put(`/dentists/${dentist.body.id}/availability`)
+          .send({ slots: [{ weekday: 1, startMinute: 540, endMinute: 600 }] }),
+      ).expect(200);
+
+      const b = await signUpClinic(t, 'Clinic B', 'owner@b.dz');
+      expect((await as(b, http().get('/dentists')).expect(200)).body).toEqual(
+        [],
+      );
+      expect((await as(b, http().get('/services')).expect(200)).body).toEqual(
+        [],
+      );
+
+      await as(b, http().get(`/dentists/${dentist.body.id}`)).expect(404);
+      await as(
+        b,
+        http().get(`/dentists/${dentist.body.id}/availability`),
+      ).expect(404);
+      await as(
+        b,
+        http()
+          .patch(`/dentists/${dentist.body.id}`)
+          .send({ displayName: 'Hacked' }),
+      ).expect(404);
+      await as(
+        b,
+        http()
+          .put(`/dentists/${dentist.body.id}/availability`)
+          .send({ slots: [] }),
+      ).expect(404);
+      await as(
+        b,
+        http().patch(`/services/${service.body.id}`).send({ name: 'Hacked' }),
+      ).expect(404);
+
+      // Clinic B cannot link clinic A's owner to one of its own profiles.
+      await as(
+        b,
+        http()
+          .post('/dentists')
+          .send({ displayName: 'X', color: '#000000', userId: owner.user.id }),
+      ).expect(400);
+
+      // Nothing changed in clinic A.
+      const stillA = await as(
+        owner,
+        http().get(`/dentists/${dentist.body.id}`),
+      ).expect(200);
+      expect(stillA.body.displayName).toBe('Dr A');
+      const hours = await as(
+        owner,
+        http().get(`/dentists/${dentist.body.id}/availability`),
+      ).expect(200);
+      expect(hours.body).toHaveLength(1);
+      const services = await as(owner, http().get('/services')).expect(200);
+      expect(services.body[0].name).toBe('Soin A');
+    });
+  });
+});

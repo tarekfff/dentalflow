@@ -4,9 +4,11 @@ import { DatabaseModule } from './infrastructure/database/database.module';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { DentistsModule } from './modules/dentists/dentists.module';
 import { HealthModule } from './modules/health/health.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { ServicesModule } from './modules/services/services.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { OrganizationsModule } from './modules/organizations/organizations.modul
     HealthModule,
     OrganizationsModule,
     InvitationsModule,
+    DentistsModule,
+    ServicesModule,
   ],
 })
 export class AppModule {}

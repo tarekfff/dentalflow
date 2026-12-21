@@ -41,7 +41,7 @@ export function AcceptInvitationForm({
   );
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
       <FormError message={error} />
       {hasAccount ? (
         <p className="text-muted-foreground text-sm">{t.auth.inviteExistingAccount}</p>

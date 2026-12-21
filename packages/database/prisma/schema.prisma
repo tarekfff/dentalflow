@@ -29,8 +29,11 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships Membership[]
-  invitations Invitation[]
+  memberships    Membership[]
+  invitations    Invitation[]
+  dentists       Dentist[]
+  services       Service[]
+  availabilities Availability[]
 }
 
 /// A login. One user can belong to several clinics through Membership.
@@ -45,6 +48,7 @@ model User {
 
   memberships     Membership[]
   sentInvitations Invitation[] @relation("InvitedBy")
+  dentistProfiles Dentist[]
 }
 
 /// A user's role in a clinic.
@@ -82,4 +86,61 @@ model Invitation {
 
   @@index([organizationId])
   @@index([email])
+}
+
+/// A dentist's calendar profile. Can be linked to a member's login.
+model Dentist {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String?  @db.Uuid
+  displayName    String
+  /// Calendar color, "#rrggbb".
+  color          String
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  availabilities Availability[]
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+}
+
+/// A treatment the clinic offers.
+model Service {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  organizationId  String   @db.Uuid
+  name            String
+  durationMinutes Int
+  /// Free time kept after the appointment (cleaning, notes).
+  bufferMinutes   Int      @default(0)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+/// A dentist's weekly working hours. Several rows per day are allowed
+/// (morning and afternoon). Times are wall-clock minutes from midnight in
+/// the clinic's timezone, the one place where local time is stored.
+model Availability {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @db.Uuid
+  dentistId      String @db.Uuid
+  /// ISO weekday: 1 = Monday ... 7 = Sunday.
+  weekday        Int
+  /// Minutes from midnight, e.g. 540 = 09:00.
+  startMinute    Int
+  endMinute      Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  dentist      Dentist      @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([dentistId, weekday])
 }

@@ -1,5 +1,4 @@
 import type { ComponentProps } from "react";
-import type { FieldError } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -13,7 +12,7 @@ export function FormField({
 }: ComponentProps<typeof Input> & {
   id: string;
   label: string;
-  error?: FieldError;
+  error?: { message?: string };
   hint?: string;
 }) {
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;

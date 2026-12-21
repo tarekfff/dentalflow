@@ -35,7 +35,7 @@ export function InviteForm() {
   );
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
       <FormError message={state.error} />
       <div className="grid gap-4 sm:grid-cols-[1fr_12rem_auto] sm:items-start">
         <FormField

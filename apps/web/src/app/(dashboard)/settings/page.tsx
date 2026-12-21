@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import type { InvitationDto, MemberDto } from "@dentalflow/validation";
-import { PageHeader } from "@/components/dashboard/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,12 +16,9 @@ export const metadata: Metadata = { title: t.settings.title };
 
 export default function SettingsPage() {
   return (
-    <>
-      <PageHeader title={t.settings.title} />
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-        <SettingsContent />
-      </Suspense>
-    </>
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <SettingsContent />
+    </Suspense>
   );
 }
 

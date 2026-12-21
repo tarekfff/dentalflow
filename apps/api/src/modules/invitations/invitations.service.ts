@@ -10,13 +10,14 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Invitation } from '@dentalflow/database';
-import type {
-  AcceptInvitationInput,
-  AuthResponse,
-  CreateInvitationInput,
-  CreatedInvitationDto,
-  InvitationDto,
-  InvitationPreviewDto,
+import {
+  DENTIST_COLORS,
+  type AcceptInvitationInput,
+  type AuthResponse,
+  type CreateInvitationInput,
+  type CreatedInvitationDto,
+  type InvitationDto,
+  type InvitationPreviewDto,
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
@@ -203,7 +204,7 @@ export class InvitationsService {
       if (already) {
         throw new ConflictException('You are already in this clinic');
       }
-      return tx.membership.create({
+      const membership = await tx.membership.create({
         data: {
           userId,
           organizationId: invitation.organizationId,
@@ -211,6 +212,21 @@ export class InvitationsService {
         },
         include: { user: true, organization: true },
       });
+      if (invitation.role === 'DENTIST') {
+        // Give the new dentist a calendar profile right away.
+        const count = await tx.dentist.count({
+          where: { organizationId: invitation.organizationId },
+        });
+        await tx.dentist.create({
+          data: {
+            organizationId: invitation.organizationId,
+            userId,
+            displayName: membership.user.name,
+            color: DENTIST_COLORS[count % DENTIST_COLORS.length],
+          },
+        });
+      }
+      return membership;
     });
 
     return this.sessions.issue(membership);

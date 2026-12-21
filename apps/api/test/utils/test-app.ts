@@ -1,3 +1,4 @@
+import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { App } from 'supertest/types';
@@ -42,4 +43,45 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
   if (tables.length === 0) return;
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
   await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+}
+
+export const PASSWORD = 'password123';
+
+/** Signs up a new clinic and returns its owner's session. */
+export async function signUpClinic(
+  t: TestApp,
+  clinicName: string,
+  email: string,
+): Promise<import('@dentalflow/validation').AuthResponse> {
+  const res = await request(t.app.getHttpServer())
+    .post('/auth/signup')
+    .send({
+      clinicName,
+      name: `Owner of ${clinicName}`,
+      email,
+      password: PASSWORD,
+    })
+    .expect(201);
+  return res.body;
+}
+
+/** Invites someone and accepts the invitation; returns their session. */
+export async function addMember(
+  t: TestApp,
+  owner: import('@dentalflow/validation').AuthResponse,
+  email: string,
+  role: 'DENTIST' | 'RECEPTIONIST',
+  name = email.split('@')[0],
+): Promise<import('@dentalflow/validation').AuthResponse> {
+  const http = request(t.app.getHttpServer());
+  const inv = await http
+    .post('/invitations')
+    .auth(owner.accessToken, { type: 'bearer' })
+    .send({ email, role })
+    .expect(201);
+  const res = await request(t.app.getHttpServer())
+    .post('/invitations/accept')
+    .send({ token: inv.body.token, name, password: PASSWORD })
+    .expect(200);
+  return res.body;
 }

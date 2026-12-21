@@ -1,0 +1,82 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
+import {
+  createDentistSchema,
+  updateDentistSchema,
+  weeklyAvailabilitySchema,
+  type AvailabilitySlot,
+  type CreateDentistInput,
+  type DentistDto,
+  type UpdateDentistInput,
+  type WeeklyAvailabilityInput,
+} from '@dentalflow/validation';
+import type { AuthUser } from '../../common/auth/auth-user';
+import { CurrentUser, Roles } from '../../common/auth/decorators';
+import { ZodValidationPipe } from '../../common/zod-validation.pipe';
+import { DentistsService } from './dentists.service';
+
+const uuid = new ParseUUIDPipe();
+
+@Controller('dentists')
+export class DentistsController {
+  constructor(private readonly dentists: DentistsService) {}
+
+  @Get()
+  list(@CurrentUser() user: AuthUser): Promise<DentistDto[]> {
+    return this.dentists.list(user);
+  }
+
+  @Get(':id')
+  get(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+  ): Promise<DentistDto> {
+    return this.dentists.get(user, id);
+  }
+
+  @Roles('OWNER')
+  @Post()
+  create(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(createDentistSchema)) body: CreateDentistInput,
+  ): Promise<DentistDto> {
+    return this.dentists.create(user, body);
+  }
+
+  @Roles('OWNER')
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(updateDentistSchema)) body: UpdateDentistInput,
+  ): Promise<DentistDto> {
+    return this.dentists.update(user, id, body);
+  }
+
+  @Get(':id/availability')
+  availability(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+  ): Promise<AvailabilitySlot[]> {
+    return this.dentists.getAvailability(user, id);
+  }
+
+  @Roles('OWNER')
+  @Put(':id/availability')
+  setAvailability(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(weeklyAvailabilitySchema))
+    body: WeeklyAvailabilityInput,
+  ): Promise<AvailabilitySlot[]> {
+    return this.dentists.setAvailability(user, id, body);
+  }
+}
