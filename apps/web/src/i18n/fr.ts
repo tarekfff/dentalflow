@@ -67,6 +67,7 @@ export const fr = {
     noShows: "Absences",
     upcoming: "Prochains rendez-vous",
     nothingYet: "Aucun rendez-vous aujourd'hui.",
+    nothingLeft: "Plus de rendez-vous à venir aujourd'hui.",
     seeCalendar: "Voir le calendrier",
   },
   settings: {

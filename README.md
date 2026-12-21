@@ -17,17 +17,26 @@ cp .env.example .env
 docker compose up -d        # PostgreSQL :5432, Redis :6379, Mailpit :8025
 pnpm install
 pnpm --filter database prisma migrate dev
+pnpm db:seed                # optional: demo clinic with a week of data
 pnpm dev                    # API on http://localhost:4000, web on http://localhost:3000
 ```
 
-Open http://localhost:3000: the home page calls the API's `GET /health` and shows whether PostgreSQL and Redis are up.
+Open http://localhost:3000 and sign up a clinic, or log in to the demo clinic (password `demo1234`):
+
+| Account | Role |
+| --- | --- |
+| `owner@demo.dentalflow.dz` | Owner and dentist |
+| `benali@demo.dentalflow.dz`, `saadi@demo.dentalflow.dz` | Dentists |
+| `accueil@demo.dentalflow.dz` | Receptionist |
+
+The demo's public booking page is http://localhost:3000/book/demo. `pnpm db:seed` rebuilds only the demo clinic, around today's date; other clinics are untouched. `/status` shows whether the API, PostgreSQL and Redis are up.
 
 ## Workspace
 
 | Path | What it is |
 | --- | --- |
-| `apps/web` | Next.js (App Router, Tailwind) dashboard and, later, the public booking page |
-| `apps/api` | NestJS REST API. `src/modules/*` for features, `src/infrastructure/*` for database and Redis |
+| `apps/web` | Next.js (App Router, Tailwind, shadcn/ui) dashboard, public booking page `/book/[slug]` and manage link `/rdv/[token]` |
+| `apps/api` | NestJS REST API. `src/modules/*` for features, `src/infrastructure/*` for database, Redis and mail. Runs the BullMQ reminder worker (`NOTIFICATIONS_WORKER=false` to turn it off) |
 | `packages/database` | Prisma schema, migrations and the generated client |
 | `packages/validation` | Zod schemas shared by web and api |
 | `packages/config` | Shared TypeScript config |
@@ -42,7 +51,8 @@ Open http://localhost:3000: the home page calls the API's `GET /health` and show
 | `pnpm test` | Unit tests (no Docker needed) |
 | `pnpm test:e2e` | API e2e tests (Jest + supertest, on a separate `dentalflow_test` database) and web key flows (Playwright). Needs `docker compose up -d`, and `pnpm build` first for Playwright |
 | `pnpm --filter database prisma migrate dev` | Creates and applies a migration |
+| `pnpm db:seed` | Rebuilds the demo clinic: 3 dentists, 6 services, 50 patients, a week of appointments and follow-ups |
 
-Emails sent in development (invitations, later reminders) land in Mailpit at http://localhost:8025.
+Emails sent in development (invitations, booking confirmations and reminders) land in Mailpit at http://localhost:8025.
 
 The first time you run Playwright, install its browser with `pnpm --filter web exec playwright install chromium`.

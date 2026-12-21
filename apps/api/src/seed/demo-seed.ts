@@ -1,0 +1,451 @@
+import bcrypt from 'bcryptjs';
+import type {
+  AppointmentStatus,
+  FollowUpStatus,
+  PrismaClient,
+} from '@dentalflow/database';
+import {
+  addDays,
+  isoWeekday,
+  normalizePhone,
+  zonedDate,
+  zonedTimeToUtc,
+} from '@dentalflow/validation';
+
+export const DEMO_SLUG = 'demo';
+export const DEMO_PASSWORD = 'demo1234';
+export const DEMO_TIMEZONE = 'Africa/Algiers';
+
+export const DEMO_USERS = {
+  owner: { email: 'owner@demo.dentalflow.dz', name: 'Dr Yasmine Haddad' },
+  benali: { email: 'benali@demo.dentalflow.dz', name: 'Dr Karim Benali' },
+  saadi: { email: 'saadi@demo.dentalflow.dz', name: 'Dr Lina Saadi' },
+  reception: { email: 'accueil@demo.dentalflow.dz', name: 'Sofia Meziane' },
+} as const;
+
+const SERVICES = [
+  { name: 'Consultation', durationMinutes: 30, bufferMinutes: 0 },
+  { name: 'Contrôle', durationMinutes: 15, bufferMinutes: 0 },
+  { name: 'Détartrage', durationMinutes: 45, bufferMinutes: 10 },
+  { name: 'Plombage', durationMinutes: 45, bufferMinutes: 10 },
+  { name: 'Extraction', durationMinutes: 60, bufferMinutes: 15 },
+  { name: 'Blanchiment', durationMinutes: 60, bufferMinutes: 15 },
+] as const;
+
+const FIRST_NAMES = [
+  'Amina',
+  'Karim',
+  'Sarah',
+  'Yacine',
+  'Nadia',
+  'Omar',
+  'Lina',
+  'Mehdi',
+  'Imane',
+  'Sofiane',
+  'Meriem',
+  'Rachid',
+  'Yasmine',
+  'Walid',
+  'Samira',
+  'Bilal',
+  'Leila',
+  'Anis',
+  'Khadidja',
+  'Nassim',
+  'Rania',
+  'Hamza',
+  'Feriel',
+  'Riad',
+  'Selma',
+  'Amine',
+  'Asma',
+  'Farid',
+  'Ines',
+  'Djamel',
+];
+const LAST_NAMES = [
+  'Belkacem',
+  'Ziani',
+  'Mansouri',
+  'Boudiaf',
+  'Cherif',
+  'Kaci',
+  'Haddad',
+  'Benali',
+  'Saadi',
+  'Meziane',
+  'Bouzid',
+  'Hamidi',
+  'Khelifi',
+  'Larbi',
+  'Rahmani',
+  'Slimani',
+  'Touati',
+  'Benaissa',
+  'Chaouch',
+  'Djebbar',
+  'Ferhat',
+  'Guerfi',
+  'Hadjadj',
+  'Lounis',
+  'Mebarki',
+  'Nait',
+  'Ouali',
+  'Saidi',
+  'Taleb',
+  'Yahiaoui',
+];
+const FOLLOW_UP_REASONS = [
+  'Contrôle après extraction',
+  'Détartrage de contrôle 6 mois',
+  'Vérifier la cicatrisation',
+  'Suite du traitement de carie',
+  'Pose de la couronne',
+  'Contrôle après blanchiment',
+  'Rappel brossage orthodontie',
+];
+
+/** Small seeded PRNG so every run builds the same clinic. */
+function random(seed: number) {
+  let a = seed;
+  const next = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    int: (min: number, max: number) =>
+      min + Math.floor(next() * (max - min + 1)),
+    pick: <T>(items: readonly T[]) => items[Math.floor(next() * items.length)],
+    chance: (p: number) => next() < p,
+  };
+}
+
+/** Sunday to Thursday, 09:00-12:30 and 14:00-18:00; Dr Saadi also Saturday mornings. */
+function weeklyHours(saturday: boolean) {
+  const days = [7, 1, 2, 3, 4];
+  const slots = days.flatMap((weekday) => [
+    { weekday, startMinute: 9 * 60, endMinute: 12 * 60 + 30 },
+    { weekday, startMinute: 14 * 60, endMinute: 18 * 60 },
+  ]);
+  if (saturday)
+    slots.push({ weekday: 6, startMinute: 9 * 60, endMinute: 13 * 60 });
+  return slots;
+}
+
+export interface SeedSummary {
+  organizationId: string;
+  dentists: number;
+  services: number;
+  patients: number;
+  appointments: number;
+  followUps: number;
+}
+
+/**
+ * Replaces the demo clinic (slug "demo") with fresh data around `now`:
+ * 4 team members, 3 dentists, 6 services, 50 patients, a week of
+ * appointments (3 days back, today and 3 days ahead) and follow-ups.
+ */
+export async function seedDemo(
+  prisma: PrismaClient,
+  { now = new Date(), bcryptRounds = 10 } = {},
+): Promise<SeedSummary> {
+  const rng = random(20261221);
+  await removeDemo(prisma);
+
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, bcryptRounds);
+  const org = await prisma.organization.create({
+    data: {
+      name: 'Cabinet Dentaire El Djazair (démo)',
+      slug: DEMO_SLUG,
+      timezone: DEMO_TIMEZONE,
+    },
+  });
+  const user = async (
+    key: keyof typeof DEMO_USERS,
+    role: 'OWNER' | 'DENTIST' | 'RECEPTIONIST',
+  ) =>
+    prisma.user.create({
+      data: {
+        ...DEMO_USERS[key],
+        passwordHash,
+        memberships: { create: { organizationId: org.id, role } },
+      },
+    });
+  const owner = await user('owner', 'OWNER');
+  const benaliUser = await user('benali', 'DENTIST');
+  const saadiUser = await user('saadi', 'DENTIST');
+  const reception = await user('reception', 'RECEPTIONIST');
+
+  const dentists = [];
+  for (const [u, color, saturday] of [
+    [owner, '#0d9488', false],
+    [benaliUser, '#2563eb', false],
+    [saadiUser, '#db2777', true],
+  ] as const) {
+    dentists.push(
+      await prisma.dentist.create({
+        data: {
+          organizationId: org.id,
+          displayName: u.name,
+          color,
+          userId: u.id,
+          availabilities: {
+            create: weeklyHours(saturday).map((h) => ({
+              ...h,
+              organizationId: org.id,
+            })),
+          },
+        },
+        include: { availabilities: true },
+      }),
+    );
+  }
+
+  const services = [];
+  for (const s of SERVICES) {
+    services.push(
+      await prisma.service.create({ data: { ...s, organizationId: org.id } }),
+    );
+  }
+
+  const patients = [];
+  for (let i = 0; i < 50; i++) {
+    const firstName = FIRST_NAMES[i % FIRST_NAMES.length];
+    const lastName = LAST_NAMES[(i * 7) % LAST_NAMES.length];
+    const prefix = rng.pick(['05', '06', '07']);
+    const phone = normalizePhone(
+      `${prefix}${String(rng.int(10_000_000, 99_999_999))}`,
+    );
+    const withEmail = rng.chance(0.6);
+    const year = rng.int(1955, 2016);
+    patients.push(
+      await prisma.patient.create({
+        data: {
+          organizationId: org.id,
+          firstName,
+          lastName,
+          phone,
+          email: withEmail
+            ? `${firstName}.${lastName}.${i}@example.com`.toLowerCase()
+            : null,
+          dateOfBirth: new Date(Date.UTC(year, rng.int(0, 11), rng.int(1, 28))),
+          preferredChannel: rng.pick([
+            'PHONE',
+            'PHONE',
+            'SMS',
+            'WHATSAPP',
+            'EMAIL',
+          ] as const),
+          notes: rng.chance(0.15)
+            ? rng.pick([
+                'Préfère les rendez-vous le matin',
+                'Appeler après 17h',
+                'Accompagné de sa mère',
+              ])
+            : null,
+          createdAt: new Date(now.getTime() - rng.int(10, 700) * 86_400_000),
+        },
+      }),
+    );
+  }
+
+  // A week of appointments, packed per dentist without overlaps.
+  const today = zonedDate(now, DEMO_TIMEZONE);
+  const appointments: {
+    id: string;
+    patientId: string;
+    dentistId: string;
+    startsAt: Date;
+    status: AppointmentStatus;
+  }[] = [];
+  for (let offset = -3; offset <= 3; offset++) {
+    const date = addDays(today, offset);
+    const weekday = isoWeekday(date);
+    for (const dentist of dentists) {
+      for (const block of dentist.availabilities.filter(
+        (h) => h.weekday === weekday,
+      )) {
+        let minute = block.startMinute + rng.pick([0, 0, 15, 30]);
+        while (true) {
+          const service = rng.pick(services);
+          const end = minute + service.durationMinutes;
+          if (end > block.endMinute) break;
+          if (rng.chance(0.72)) {
+            const startsAt = zonedTimeToUtc(date, minute, DEMO_TIMEZONE);
+            const endsAt = zonedTimeToUtc(date, end, DEMO_TIMEZONE);
+            const status = statusFor(startsAt, endsAt, now, rng);
+            const patient = rng.pick(patients);
+            const row = await prisma.appointment.create({
+              data: {
+                organizationId: org.id,
+                patientId: patient.id,
+                dentistId: dentist.id,
+                serviceId: service.id,
+                startsAt,
+                endsAt,
+                bufferMinutes: service.bufferMinutes,
+                status,
+                source: rng.chance(0.2) ? 'ONLINE' : 'STAFF',
+                createdById: rng.chance(0.2) ? null : reception.id,
+                ...(status === 'CANCELLED'
+                  ? {
+                      cancelledAt: new Date(startsAt.getTime() - 86_400_000),
+                      cancellationReason: 'Le patient a appelé pour annuler',
+                    }
+                  : {}),
+              },
+            });
+            appointments.push({
+              id: row.id,
+              patientId: patient.id,
+              dentistId: dentist.id,
+              startsAt,
+              status,
+            });
+            await prisma.auditLog.create({
+              data: {
+                organizationId: org.id,
+                actorType: 'SYSTEM',
+                entityType: 'Appointment',
+                entityId: row.id,
+                action: 'created',
+                after: {
+                  startsAt: startsAt.toISOString(),
+                  endsAt: endsAt.toISOString(),
+                  dentistId: dentist.id,
+                  status,
+                },
+              },
+            });
+            minute = end + service.bufferMinutes;
+          } else {
+            minute += 30;
+          }
+          // Start on a quarter hour, like the booking page.
+          minute = Math.ceil(minute / 15) * 15;
+        }
+      }
+    }
+  }
+
+  // Follow-ups: some due already, some upcoming, a few booked from the future visits.
+  const future = appointments.filter(
+    (a) =>
+      a.startsAt > now && (a.status === 'PENDING' || a.status === 'CONFIRMED'),
+  );
+  const plan: { status: FollowUpStatus; dueOffset: number; range?: number }[] =
+    [
+      { status: 'PENDING', dueOffset: -6 },
+      { status: 'PENDING', dueOffset: -2 },
+      { status: 'PENDING', dueOffset: 0 },
+      { status: 'PENDING', dueOffset: 0, range: 7 },
+      { status: 'UNREACHABLE', dueOffset: -4 },
+      { status: 'CONTACTED', dueOffset: -1 },
+      { status: 'POSTPONED', dueOffset: 5 },
+      { status: 'PENDING', dueOffset: 3 },
+      { status: 'PENDING', dueOffset: 10, range: 10 },
+      { status: 'PENDING', dueOffset: 30 },
+      { status: 'PENDING', dueOffset: 60 },
+      { status: 'BOOKED', dueOffset: -3 },
+      { status: 'BOOKED', dueOffset: 1 },
+      { status: 'COMPLETED', dueOffset: -20 },
+      { status: 'CANCELLED', dueOffset: -15 },
+    ];
+  let followUps = 0;
+  for (const [i, item] of plan.entries()) {
+    const linked =
+      item.status === 'BOOKED'
+        ? future[i % Math.max(future.length, 1)]
+        : undefined;
+    if (item.status === 'BOOKED' && !linked) continue;
+    const dentist = linked
+      ? dentists.find((d) => d.id === linked.dentistId)!
+      : rng.pick(dentists);
+    const patientId =
+      linked?.patientId ?? patients[(i * 3 + 5) % patients.length].id;
+    const dueFrom = addDays(today, item.dueOffset);
+    const called = ['UNREACHABLE', 'CONTACTED', 'POSTPONED', 'BOOKED'].includes(
+      item.status,
+    );
+    await prisma.followUpTask.create({
+      data: {
+        organizationId: org.id,
+        patientId,
+        dentistId: dentist.id,
+        serviceId: rng.pick(services).id,
+        kind: i === 7 ? 'REMINDER' : 'APPOINTMENT',
+        reason: FOLLOW_UP_REASONS[i % FOLLOW_UP_REASONS.length],
+        dueFrom: new Date(`${dueFrom}T00:00:00Z`),
+        dueTo: item.range
+          ? new Date(`${addDays(dueFrom, item.range)}T00:00:00Z`)
+          : null,
+        status: item.status,
+        assignedToId: rng.chance(0.6) ? reception.id : null,
+        appointmentId: linked?.id ?? null,
+        contactAttempts: called ? rng.int(1, 3) : 0,
+        lastContactedAt: called
+          ? new Date(now.getTime() - rng.int(1, 3) * 86_400_000)
+          : null,
+        lastNote:
+          item.status === 'UNREACHABLE'
+            ? 'Pas de réponse, rappeler après 17h'
+            : item.status === 'CONTACTED'
+              ? 'Rappellera pour confirmer'
+              : null,
+        createdById: dentist.userId,
+        createdAt: new Date(now.getTime() - rng.int(20, 120) * 86_400_000),
+      },
+    });
+    followUps++;
+  }
+
+  return {
+    organizationId: org.id,
+    dentists: dentists.length,
+    services: services.length,
+    patients: patients.length,
+    appointments: appointments.length,
+    followUps,
+  };
+}
+
+function statusFor(
+  startsAt: Date,
+  endsAt: Date,
+  now: Date,
+  rng: ReturnType<typeof random>,
+): AppointmentStatus {
+  if (endsAt <= now) {
+    const r = rng.next();
+    return r < 0.82 ? 'COMPLETED' : r < 0.92 ? 'NO_SHOW' : 'CANCELLED';
+  }
+  if (startsAt <= now) return 'IN_TREATMENT';
+  if (startsAt.getTime() - now.getTime() < 45 * 60_000) return 'ARRIVED';
+  const r = rng.next();
+  return r < 0.55 ? 'CONFIRMED' : r < 0.95 ? 'PENDING' : 'CANCELLED';
+}
+
+/** Deletes the demo clinic and its users, children first. */
+async function removeDemo(prisma: PrismaClient): Promise<void> {
+  const org = await prisma.organization.findUnique({
+    where: { slug: DEMO_SLUG },
+  });
+  if (org) {
+    const where = { organizationId: org.id };
+    await prisma.$transaction([
+      prisma.notification.deleteMany({ where }),
+      prisma.auditLog.deleteMany({ where }),
+      prisma.followUpTask.deleteMany({ where }),
+      prisma.appointment.deleteMany({ where }),
+      prisma.organization.delete({ where: { id: org.id } }),
+    ]);
+  }
+  await prisma.user.deleteMany({
+    where: { email: { in: Object.values(DEMO_USERS).map((u) => u.email) } },
+  });
+}

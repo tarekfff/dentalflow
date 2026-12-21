@@ -74,7 +74,9 @@ async function Today() {
         <CardHeader className="flex flex-row items-center justify-between">
           <div className="grid gap-1.5">
             <CardTitle>{t.overview.upcoming}</CardTitle>
-            {upcoming.length === 0 ? <CardDescription>{t.overview.nothingYet}</CardDescription> : null}
+            {upcoming.length === 0 ? (
+              <CardDescription>{active.length === 0 ? t.overview.nothingYet : t.overview.nothingLeft}</CardDescription>
+            ) : null}
           </div>
           <Button asChild variant="outline" size="sm">
             <Link href="/appointments">{t.overview.seeCalendar}</Link>

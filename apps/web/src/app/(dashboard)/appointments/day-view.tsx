@@ -248,7 +248,8 @@ function AppointmentBlock({
         data-appointment-id={a.id}
         aria-label={`${a.patient.firstName} ${a.patient.lastName}, ${formatTime(a.startsAt, timeZone)}, ${t.calendar.statuses[a.status]}`}
         className={cn(
-          "absolute inset-x-1 z-10 flex touch-none flex-col overflow-hidden rounded-md border-l-4 px-2 py-1 text-left text-xs shadow-sm select-none",
+          "absolute inset-x-1 z-10 flex touch-none flex-col overflow-hidden rounded-md border-l-4 px-2 text-left text-xs shadow-sm select-none",
+          height < 40 ? "justify-center" : "py-1",
           open ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
           faded && "opacity-40",
           a.status === "NO_SHOW" && "opacity-60",
@@ -262,13 +263,26 @@ function AppointmentBlock({
         onClick={(e) => e.stopPropagation()}
         {...handlers}
       >
-        <span className="truncate font-medium">
-          {a.patient.firstName} {a.patient.lastName}
-        </span>
-        <span className="text-muted-foreground truncate tabular-nums">
-          {formatTime(a.startsAt, timeZone)} · {a.service.name}
-          {a.source === "ONLINE" ? ` · ${t.calendar.online}` : ""}
-        </span>
+        {height < 40 ? (
+          <span className="truncate">
+            <span className="font-medium">
+              {a.patient.firstName} {a.patient.lastName}
+            </span>{" "}
+            <span className="text-muted-foreground tabular-nums">
+              · {formatTime(a.startsAt, timeZone)} · {a.service.name}
+            </span>
+          </span>
+        ) : (
+          <>
+            <span className="truncate font-medium">
+              {a.patient.firstName} {a.patient.lastName}
+            </span>
+            <span className="text-muted-foreground truncate tabular-nums">
+              {formatTime(a.startsAt, timeZone)} · {a.service.name}
+              {a.source === "ONLINE" ? ` · ${t.calendar.online}` : ""}
+            </span>
+          </>
+        )}
         {height > 50 ? (
           <span className={cn("mt-auto w-fit rounded-full px-1.5 py-0.5 text-[10px] font-medium", STATUS_BADGE[a.status])}>
             {t.calendar.statuses[a.status]}
