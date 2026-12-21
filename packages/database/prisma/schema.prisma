@@ -219,6 +219,10 @@ model Appointment {
   notes              String?
   cancelledAt        DateTime?
   cancellationReason String?
+  /// STAFF (booked by the clinic) or ONLINE (public booking page).
+  source             AppointmentSource @default(STAFF)
+  /// SHA-256 of the patient's manage link token (online bookings).
+  manageTokenHash    String?           @unique
   createdById        String?           @db.Uuid
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
@@ -289,4 +293,9 @@ model FollowUpTask {
 
   @@index([organizationId, status, dueFrom])
   @@index([patientId])
+}
+
+enum AppointmentSource {
+  STAFF
+  ONLINE
 }

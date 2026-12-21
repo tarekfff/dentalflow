@@ -11,6 +11,7 @@ import { HealthModule } from './modules/health/health.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { PatientsModule } from './modules/patients/patients.module';
+import { PublicBookingModule } from './modules/public-booking/public-booking.module';
 import { ServicesModule } from './modules/services/services.module';
 
 @Module({
@@ -32,6 +33,7 @@ import { ServicesModule } from './modules/services/services.module';
     PatientsModule,
     AppointmentsModule,
     FollowUpsModule,
+    PublicBookingModule,
   ],
 })
 export class AppModule {}

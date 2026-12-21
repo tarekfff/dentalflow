@@ -42,7 +42,16 @@ async function SettingsContent() {
             <dt className="text-muted-foreground">{t.auth.clinicName}</dt>
             <dd>{user.organization.name}</dd>
             <dt className="text-muted-foreground">{t.settings.slug}</dt>
-            <dd className="font-mono">/book/{user.organization.slug}</dd>
+            <dd>
+              <a
+                href={`/book/${user.organization.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono underline underline-offset-4"
+              >
+                /book/{user.organization.slug}
+              </a>
+            </dd>
             <dt className="text-muted-foreground">{t.settings.timezone}</dt>
             <dd>{tz}</dd>
           </dl>

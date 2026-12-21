@@ -267,6 +267,7 @@ function AppointmentBlock({
         </span>
         <span className="text-muted-foreground truncate tabular-nums">
           {formatTime(a.startsAt, timeZone)} · {a.service.name}
+          {a.source === "ONLINE" ? ` · ${t.calendar.online}` : ""}
         </span>
         {height > 50 ? (
           <span className={cn("mt-auto w-fit rounded-full px-1.5 py-0.5 text-[10px] font-medium", STATUS_BADGE[a.status])}>

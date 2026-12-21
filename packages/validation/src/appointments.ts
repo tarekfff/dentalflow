@@ -97,6 +97,8 @@ export interface FreeSlotDto {
 export interface AppointmentDto {
   id: string;
   status: AppointmentStatus;
+  /** STAFF or ONLINE (public booking page). */
+  source: 'STAFF' | 'ONLINE';
   startsAt: string;
   endsAt: string;
   bufferMinutes: number;

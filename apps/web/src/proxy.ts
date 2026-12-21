@@ -24,5 +24,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except public pages, Next internals and static files.
-  matcher: ["/((?!_next/|invite/|logout|status|favicon.ico|.*\\.[a-z0-9]+$).*)"],
+  matcher: ["/((?!_next/|invite/|book/|rdv/|logout|status|favicon.ico|.*\\.[a-z0-9]+$).*)"],
 };

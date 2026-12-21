@@ -21,6 +21,11 @@ import {
   type UpdateAppointmentStatusInput,
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
+
+/** The clinic to act in: a logged-in member, or the public booking page. */
+export type ClinicScope = Pick<AuthUser, 'organizationId'> & {
+  userId?: string | null;
+};
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { computeFreeSlots, withinWorkingHours } from './slots';
 
@@ -41,7 +46,7 @@ export class AppointmentsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(
-    auth: AuthUser,
+    auth: ClinicScope,
     query: AppointmentListQuery,
   ): Promise<AppointmentDto[]> {
     const rows = await this.prisma.appointment.findMany({
@@ -60,12 +65,12 @@ export class AppointmentsService {
     return rows.map(toDto);
   }
 
-  async get(auth: AuthUser, id: string): Promise<AppointmentDto> {
+  async get(auth: ClinicScope, id: string): Promise<AppointmentDto> {
     return toDto(await this.find(auth, id));
   }
 
   async freeSlots(
-    auth: AuthUser,
+    auth: ClinicScope,
     query: FreeSlotsQuery,
   ): Promise<FreeSlotDto[]> {
     const [org, service] = await Promise.all([
@@ -129,8 +134,9 @@ export class AppointmentsService {
   }
 
   async create(
-    auth: AuthUser,
+    auth: ClinicScope,
     input: CreateAppointmentValues,
+    extra: { source?: 'STAFF' | 'ONLINE'; manageTokenHash?: string } = {},
   ): Promise<AppointmentDto> {
     const [org, service] = await Promise.all([
       this.org(auth),
@@ -164,7 +170,9 @@ export class AppointmentsService {
             endsAt,
             bufferMinutes: service.bufferMinutes,
             notes: input.notes || null,
-            createdById: auth.userId,
+            createdById: auth.userId ?? null,
+            source: extra.source ?? 'STAFF',
+            manageTokenHash: extra.manageTokenHash ?? null,
           },
           include,
         });
@@ -192,7 +200,7 @@ export class AppointmentsService {
 
   /** Moves an open appointment to a new time and, optionally, dentist. */
   async move(
-    auth: AuthUser,
+    auth: ClinicScope,
     id: string,
     input: MoveAppointmentValues,
   ): Promise<AppointmentDto> {
@@ -229,7 +237,7 @@ export class AppointmentsService {
   }
 
   async cancel(
-    auth: AuthUser,
+    auth: ClinicScope,
     id: string,
     input: CancelAppointmentInput,
   ): Promise<AppointmentDto> {
@@ -256,7 +264,7 @@ export class AppointmentsService {
   }
 
   async setStatus(
-    auth: AuthUser,
+    auth: ClinicScope,
     id: string,
     input: UpdateAppointmentStatusInput,
   ): Promise<AppointmentDto> {
@@ -287,7 +295,7 @@ export class AppointmentsService {
 
   // ---------- helpers, all scoped to the logged-in clinic ----------
 
-  private async find(auth: AuthUser, id: string): Promise<AppointmentRow> {
+  private async find(auth: ClinicScope, id: string): Promise<AppointmentRow> {
     const row = await this.prisma.appointment.findFirst({
       where: { id, organizationId: auth.organizationId },
       include,
@@ -296,14 +304,14 @@ export class AppointmentsService {
     return row;
   }
 
-  private org(auth: AuthUser) {
+  private org(auth: ClinicScope) {
     return this.prisma.organization.findUniqueOrThrow({
       where: { id: auth.organizationId },
       select: { timezone: true },
     });
   }
 
-  private async activeService(auth: AuthUser, id: string) {
+  private async activeService(auth: ClinicScope, id: string) {
     const service = await this.prisma.service.findFirst({
       where: { id, organizationId: auth.organizationId, active: true },
     });
@@ -311,7 +319,7 @@ export class AppointmentsService {
     return service;
   }
 
-  private async activeDentist(auth: AuthUser, id: string) {
+  private async activeDentist(auth: ClinicScope, id: string) {
     const dentist = await this.prisma.dentist.findFirst({
       where: { id, organizationId: auth.organizationId, active: true },
       include: { availabilities: true },
@@ -320,7 +328,7 @@ export class AppointmentsService {
     return dentist;
   }
 
-  private async activePatient(auth: AuthUser, id: string) {
+  private async activePatient(auth: ClinicScope, id: string) {
     const patient = await this.prisma.patient.findFirst({
       where: { id, organizationId: auth.organizationId, archivedAt: null },
     });
@@ -328,7 +336,7 @@ export class AppointmentsService {
     return patient;
   }
 
-  private async openFollowUp(auth: AuthUser, id: string, patientId: string) {
+  private async openFollowUp(auth: ClinicScope, id: string, patientId: string) {
     const task = await this.prisma.followUpTask.findFirst({
       where: { id, organizationId: auth.organizationId },
     });
@@ -388,6 +396,7 @@ function toDto(row: AppointmentRow): AppointmentDto {
   return {
     id: row.id,
     status: row.status,
+    source: row.source,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     bufferMinutes: row.bufferMinutes,

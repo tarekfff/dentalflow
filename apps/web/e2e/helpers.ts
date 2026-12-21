@@ -28,7 +28,10 @@ export async function seedClinic(request: APIRequestContext) {
     data: { clinicName: `Cabinet ${run}`, name: "Yasmine Haddad", email: `owner-${run}@example.com`, password: "password123" },
   });
   expect(signup.ok()).toBeTruthy();
-  const { accessToken } = (await signup.json()) as { accessToken: string };
+  const { accessToken, user } = (await signup.json()) as {
+    accessToken: string;
+    user: { organization: { slug: string } };
+  };
   const headers = { Authorization: `Bearer ${accessToken}` };
   const post = async (path: string, data: unknown, method: "post" | "put" = "post") => {
     const res = await request[method](`${API}${path}`, { headers, data });
@@ -43,5 +46,5 @@ export async function seedClinic(request: APIRequestContext) {
   await post(`/dentists/${saadi.id}/availability`, { slots: week }, "put");
   await post("/services", { name: "Détartrage", durationMinutes: 30, bufferMinutes: 0 });
   const patient = await post("/patients", { firstName: "Amina", lastName: "Belkacem", phone: "0555123456", preferredChannel: "PHONE" });
-  return { token: accessToken, patientId: patient.id as string };
+  return { token: accessToken, patientId: patient.id as string, slug: user.organization.slug };
 }
