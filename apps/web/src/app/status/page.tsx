@@ -10,14 +10,11 @@ export default function StatusPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-16">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">DentalFlow</h1>
+        <h1 className="text-3xl font-bold tracking-tight">DentalFlow</h1>
         <p className="text-muted-foreground">{t.app.tagline}</p>
       </header>
 
-      <section
-        aria-labelledby="system-status"
-        className="bg-card rounded-xl border p-6 shadow-sm"
-      >
+      <section aria-labelledby="system-status" className="bg-card shadow-surface rounded-2xl border p-6">
         <h2 id="system-status" className="mb-4 text-lg font-medium">
           {t.status.title}
         </h2>
@@ -37,8 +34,7 @@ async function ApiHealth() {
       <div data-testid="api-status" data-status="unreachable">
         <StatusBadge ok={false} label={t.status.unreachable} />
         <p className="text-muted-foreground mt-3 text-sm">
-          Start it with <code>pnpm dev</code> after{" "}
-          <code>docker compose up -d</code>. ({result.error})
+          Start it with <code>pnpm dev</code> after <code>docker compose up -d</code>. ({result.error})
         </p>
       </div>
     );
@@ -47,10 +43,7 @@ async function ApiHealth() {
   const { health } = result;
   return (
     <div data-testid="api-status" data-status={health.status}>
-      <StatusBadge
-        ok={health.status === "ok"}
-        label={health.status === "ok" ? t.status.healthy : t.status.degraded}
-      />
+      <StatusBadge ok={health.status === "ok"} label={health.status === "ok" ? t.status.healthy : t.status.degraded} />
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted-foreground">{t.status.database}</dt>
         <dd data-testid="check-database">{health.checks.database}</dd>
@@ -58,9 +51,7 @@ async function ApiHealth() {
         <dd data-testid="check-redis">{health.checks.redis}</dd>
         <dt className="text-muted-foreground">{t.status.checkedAt}</dt>
         <dd>
-          <time dateTime={health.timestamp}>
-            {formatDateTime(health.timestamp, "Africa/Algiers")}
-          </time>
+          <time dateTime={health.timestamp}>{formatDateTime(health.timestamp, "Africa/Algiers")}</time>
         </dd>
       </dl>
     </div>
@@ -76,10 +67,7 @@ function StatusBadge({ ok, label }: { ok: boolean; label: string }) {
           : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
       }`}
     >
-      <span
-        aria-hidden
-        className={`h-2 w-2 rounded-full ${ok ? "bg-emerald-500" : "bg-red-500"}`}
-      />
+      <span aria-hidden className={`h-2 w-2 rounded-full ${ok ? "bg-emerald-500" : "bg-red-500"}`} />
       {label}
     </span>
   );

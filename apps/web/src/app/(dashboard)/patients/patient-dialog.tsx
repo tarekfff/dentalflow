@@ -24,13 +24,11 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
 import { savePatientAction } from "./actions";
-
-const selectClass =
-  "border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]";
 
 /** Creates a patient (then opens the profile) or edits one. */
 export function PatientDialog({ patient, trigger }: { patient?: PatientDto; trigger: ReactNode }) {
@@ -122,13 +120,13 @@ export function PatientDialog({ patient, trigger }: { patient?: PatientDto; trig
             />
             <div className="grid content-start gap-2">
               <Label htmlFor={`${uid}-channel`}>{t.patients.preferredChannel}</Label>
-              <select id={`${uid}-channel`} className={selectClass} {...form.register("preferredChannel")}>
+              <NativeSelect id={`${uid}-channel`} {...form.register("preferredChannel")}>
                 {contactChannelSchema.options.map((c) => (
                   <option key={c} value={c}>
                     {t.patients.channels[c]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
           <div className="grid gap-2">

@@ -3,11 +3,13 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { addDays, zonedDate, type AppointmentDto } from "@dentalflow/validation";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/native-select";
+import { SegmentedNav } from "@/components/segmented-nav";
 import { FormError } from "@/components/form-field";
-import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import { moveAppointmentAction } from "./actions";
 import { AppointmentDialog } from "./appointment-dialog";
@@ -31,7 +33,7 @@ export function CalendarShell({ data, today }: { data: CalendarData; today: stri
   const weekDentist = data.dentists.find((d) => d.id === data.dentistId) ?? data.dentists[0];
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4">
       <Toolbar
         data={data}
         today={today}
@@ -42,7 +44,10 @@ export function CalendarShell({ data, today }: { data: CalendarData; today: stri
       />
       <FormError message={message.error} />
       {message.info ? (
-        <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+        <p
+          role="status"
+          className="w-fit rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+        >
           {message.info}
         </p>
       ) : null}
@@ -79,7 +84,9 @@ export function CalendarShell({ data, today }: { data: CalendarData; today: stri
           onMove={(appointment, startsAt) => move(appointment, startsAt)}
         />
       ) : (
-        <p className="text-muted-foreground py-12 text-center text-sm">{t.calendar.noDentists}</p>
+        <div className="bg-card shadow-surface rounded-2xl border">
+          <EmptyState icon={CalendarDays}>{t.calendar.noDentists}</EmptyState>
+        </div>
       )}
 
       {draft ? (
@@ -118,34 +125,44 @@ function Toolbar({ data, today, onNew }: { data: CalendarData; today: string; on
   const noon = new Date(Date.UTC(y, m - 1, d, 12));
   const title =
     data.view === "day"
-      ? noon.toLocaleDateString("fr-DZ", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      ? noon.toLocaleDateString("fr-DZ", {
+          timeZone: "UTC",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })
       : `${t.calendar.week} · ${noon.toLocaleDateString("fr-DZ", { timeZone: "UTC", month: "long", year: "numeric" })}`;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline">
         <Link href={href({ date: today })}>{t.calendar.today}</Link>
       </Button>
       <div className="flex">
         <Button asChild variant="ghost" size="icon" aria-label={t.calendar.previous}>
           <Link href={href({ date: addDays(data.date, -step) })}>
-            <ChevronLeft />
+            <ChevronLeft className="rtl:rotate-180" />
           </Link>
         </Button>
         <Button asChild variant="ghost" size="icon" aria-label={t.calendar.next}>
           <Link href={href({ date: addDays(data.date, step) })}>
-            <ChevronRight />
+            <ChevronRight className="rtl:rotate-180" />
           </Link>
         </Button>
       </div>
-      <h2 className="text-lg font-semibold capitalize" data-testid="calendar-title">
+      <h2
+        className="order-first w-full text-xl font-bold tracking-tight first-letter:uppercase md:order-none md:ms-1 md:w-auto"
+        data-testid="calendar-title"
+      >
         {title}
       </h2>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      <div className="flex md:ms-auto flex-wrap items-center gap-2">
         {data.view === "week" && data.dentists.length > 0 ? (
-          <select
+          <NativeSelect
+            size="sm"
+            className="w-44"
             aria-label={t.calendar.dentist}
-            className="border-input h-8 rounded-md border bg-transparent px-2 text-sm"
             value={data.dentistId ?? data.dentists[0].id}
             onChange={(e) => router.push(href({ dentist: e.target.value }))}
           >
@@ -154,24 +171,17 @@ function Toolbar({ data, today, onNew }: { data: CalendarData; today: string; on
                 {d.displayName}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         ) : null}
-        <div className="flex rounded-md border p-0.5" role="group" aria-label="Vue">
-          {(["day", "week"] as const).map((view) => (
-            <Link
-              key={view}
-              href={href({ view })}
-              aria-current={data.view === view ? "page" : undefined}
-              className={cn(
-                "rounded px-3 py-1 text-sm",
-                data.view === view ? "bg-primary text-primary-foreground" : "hover:bg-accent",
-              )}
-            >
-              {view === "day" ? t.calendar.day : t.calendar.week}
-            </Link>
-          ))}
-        </div>
-        <Button size="sm" onClick={onNew} disabled={data.dentists.length === 0 || data.services.length === 0}>
+        <SegmentedNav
+          label={t.calendar.view}
+          items={(["day", "week"] as const).map((view) => ({
+            href: href({ view }),
+            label: view === "day" ? t.calendar.day : t.calendar.week,
+            active: data.view === view,
+          }))}
+        />
+        <Button onClick={onNew} disabled={data.dentists.length === 0 || data.services.length === 0}>
           <Plus />
           {t.calendar.book}
         </Button>

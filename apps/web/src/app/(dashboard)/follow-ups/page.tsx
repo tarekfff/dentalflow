@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ClipboardCheck } from "lucide-react";
 import { zonedDate, type DentistDto, type FollowUpDto, type ServiceDto } from "@dentalflow/validation";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/empty-state";
+import { SegmentedNav } from "@/components/segmented-nav";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import { PatientsSearch } from "../patients/patients-search";
 import { FollowUpsTable } from "./follow-ups-table";
@@ -32,11 +33,7 @@ export default function FollowUpsPage({ searchParams }: PageProps<"/follow-ups">
   );
 }
 
-async function FollowUps({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+async function FollowUps({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const tab: Tab = TABS.find((x) => x === params.tab) ?? "due";
   const q = typeof params.q === "string" ? params.q : "";
@@ -62,27 +59,16 @@ async function FollowUps({
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex rounded-md border p-0.5" aria-label={t.followUps.title}>
-          {TABS.map((x) => (
-            <Link
-              key={x}
-              href={href(x)}
-              aria-current={tab === x ? "page" : undefined}
-              className={cn(
-                "rounded px-3 py-1 text-sm",
-                tab === x ? "bg-primary text-primary-foreground" : "hover:bg-accent",
-              )}
-            >
-              {t.followUps.tabs[x]}
-            </Link>
-          ))}
-        </nav>
+        <SegmentedNav
+          label={t.followUps.title}
+          items={TABS.map((x) => ({ href: href(x), label: t.followUps.tabs[x], active: tab === x }))}
+        />
         <PatientsSearch placeholder={t.followUps.searchPlaceholder} />
       </div>
       {followUps.length === 0 ? (
-        <p className="text-muted-foreground py-8 text-center text-sm">
+        <EmptyState icon={ClipboardCheck}>
           {tab === "due" ? t.followUps.emptyDue : tab === "open" ? t.followUps.emptyOpen : t.followUps.emptyDone}
-        </p>
+        </EmptyState>
       ) : (
         <FollowUpsTable
           followUps={followUps}

@@ -8,6 +8,7 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
@@ -47,21 +48,17 @@ export function InviteForm() {
         />
         <div className="grid gap-2">
           <Label htmlFor="invite-role">{t.settings.role}</Label>
-          <select
-            id="invite-role"
-            className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
-            {...form.register("role")}
-          >
+          <NativeSelect id="invite-role" {...form.register("role")}>
             <option value="RECEPTIONIST">{t.roles.RECEPTIONIST}</option>
             <option value="DENTIST">{t.roles.DENTIST}</option>
-          </select>
+          </NativeSelect>
         </div>
         <Button type="submit" disabled={pending} className="sm:mt-[22px]">
           {t.settings.sendInvite}
         </Button>
       </div>
       {state.link ? (
-        <div className="bg-muted grid gap-2 rounded-md p-3 text-sm" role="status">
+        <div className="bg-muted grid gap-2 rounded-xl p-4 text-sm" role="status">
           <p>{t.settings.inviteSent}</p>
           <div className="flex gap-2">
             <Input readOnly value={state.link} data-testid="invite-link" className="bg-background" />

@@ -1,3 +1,4 @@
+import { landing } from "./fr-landing";
 import type { Role } from "@dentalflow/validation";
 
 /**
@@ -6,6 +7,7 @@ import type { Role } from "@dentalflow/validation";
  */
 export const fr = {
   app: { name: "DentalFlow", tagline: "Rendez-vous, patients et suivis pour cabinets dentaires." },
+  landing,
   nav: {
     overview: "Vue d'ensemble",
     appointments: "Rendez-vous",
@@ -13,6 +15,13 @@ export const fr = {
     followUps: "Suivis",
     settings: "Paramètres",
     logout: "Se déconnecter",
+    main: "Navigation principale",
+    overviewShort: "Accueil",
+    appointmentsShort: "Agenda",
+    settingsShort: "Réglages",
+    quickSearch: "Recherche rapide",
+    quickSearchPlaceholder: "Trouver une fiche patient…",
+    bookingPage: "Réservation en ligne",
   },
   roles: {
     OWNER: "Propriétaire",
@@ -28,6 +37,10 @@ export const fr = {
     name: "Votre nom",
     email: "E-mail",
     password: "Mot de passe",
+    showPassword: "Afficher la saisie",
+    hidePassword: "Masquer la saisie",
+    asideTitle: "La journée du cabinet, d'un seul coup d'œil.",
+    asideText: "Rendez-vous, réservation en ligne, rappels et suivis au même endroit.",
     passwordHint: "8 caractères minimum",
     login: "Se connecter",
     signup: "Créer le cabinet",
@@ -69,9 +82,17 @@ export const fr = {
     nothingYet: "Aucun rendez-vous aujourd'hui.",
     nothingLeft: "Plus de rendez-vous à venir aujourd'hui.",
     seeCalendar: "Voir le calendrier",
+    remaining: (n: number) => (n === 1 ? "1 patient encore attendu" : `${n} patients encore attendus`),
+    nextUp: "Prochain",
+    callList: "À rappeler",
+    callListEmpty: "Personne à rappeler aujourd'hui.",
+    openCallList: "Ouvrir la liste",
+    byDentist: "Charge par dentiste",
+    byDentistHint: "Rendez-vous terminés sur le total du jour.",
   },
   settings: {
     title: "Paramètres",
+    subtitle: "Votre cabinet, votre équipe, vos horaires et vos soins.",
     clinic: "Cabinet",
     slug: "Adresse publique",
     timezone: "Fuseau horaire",
@@ -243,7 +264,6 @@ export const fr = {
       patient: "Patient",
       reason: "Motif",
       dentist: "Dentiste",
-      assignedTo: "Assigné à",
       status: "Statut",
       actions: "Actions",
     },
@@ -329,7 +349,10 @@ export const fr = {
     today: "Aujourd'hui",
     previous: "Précédent",
     next: "Suivant",
+    view: "Vue",
     day: "Jour",
+    now: "Maintenant",
+    visits: (n: number) => (n === 0 ? "Libre" : `${n} RDV`),
     week: "Semaine",
     dentist: "Dentiste",
     allDentists: "Tous les dentistes",

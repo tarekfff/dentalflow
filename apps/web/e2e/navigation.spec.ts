@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+import { seedClinic } from "./helpers";
+
+test("the home page is public and leads to sign up and login", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Un agenda bien rempli, des patients qui reviennent",
+  );
+  await page.getByText("DentalFlow contient-il des dossiers médicaux").click();
+  await expect(page.getByText("Le dossier clinique reste dans votre outil habituel.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  const password = page.getByLabel("Mot de passe");
+  await password.fill("password123");
+  await page.getByRole("button", { name: "Afficher la saisie" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Créer mon cabinet" }).first().click();
+  await expect(page).toHaveURL(/\/signup$/);
+});
+
+test("the quick search finds a patient from any page", async ({ page, request, context }) => {
+  const { token } = await seedClinic(request);
+  await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/overview$/);
+  const search = page.getByRole("searchbox", { name: "Recherche rapide" });
+  await search.fill("belk");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/patients\?q=belk$/);
+  await expect(page.getByTestId("patients")).toContainText("BELKACEM Amina");
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("the bottom bar moves between sections and no page scrolls sideways", async ({ page, request, context }) => {
+    const { token } = await seedClinic(request);
+    await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
+    await page.goto("/overview");
+    const bar = page.getByRole("navigation", { name: "Navigation principale" });
+    for (const [label, path] of [
+      ["Agenda", "/appointments"],
+      ["Patients", "/patients"],
+      ["Suivis", "/follow-ups"],
+      ["Réglages", "/settings"],
+      ["Accueil", "/overview"],
+    ] as const) {
+      await bar.getByRole("link", { name: label }).click();
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(bar.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, path).toBe(0);
+    }
+  });
+});

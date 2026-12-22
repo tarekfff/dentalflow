@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, Copy, XCircle } from "lucide-react";
 import type { FreeSlotDto, PublicBookingDto } from "@dentalflow/validation";
+import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormError } from "@/components/form-field";
 import { formatTime } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import { STATUS_BADGE } from "../../../(dashboard)/appointments/status-style";
 import { cancelBookingAction, rescheduleBookingAction } from "../../actions";
@@ -52,9 +52,9 @@ export function ManageBooking({
   return (
     <>
       {isNew && !cancelled ? (
-        <div className="grid gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
-          <p className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="size-5" />
+        <div className="grid gap-3 rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-950 shadow-raised dark:bg-emerald-950 dark:text-emerald-100">
+          <p className="font-display flex items-center gap-2 text-lg font-bold">
+            <CheckCircle2 className="size-6 text-emerald-600 dark:text-emerald-400" />
             {t.booking.booked}
           </p>
           <p>{t.booking.bookedHint}</p>
@@ -74,7 +74,10 @@ export function ManageBooking({
         </div>
       ) : null}
       {notice ? (
-        <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+        <p
+          role="status"
+          className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+        >
           {notice}
         </p>
       ) : null}
@@ -82,12 +85,12 @@ export function ManageBooking({
 
       <Card data-testid="booking-details">
         <CardHeader>
-          <CardTitle>{t.booking.manageTitle}</CardTitle>
+          <CardTitle className="text-lg">{t.booking.manageTitle}</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 text-sm">
+          <dl className="grid gap-3.5 text-sm">
             <Row label={t.booking.when}>
-              <span className="font-medium capitalize">
+              <span className="inline-block font-semibold first-letter:uppercase">
                 {new Date(booking.startsAt).toLocaleDateString("fr-DZ", {
                   timeZone: tz,
                   weekday: "long",
@@ -102,9 +105,7 @@ export function ManageBooking({
             <Row label={t.booking.dentist}>{booking.dentist.displayName}</Row>
             <Row label={t.booking.clinic}>{booking.clinic.name}</Row>
             <Row label={t.booking.statusLabel}>
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_BADGE[booking.status])}>
-                {t.calendar.statuses[booking.status]}
-              </span>
+              <StatusPill className={STATUS_BADGE[booking.status]}>{t.calendar.statuses[booking.status]}</StatusPill>
             </Row>
           </dl>
         </CardContent>
@@ -121,11 +122,11 @@ export function ManageBooking({
         <p className="text-muted-foreground text-center text-sm">{t.booking.tooLate}</p>
       ) : mode === "view" ? (
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={() => setMode("reschedule")}>
+          <Button variant="outline" size="lg" onClick={() => setMode("reschedule")}>
             <CalendarClock />
             {t.booking.reschedule}
           </Button>
-          <Button variant="outline" className="text-destructive" onClick={() => setMode("cancel")}>
+          <Button variant="outline" size="lg" className="text-destructive" onClick={() => setMode("cancel")}>
             <XCircle />
             {t.booking.cancel}
           </Button>
@@ -145,31 +146,33 @@ export function ManageBooking({
           </CardContent>
         </Card>
       ) : (
-        <section className="grid gap-3">
-          <h2 className="text-base font-semibold">{t.booking.rescheduleTitle}</h2>
-          <SlotPicker
-            slug={booking.clinic.slug}
-            serviceId={booking.service.id}
-            dentistId={booking.dentist.id}
-            today={today}
-            timeZone={tz}
-            selected={slot}
-            onSelect={setSlot}
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={() => setMode("view")}>
-              {t.booking.back}
-            </Button>
-            <Button
-              disabled={!slot || pending}
-              onClick={() =>
-                slot && run(() => rescheduleBookingAction(token, { startsAt: slot.startsAt }), t.booking.rescheduled)
-              }
-            >
-              {t.booking.confirmReschedule}
-            </Button>
-          </div>
-        </section>
+        <Card>
+          <CardContent className="grid gap-4">
+            <h2 className="text-lg font-bold tracking-tight">{t.booking.rescheduleTitle}</h2>
+            <SlotPicker
+              slug={booking.clinic.slug}
+              serviceId={booking.service.id}
+              dentistId={booking.dentist.id}
+              today={today}
+              timeZone={tz}
+              selected={slot}
+              onSelect={setSlot}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => setMode("view")}>
+                {t.booking.back}
+              </Button>
+              <Button
+                disabled={!slot || pending}
+                onClick={() =>
+                  slot && run(() => rescheduleBookingAction(token, { startsAt: slot.startsAt }), t.booking.rescheduled)
+                }
+              >
+                {t.booking.confirmReschedule}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </>
   );
@@ -179,7 +182,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="flex items-start justify-between gap-4">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right">{children}</dd>
+      <dd className="text-end">{children}</dd>
     </div>
   );
 }

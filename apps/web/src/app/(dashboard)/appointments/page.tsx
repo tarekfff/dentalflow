@@ -23,18 +23,14 @@ export default function AppointmentsPage({ searchParams }: PageProps<"/appointme
   return (
     <>
       <h1 className="sr-only">{t.calendar.title}</h1>
-      <Suspense fallback={<Skeleton className="h-[600px] w-full" />}>
+      <Suspense fallback={<Skeleton className="h-[37.5rem] w-full" />}>
         <Calendar searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Calendar({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+async function Calendar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const { token, user } = await requireSession();
   const timeZone = user.organization.timezone;

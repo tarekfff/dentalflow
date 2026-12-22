@@ -4,13 +4,6 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays,
-  ClipboardList,
-  LayoutDashboard,
-  Settings,
-  Users,
-} from "lucide-react";
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -22,19 +15,11 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { t } from "@/i18n/fr";
-
-export const NAV_ITEMS = [
-  { href: "/overview", label: t.nav.overview, icon: LayoutDashboard },
-  { href: "/appointments", label: t.nav.appointments, icon: CalendarDays },
-  { href: "/patients", label: t.nav.patients, icon: Users },
-  { href: "/follow-ups", label: t.nav.followUps, icon: ClipboardList },
-  { href: "/settings", label: t.nav.settings, icon: Settings },
-] as const;
+import { isActive, NAV_ITEMS } from "./nav-items";
 
 export function AppSidebar({ header, footer }: { header: ReactNode; footer: ReactNode }) {
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader>{header}</SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -58,12 +43,13 @@ function CurrentNavMenu() {
 
 function NavMenu({ pathname }: { pathname: string | null }) {
   return (
-    <SidebarMenu>
+    <SidebarMenu className="gap-1">
       {NAV_ITEMS.map((item) => (
         <SidebarMenuItem key={item.href}>
           <SidebarMenuButton
             asChild
-            isActive={!!pathname && (pathname === item.href || pathname.startsWith(`${item.href}/`))}
+            isActive={isActive(item.href, pathname)}
+            className="data-[active=true]:[&>svg]:text-sidebar-primary h-10 gap-3 rounded-lg px-3"
             tooltip={item.label}
           >
             <Link href={item.href}>

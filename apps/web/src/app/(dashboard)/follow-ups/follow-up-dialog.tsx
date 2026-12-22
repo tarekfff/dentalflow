@@ -23,14 +23,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
 import { zodFormOptions } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import { createFollowUpAction } from "./actions";
-
-const selectClass =
-  "border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]";
 
 /** "Create follow-up" on the patient profile. */
 export function FollowUpDialog({
@@ -108,12 +106,12 @@ export function FollowUpDialog({
                 <label
                   key={value}
                   className={cn(
-                    "flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm",
+                    "has-focus-visible:ring-ring/50 flex cursor-pointer flex-col gap-1 rounded-xl border p-3.5 has-focus-visible:ring-[3px] text-sm",
                     kind === value && "border-primary bg-primary/5",
                   )}
                 >
                   <span className="flex items-center gap-2 font-medium">
-                    <input type="radio" value={value} {...form.register("kind")} />
+                    <input type="radio" className="accent-primary" value={value} {...form.register("kind")} />
                     {t.followUps.kinds[value]}
                   </span>
                   <span className="text-muted-foreground text-xs">{t.followUps.kindHints[value]}</span>
@@ -148,7 +146,7 @@ export function FollowUpDialog({
             />
             <div className="grid gap-2">
               <Label htmlFor={`${uid}-service`}>{t.followUps.service}</Label>
-              <select id={`${uid}-service`} className={selectClass} {...form.register("serviceId")}>
+              <NativeSelect id={`${uid}-service`} {...form.register("serviceId")}>
                 <option value="">{t.followUps.none}</option>
                 {services
                   .filter((s) => s.active)
@@ -157,11 +155,11 @@ export function FollowUpDialog({
                       {s.name}
                     </option>
                   ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="grid gap-2">
               <Label htmlFor={`${uid}-dentist`}>{t.followUps.dentist}</Label>
-              <select id={`${uid}-dentist`} className={selectClass} {...form.register("dentistId")}>
+              <NativeSelect id={`${uid}-dentist`} {...form.register("dentistId")}>
                 <option value="">{t.followUps.none}</option>
                 {dentists
                   .filter((d) => d.active)
@@ -170,18 +168,18 @@ export function FollowUpDialog({
                       {d.displayName}
                     </option>
                   ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="grid gap-2 sm:col-span-2">
               <Label htmlFor={`${uid}-assignee`}>{t.followUps.assignedTo}</Label>
-              <select id={`${uid}-assignee`} className={selectClass} {...form.register("assignedToId")}>
+              <NativeSelect id={`${uid}-assignee`} {...form.register("assignedToId")}>
                 <option value="">{t.followUps.nobody}</option>
                 {members.map((m) => (
                   <option key={m.userId} value={m.userId}>
                     {m.name} · {t.roles[m.role]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </div>
 

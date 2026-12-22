@@ -2,18 +2,11 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Pencil, Plus } from "lucide-react";
 import type { ServiceDto } from "@dentalflow/validation";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
@@ -40,9 +33,7 @@ async function Services() {
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
         <div className="grid gap-1.5">
           <CardTitle>{t.setup.services.title}</CardTitle>
-          <CardDescription>
-            {isOwner ? t.setup.services.subtitle : t.setup.ownerOnly}
-          </CardDescription>
+          <CardDescription>{isOwner ? t.setup.services.subtitle : t.setup.ownerOnly}</CardDescription>
         </div>
         {isOwner ? (
           <ServiceDialog
@@ -59,53 +50,62 @@ async function Services() {
         {services.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t.setup.services.empty}</p>
         ) : (
-          <Table data-testid="services">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t.setup.services.name}</TableHead>
-                <TableHead>{t.setup.services.duration}</TableHead>
-                <TableHead>{t.setup.services.buffer}</TableHead>
-                <TableHead>{t.setup.status}</TableHead>
-                {isOwner ? <TableHead className="text-right">{t.setup.actions}</TableHead> : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {services.map((s) => (
-                <TableRow key={s.id} className={s.active ? undefined : "opacity-60"}>
-                  <TableCell className="font-medium">{s.name}</TableCell>
-                  <TableCell className="tabular-nums">{t.setup.services.minutes(s.durationMinutes)}</TableCell>
-                  <TableCell className="tabular-nums">
-                    {s.bufferMinutes ? t.setup.services.minutes(s.bufferMinutes) : "—"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={s.active ? "secondary" : "outline"}>
-                      {s.active ? t.setup.active : t.setup.archived}
-                    </Badge>
-                  </TableCell>
-                  {isOwner ? (
-                    <TableCell>
-                      <div className="flex justify-end gap-1">
-                        <ServiceDialog
-                          service={s}
-                          trigger={
-                            <Button variant="ghost" size="sm" aria-label={`${t.setup.edit} ${s.name}`}>
-                              <Pencil />
-                              {t.setup.edit}
-                            </Button>
-                          }
-                        />
-                        <form action={setServiceActiveAction.bind(null, s.id, !s.active)}>
-                          <Button type="submit" variant="ghost" size="sm">
-                            {s.active ? t.setup.archive : t.setup.restore}
-                          </Button>
-                        </form>
-                      </div>
-                    </TableCell>
-                  ) : null}
+          <div className="@container overflow-hidden rounded-xl border">
+            <Table data-testid="services" className="table-stack">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t.setup.services.name}</TableHead>
+                  <TableHead>{t.setup.services.duration}</TableHead>
+                  <TableHead>{t.setup.services.buffer}</TableHead>
+                  <TableHead>{t.setup.status}</TableHead>
+                  {isOwner ? <TableHead className="text-end">{t.setup.actions}</TableHead> : null}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {services.map((s) => (
+                  <TableRow key={s.id} className={s.active ? undefined : "opacity-60"}>
+                    <TableCell className="font-medium">{s.name}</TableCell>
+                    <TableCell className="tabular-nums">{t.setup.services.minutes(s.durationMinutes)}</TableCell>
+                    <TableCell className="tabular-nums">
+                      <span className="text-muted-foreground @[52rem]:hidden">{t.setup.services.buffer} : </span>
+                      {s.bufferMinutes ? t.setup.services.minutes(s.bufferMinutes) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <StatusPill
+                        className={
+                          s.active
+                            ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                            : "bg-secondary text-muted-foreground"
+                        }
+                      >
+                        {s.active ? t.setup.active : t.setup.archived}
+                      </StatusPill>
+                    </TableCell>
+                    {isOwner ? (
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1 @max-[52rem]:-ms-2 @[52rem]:justify-end">
+                          <ServiceDialog
+                            service={s}
+                            trigger={
+                              <Button variant="ghost" size="sm" aria-label={`${t.setup.edit} ${s.name}`}>
+                                <Pencil />
+                                {t.setup.edit}
+                              </Button>
+                            }
+                          />
+                          <form action={setServiceActiveAction.bind(null, s.id, !s.active)}>
+                            <Button type="submit" variant="ghost" size="sm">
+                              {s.active ? t.setup.archive : t.setup.restore}
+                            </Button>
+                          </form>
+                        </div>
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </CardContent>
     </Card>

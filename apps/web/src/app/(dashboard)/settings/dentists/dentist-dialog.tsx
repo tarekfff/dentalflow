@@ -3,12 +3,7 @@
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  createDentistSchema,
-  DENTIST_COLORS,
-  type DentistDto,
-  type MemberDto,
-} from "@dentalflow/validation";
+import { createDentistSchema, DENTIST_COLORS, type DentistDto, type MemberDto } from "@dentalflow/validation";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
 import { zodFormOptions } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
@@ -98,13 +94,7 @@ export function DentistDialog({
             <div className="flex flex-wrap gap-2">
               {DENTIST_COLORS.map((c) => (
                 <label key={c} className="cursor-pointer">
-                  <input
-                    type="radio"
-                    value={c}
-                    className="peer sr-only"
-                    aria-label={c}
-                    {...form.register("color")}
-                  />
+                  <input type="radio" value={c} className="peer sr-only" aria-label={c} {...form.register("color")} />
                   <span
                     className={cn(
                       "block size-8 rounded-full border-2 border-transparent ring-offset-2 peer-focus-visible:ring-2",
@@ -118,18 +108,14 @@ export function DentistDialog({
           </fieldset>
           <div className="grid gap-2">
             <Label htmlFor={`${uid}-member`}>{t.setup.dentists.member}</Label>
-            <select
-              id={`${uid}-member`}
-              className="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
-              {...form.register("userId")}
-            >
+            <NativeSelect id={`${uid}-member`} {...form.register("userId")}>
               <option value="">{t.setup.dentists.noMember}</option>
               {members.map((m) => (
                 <option key={m.userId} value={m.userId}>
                   {m.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <p className="text-muted-foreground text-sm">{t.setup.dentists.memberHint}</p>
           </div>
           <DialogFooter>

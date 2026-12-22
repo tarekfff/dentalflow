@@ -20,15 +20,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { NativeSelect } from "@/components/native-select";
 import { FormError } from "@/components/form-field";
 import { formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import { createAppointmentAction, freeSlotsAction, searchPatientsAction } from "./actions";
 import type { BookingDraft } from "./calendar-types";
-
-const selectClass =
-  "border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px]";
 
 export function BookingDialog({
   draft,
@@ -87,9 +85,7 @@ export function BookingDialog({
     freeSlotsAction({ serviceId, dentistId, date }).then((list) => {
       if (cancelled) return;
       setSlots(list);
-      setStartsAt((current) =>
-        list.some((s) => s.startsAt === current) ? current : (list[0]?.startsAt ?? ""),
-      );
+      setStartsAt((current) => (list.some((s) => s.startsAt === current) ? current : (list[0]?.startsAt ?? "")));
     });
     return () => {
       cancelled = true;
@@ -139,7 +135,10 @@ export function BookingDialog({
           <div className="grid gap-2">
             <Label htmlFor={`${uid}-patient`}>{t.calendar.patient}</Label>
             {patient ? (
-              <div className="flex items-center justify-between rounded-md border px-3 py-2 text-sm" data-testid="booking-patient">
+              <div
+                className="flex items-center justify-between rounded-lg border py-1.5 ps-3 pe-1.5 text-sm"
+                data-testid="booking-patient"
+              >
                 <span>
                   <span className="font-medium">
                     {patient.firstName} {patient.lastName}
@@ -159,7 +158,11 @@ export function BookingDialog({
                   placeholder={t.calendar.searchPatient}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <ul className="max-h-40 overflow-y-auto rounded-md border text-sm" role="listbox" aria-label={t.calendar.patient}>
+                <ul
+                  className="max-h-40 overflow-y-auto rounded-lg border text-sm"
+                  role="listbox"
+                  aria-label={t.calendar.patient}
+                >
                   {results.length === 0 ? (
                     <li className="text-muted-foreground px-3 py-2">{t.calendar.noPatient}</li>
                   ) : (
@@ -169,7 +172,7 @@ export function BookingDialog({
                           type="button"
                           role="option"
                           aria-selected={false}
-                          className="hover:bg-accent flex w-full justify-between px-3 py-2 text-left"
+                          className="hover:bg-accent flex w-full justify-between px-3 py-2 text-start"
                           onClick={() => setPatient(p)}
                         >
                           <span>
@@ -188,23 +191,23 @@ export function BookingDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor={`${uid}-service`}>{t.calendar.service}</Label>
-              <select id={`${uid}-service`} className={selectClass} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+              <NativeSelect id={`${uid}-service`} value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
                 {activeServices.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({t.setup.services.minutes(s.durationMinutes)})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="grid gap-2">
               <Label htmlFor={`${uid}-dentist`}>{t.calendar.dentist}</Label>
-              <select id={`${uid}-dentist`} className={selectClass} value={dentistId} onChange={(e) => setDentistId(e.target.value)}>
+              <NativeSelect id={`${uid}-dentist`} value={dentistId} onChange={(e) => setDentistId(e.target.value)}>
                 {activeDentists.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.displayName}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="grid gap-2">
               <Label htmlFor={`${uid}-date`}>{t.calendar.date}</Label>
@@ -227,7 +230,7 @@ export function BookingDialog({
                     aria-pressed={slot.startsAt === startsAt}
                     onClick={() => setStartsAt(slot.startsAt)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-sm tabular-nums",
+                      "rounded-lg border px-3 py-1.5 text-sm font-medium tabular-nums",
                       slot.startsAt === startsAt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "hover:bg-accent",

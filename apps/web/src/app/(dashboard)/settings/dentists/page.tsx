@@ -3,18 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, Pencil, Plus } from "lucide-react";
 import type { DentistDto, MemberDto } from "@dentalflow/validation";
-import { Badge } from "@/components/ui/badge";
+import { PersonAvatar } from "@/components/person-avatar";
+import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
@@ -47,9 +41,7 @@ async function Dentists() {
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
         <div className="grid gap-1.5">
           <CardTitle>{t.setup.dentists.title}</CardTitle>
-          <CardDescription>
-            {isOwner ? t.setup.dentists.subtitle : t.setup.ownerOnly}
-          </CardDescription>
+          <CardDescription>{isOwner ? t.setup.dentists.subtitle : t.setup.ownerOnly}</CardDescription>
         </div>
         {isOwner ? (
           <DentistDialog
@@ -67,67 +59,71 @@ async function Dentists() {
         {dentists.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t.setup.dentists.empty}</p>
         ) : (
-          <Table data-testid="dentists">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t.setup.dentists.displayName}</TableHead>
-                <TableHead>{t.setup.dentists.member}</TableHead>
-                <TableHead>{t.setup.status}</TableHead>
-                <TableHead className="text-right">{t.setup.actions}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dentists.map((d) => (
-                <TableRow key={d.id} className={d.active ? undefined : "opacity-60"}>
-                  <TableCell>
-                    <span className="flex items-center gap-2 font-medium">
-                      <span
-                        aria-hidden
-                        className="size-3 shrink-0 rounded-full"
-                        style={{ backgroundColor: d.color }}
-                      />
-                      {d.displayName}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{d.userName ?? "—"}</TableCell>
-                  <TableCell>
-                    <Badge variant={d.active ? "secondary" : "outline"}>
-                      {d.active ? t.setup.active : t.setup.archived}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button asChild variant="ghost" size="sm">
-                        <Link href={`/settings/dentists/${d.id}`}>
-                          <Clock />
-                          {t.setup.dentists.hours}
-                        </Link>
-                      </Button>
-                      {isOwner ? (
-                        <>
-                          <DentistDialog
-                            dentist={d}
-                            members={linkable(d)}
-                            trigger={
-                              <Button variant="ghost" size="sm" aria-label={`${t.setup.edit} ${d.displayName}`}>
-                                <Pencil />
-                                {t.setup.edit}
-                              </Button>
-                            }
-                          />
-                          <form action={setDentistActiveAction.bind(null, d.id, !d.active)}>
-                            <Button type="submit" variant="ghost" size="sm">
-                              {d.active ? t.setup.archive : t.setup.restore}
-                            </Button>
-                          </form>
-                        </>
-                      ) : null}
-                    </div>
-                  </TableCell>
+          <div className="@container overflow-hidden rounded-xl border">
+            <Table data-testid="dentists" className="table-stack">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t.setup.dentists.displayName}</TableHead>
+                  <TableHead>{t.setup.dentists.member}</TableHead>
+                  <TableHead>{t.setup.status}</TableHead>
+                  <TableHead className="text-end">{t.setup.actions}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {dentists.map((d) => (
+                  <TableRow key={d.id} className={d.active ? undefined : "opacity-60"}>
+                    <TableCell>
+                      <span className="flex items-center gap-3 font-medium">
+                        <PersonAvatar name={d.displayName} color={d.color} />
+                        {d.displayName}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{d.userName ?? "—"}</TableCell>
+                    <TableCell>
+                      <StatusPill
+                        className={
+                          d.active
+                            ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                            : "bg-secondary text-muted-foreground"
+                        }
+                      >
+                        {d.active ? t.setup.active : t.setup.archived}
+                      </StatusPill>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1 @max-[52rem]:-ms-2 @[52rem]:justify-end">
+                        <Button asChild variant="ghost" size="sm">
+                          <Link href={`/settings/dentists/${d.id}`}>
+                            <Clock />
+                            {t.setup.dentists.hours}
+                          </Link>
+                        </Button>
+                        {isOwner ? (
+                          <>
+                            <DentistDialog
+                              dentist={d}
+                              members={linkable(d)}
+                              trigger={
+                                <Button variant="ghost" size="sm" aria-label={`${t.setup.edit} ${d.displayName}`}>
+                                  <Pencil />
+                                  {t.setup.edit}
+                                </Button>
+                              }
+                            />
+                            <form action={setDentistActiveAction.bind(null, d.id, !d.active)}>
+                              <Button type="submit" variant="ghost" size="sm">
+                                {d.active ? t.setup.archive : t.setup.restore}
+                              </Button>
+                            </form>
+                          </>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </CardContent>
     </Card>

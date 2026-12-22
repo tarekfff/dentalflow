@@ -12,6 +12,7 @@ import {
   type FollowUpStatus,
   type ServiceDto,
 } from "@dentalflow/validation";
+import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,7 +35,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { FormError } from "@/components/form-field";
 import { formatDate, formatDay, formatTime } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import { BookingDialog } from "../appointments/booking-dialog";
 import { followUpAction } from "./actions";
@@ -72,7 +72,7 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
         const now = open && !late && f.dueFrom <= today;
         return (
           <div className="grid gap-1 whitespace-nowrap">
-            <span className="tabular-nums">
+            <span className="font-medium tabular-nums">
               {f.dueTo
                 ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo))
                 : formatDay(f.dueFrom)}
@@ -80,7 +80,7 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
             {late ? (
               <span className="text-destructive text-xs font-medium">{t.followUps.overdue}</span>
             ) : now ? (
-              <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{t.followUps.dueToday}</span>
+              <span className="text-primary text-xs font-medium">{t.followUps.dueToday}</span>
             ) : null}
           </div>
         );
@@ -109,14 +109,18 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
       cell: ({ row }) => {
         const f = row.original;
         return (
-          <div className="grid max-w-72 gap-0.5">
-            <span className="truncate">{f.reason}</span>
-            <span className="text-muted-foreground truncate text-xs">
-              {[t.followUps.kinds[f.kind], f.service?.name, f.contactAttempts ? t.followUps.attempts(f.contactAttempts) : null]
+          <div className="grid gap-0.5 whitespace-normal @[52rem]:max-w-80 @[52rem]:min-w-44">
+            <span>{f.reason}</span>
+            <span className="text-muted-foreground text-xs">
+              {[
+                t.followUps.kinds[f.kind],
+                f.service?.name,
+                f.contactAttempts ? t.followUps.attempts(f.contactAttempts) : null,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </span>
-            {f.lastNote ? <span className="text-muted-foreground truncate text-xs italic">« {f.lastNote} »</span> : null}
+            {f.lastNote ? <span className="text-muted-foreground text-xs italic">« {f.lastNote} »</span> : null}
           </div>
         );
       },
@@ -125,21 +129,23 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
       id: "dentist",
       header: t.followUps.columns.dentist,
       cell: ({ row }) => {
-        const d = row.original.dentist;
-        return d ? (
-          <span className="flex items-center gap-2 whitespace-nowrap">
-            <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: d.color }} />
-            {d.displayName}
-          </span>
-        ) : (
-          "—"
+        const { dentist, assignedTo } = row.original;
+        return (
+          <div className="grid gap-0.5 whitespace-nowrap">
+            {dentist ? (
+              <span className="flex items-center gap-2">
+                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: dentist.color }} />
+                {dentist.displayName}
+              </span>
+            ) : null}
+            {assignedTo ? (
+              <span className="text-muted-foreground text-xs">
+                {t.followUps.assignedTo} {assignedTo.name}
+              </span>
+            ) : null}
+          </div>
         );
       },
-    }),
-    column.display({
-      id: "assignedTo",
-      header: t.followUps.columns.assignedTo,
-      cell: ({ row }) => row.original.assignedTo?.name ?? "—",
     }),
     column.display({
       id: "status",
@@ -148,12 +154,12 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
         const f = row.original;
         return (
           <div className="grid gap-1">
-            <span className={cn("w-fit rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", FOLLOW_UP_BADGE[f.status])}>
-              {t.followUps.statuses[f.status]}
-            </span>
+            <StatusPill className={FOLLOW_UP_BADGE[f.status]}>{t.followUps.statuses[f.status]}</StatusPill>
             {f.appointment ? (
               <span className="text-muted-foreground text-xs whitespace-nowrap">
-                {t.followUps.bookedFor(`${formatDate(f.appointment.startsAt, timeZone)} · ${formatTime(f.appointment.startsAt, timeZone)}`)}
+                {t.followUps.bookedFor(
+                  `${formatDate(f.appointment.startsAt, timeZone)} · ${formatTime(f.appointment.startsAt, timeZone)}`,
+                )}
               </span>
             ) : null}
           </div>
@@ -169,7 +175,7 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
         if (allowed.length === 0) return null;
         const canBook = f.kind === "APPOINTMENT" && f.status !== "BOOKED";
         return (
-          <div className="flex justify-end gap-1">
+          <div className="flex gap-1 @max-[52rem]:mt-1 @[52rem]:justify-end">
             {canBook ? (
               <Button size="sm" onClick={() => onBook(f)}>
                 <CalendarPlus />
@@ -238,8 +244,8 @@ export function FollowUpsTable({
 
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border">
-        <Table data-testid="follow-ups">
+      <div className="@container overflow-hidden rounded-xl border">
+        <Table data-testid="follow-ups" className="table-stack">
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>
@@ -339,7 +345,13 @@ function ActionDialog({
           {action === "POSTPONED" ? (
             <div className="grid gap-2">
               <Label htmlFor={`${uid}-date`}>{t.followUps.postponeTo}</Label>
-              <Input id={`${uid}-date`} type="date" required value={postponeTo} onChange={(e) => setPostponeTo(e.target.value)} />
+              <Input
+                id={`${uid}-date`}
+                type="date"
+                required
+                value={postponeTo}
+                onChange={(e) => setPostponeTo(e.target.value)}
+              />
             </div>
           ) : null}
           <div className="grid gap-2">
@@ -356,7 +368,11 @@ function ActionDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               {t.setup.cancel}
             </Button>
-            <Button type="submit" variant={action === "CANCELLED" ? "destructive" : "default"} disabled={pending || (action === "POSTPONED" && !postponeTo)}>
+            <Button
+              type="submit"
+              variant={action === "CANCELLED" ? "destructive" : "default"}
+              disabled={pending || (action === "POSTPONED" && !postponeTo)}
+            >
               {t.followUps.confirm}
             </Button>
           </DialogFooter>

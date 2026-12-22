@@ -17,9 +17,9 @@ export const metadata: Metadata = { title: t.setup.dentists.hours };
 export default function DentistHoursPage({ params }: PageProps<"/settings/dentists/[id]">) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="w-fit">
+      <Button asChild variant="ghost" size="sm" className="text-muted-foreground -ms-2 w-fit">
         <Link href="/settings/dentists">
-          <ArrowLeft />
+          <ArrowLeft className="rtl:rotate-180" />
           {t.setup.hours.back}
         </Link>
       </Button>
@@ -54,8 +54,7 @@ async function Hours({ params }: { params: Promise<{ id: string }> }) {
           {t.setup.hours.title(dentist.displayName)}
         </CardTitle>
         <CardDescription>
-          {t.setup.hours.subtitle} ({user.organization.timezone})
-          {readOnly ? ` ${t.setup.ownerOnly}` : null}
+          {t.setup.hours.subtitle} ({user.organization.timezone}){readOnly ? ` ${t.setup.ownerOnly}` : null}
         </CardDescription>
       </CardHeader>
       <CardContent>

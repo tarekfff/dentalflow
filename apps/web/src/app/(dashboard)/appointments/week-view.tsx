@@ -49,50 +49,52 @@ export function WeekView({
   const maxEnd = Math.max(1080, ...hours.map((h) => h.endMinute));
 
   return (
-    <div className="rounded-lg border p-2" data-testid="week-view">
-      <FullCalendar
-        plugins={plugins}
-        initialView="timeGridWeek"
-        initialDate={date}
-        key={date}
-        timeZone={timeZone}
-        locale={frLocale}
-        firstDay={0}
-        headerToolbar={false}
-        allDaySlot={false}
-        height="auto"
-        nowIndicator
-        slotDuration="00:15:00"
-        slotHeaderInterval="01:00"
-        slotMinTime={minutesToTime(Math.floor(minStart / 60) * 60)}
-        slotMaxTime={minutesToTime(Math.min(1440, Math.ceil(maxEnd / 60) * 60))}
-        businessHours={hours.map((h) => ({
-          daysOfWeek: [h.weekday % 7],
-          startTime: minutesToTime(h.startMinute),
-          endTime: minutesToTime(h.endMinute),
-        }))}
-        selectable
-        selectConstraint="businessHours"
-        select={(info) => onSlotClick(toInstant(info.startStr, timeZone))}
-        eventDurationEditable={false}
-        events={appointments.map((a) => ({
-          id: a.id,
-          title: `${a.patient.firstName} ${a.patient.lastName} · ${a.service.name}`,
-          start: a.startsAt,
-          end: a.endsAt,
-          color: a.dentist.color,
-          contrastColor: "#ffffff",
-          startEditable: OPEN_STATUSES.includes(a.status),
-          extendedProps: { appointment: a },
-          className: a.status === "NO_SHOW" ? "opacity-60" : "",
-        }))}
-        eventClick={(info) => onAppointmentClick(info.event.extendedProps.appointment as AppointmentDto)}
-        eventDrop={async (info) => {
-          const appointment = info.event.extendedProps.appointment as AppointmentDto;
-          const ok = await onMove(appointment, toInstant(info.event.startStr, timeZone));
-          if (!ok) info.revert();
-        }}
-      />
+    <div className="bg-card shadow-surface rounded-2xl border p-3 max-md:overflow-x-auto" data-testid="week-view">
+      <div className="max-md:min-w-[44rem]">
+        <FullCalendar
+          plugins={plugins}
+          initialView="timeGridWeek"
+          initialDate={date}
+          key={date}
+          timeZone={timeZone}
+          locale={frLocale}
+          firstDay={0}
+          headerToolbar={false}
+          allDaySlot={false}
+          height="auto"
+          nowIndicator
+          slotDuration="00:15:00"
+          slotHeaderInterval="01:00"
+          slotMinTime={minutesToTime(Math.floor(minStart / 60) * 60)}
+          slotMaxTime={minutesToTime(Math.min(1440, Math.ceil(maxEnd / 60) * 60))}
+          businessHours={hours.map((h) => ({
+            daysOfWeek: [h.weekday % 7],
+            startTime: minutesToTime(h.startMinute),
+            endTime: minutesToTime(h.endMinute),
+          }))}
+          selectable
+          selectConstraint="businessHours"
+          select={(info) => onSlotClick(toInstant(info.startStr, timeZone))}
+          eventDurationEditable={false}
+          events={appointments.map((a) => ({
+            id: a.id,
+            title: `${a.patient.firstName} ${a.patient.lastName} · ${a.service.name}`,
+            start: a.startsAt,
+            end: a.endsAt,
+            color: `color-mix(in oklab, ${a.dentist.color} 16%, var(--card))`,
+            contrastColor: "var(--foreground)",
+            startEditable: OPEN_STATUSES.includes(a.status),
+            extendedProps: { appointment: a },
+            className: a.status === "NO_SHOW" ? "opacity-60" : "",
+          }))}
+          eventClick={(info) => onAppointmentClick(info.event.extendedProps.appointment as AppointmentDto)}
+          eventDrop={async (info) => {
+            const appointment = info.event.extendedProps.appointment as AppointmentDto;
+            const ok = await onMove(appointment, toInstant(info.event.startStr, timeZone));
+            if (!ok) info.revert();
+          }}
+        />
+      </div>
       <p className="text-muted-foreground mt-2 px-1 text-xs">{t.calendar.dragHint}</p>
     </div>
   );
