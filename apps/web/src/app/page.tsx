@@ -190,17 +190,15 @@ function Feature({
   text,
   points,
   picture,
-  reverse,
 }: {
   title: string;
   text: string;
   points: readonly string[];
   picture: ReactNode;
-  reverse?: boolean;
 }) {
   return (
     <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-24">
-      <div data-reveal className={cn("grid gap-6", reverse && "lg:order-last")}>
+      <div data-reveal className="grid gap-6">
         <SectionTitle>{title}</SectionTitle>
         <Lead>{text}</Lead>
         <ul className="mt-2 grid gap-4 text-lg">
@@ -232,10 +230,15 @@ function Booking() {
 }
 
 function FollowUps() {
-  const { title, text, points } = l.followUps;
   return (
-    <Band id="suivis">
-      <Feature title={title} text={text} points={points} reverse picture={<CallListPreview />} />
+    <Band id="suivis" className="bg-muted">
+      <div data-reveal className="grid gap-x-16 gap-y-5 lg:grid-cols-2 lg:items-end">
+        <SectionTitle>{l.followUps.title}</SectionTitle>
+        <Lead>{l.followUps.text}</Lead>
+      </div>
+      <div data-reveal className="mt-12 md:mt-16">
+        <CallListPreview />
+      </div>
     </Band>
   );
 }

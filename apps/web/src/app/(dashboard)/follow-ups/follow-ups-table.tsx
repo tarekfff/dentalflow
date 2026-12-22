@@ -12,7 +12,7 @@ import {
   type FollowUpStatus,
   type ServiceDto,
 } from "@dentalflow/validation";
-import { StatusPill } from "@/components/status-pill";
+import { DueDate, FollowUpReason, FollowUpStatusLabel, GroupTitle } from "@/components/follow-ups/parts";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,11 +34,10 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { FormError } from "@/components/form-field";
-import { formatDate, formatDay, formatTime } from "@/lib/dates";
+import { formatDate, formatTime } from "@/lib/dates";
 import { t } from "@/i18n/fr";
 import { BookingDialog } from "../appointments/booking-dialog";
 import { followUpAction } from "./actions";
-import { FOLLOW_UP_BADGE } from "./follow-up-style";
 
 type Action = Exclude<FollowUpStatus, "BOOKED" | "PENDING">;
 
@@ -57,6 +56,23 @@ interface Handlers {
   onAction: (task: FollowUpDto, action: Action) => void;
 }
 
+type DueGroup = "late" | "today" | "later" | "closed";
+
+function dueGroup(f: FollowUpDto, today: string): DueGroup {
+  if (["BOOKED", "COMPLETED", "CANCELLED"].includes(f.status)) return "closed";
+  if ((f.dueTo ?? f.dueFrom) < today) return "late";
+  return f.dueFrom <= today ? "today" : "later";
+}
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+const GROUPS: { id: DueGroup; title: string | null }[] = [
+  { id: "late", title: t.followUps.overdue },
+  { id: "today", title: t.followUps.dueToday },
+  { id: "later", title: t.followUps.dueLater },
+  { id: "closed", title: null },
+];
+
 const features = tableFeatures({});
 const column = createColumnHelper<typeof features, FollowUpDto>();
 
@@ -67,22 +83,14 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
       header: t.followUps.columns.due,
       cell: ({ row }) => {
         const f = row.original;
-        const open = !["BOOKED", "COMPLETED", "CANCELLED"].includes(f.status);
-        const late = open && (f.dueTo ?? f.dueFrom) < today;
-        const now = open && !late && f.dueFrom <= today;
+        const late = dueGroup(f, today) === "late";
         return (
-          <div className="grid gap-1 whitespace-nowrap">
-            <span className="font-medium tabular-nums">
-              {f.dueTo
-                ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo))
-                : formatDay(f.dueFrom)}
-            </span>
-            {late ? (
-              <span className="text-destructive text-xs font-medium">{t.followUps.overdue}</span>
-            ) : now ? (
-              <span className="text-primary text-xs font-medium">{t.followUps.dueToday}</span>
-            ) : null}
-          </div>
+          <DueDate
+            from={f.dueFrom}
+            to={f.dueTo}
+            late={late}
+            daysLate={late ? daysBetween(f.dueTo ?? f.dueFrom, today) : undefined}
+          />
         );
       },
     }),
@@ -109,18 +117,19 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
       cell: ({ row }) => {
         const f = row.original;
         return (
-          <div className="grid gap-0.5 whitespace-normal @[52rem]:max-w-80 @[52rem]:min-w-44">
-            <span>{f.reason}</span>
-            <span className="text-muted-foreground text-xs">
-              {[
+          <div className="whitespace-normal @[52rem]:max-w-96 @[52rem]:min-w-52">
+            <FollowUpReason
+              reason={f.reason}
+              service={f.service?.name}
+              note={f.lastNote}
+              details={[
                 t.followUps.kinds[f.kind],
                 f.service?.name,
                 f.contactAttempts ? t.followUps.attempts(f.contactAttempts) : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}
-            </span>
-            {f.lastNote ? <span className="text-muted-foreground text-xs italic">« {f.lastNote} »</span> : null}
+            />
           </div>
         );
       },
@@ -154,7 +163,7 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
         const f = row.original;
         return (
           <div className="grid gap-1">
-            <StatusPill className={FOLLOW_UP_BADGE[f.status]}>{t.followUps.statuses[f.status]}</StatusPill>
+            <FollowUpStatusLabel status={f.status} />
             {f.appointment ? (
               <span className="text-muted-foreground text-xs whitespace-nowrap">
                 {t.followUps.bookedFor(
@@ -177,7 +186,7 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
         return (
           <div className="flex gap-1 @max-[52rem]:mt-1 @[52rem]:justify-end">
             {canBook ? (
-              <Button size="sm" onClick={() => onBook(f)}>
+              <Button size="sm" variant="outline" onClick={() => onBook(f)}>
                 <CalendarPlus />
                 {t.followUps.actions.book}
               </Button>
@@ -242,32 +251,48 @@ export function FollowUpsTable({
     getRowId: (row) => row.id,
   });
 
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    rows: table.getRowModel().rows.filter((row) => dueGroup(row.original, today) === group.id),
+  })).filter((group) => group.rows.length > 0);
+
   return (
     <>
-      <div className="@container overflow-hidden rounded-xl border">
+      <div className="@container">
         <Table data-testid="follow-ups" className="table-stack">
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
               <TableRow key={group.id}>
                 {group.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead key={header.id} className="px-4">
                     {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                   </TableHead>
                 ))}
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} data-follow-up={row.original.patient.lastName}>
-                {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id} className="align-top">
-                    <table.FlexRender cell={cell} />
+          {groups.map((group) => (
+            <TableBody key={group.id} className="border-t first-of-type:border-t-0">
+              {group.title ? (
+                <TableRow className="bg-muted hover:bg-muted">
+                  <TableCell colSpan={6} className="px-4 py-2">
+                    <GroupTitle count={group.rows.length} late={group.id === "late"}>
+                      {group.title}
+                    </GroupTitle>
                   </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
+                </TableRow>
+              ) : null}
+              {group.rows.map((row) => (
+                <TableRow key={row.id} data-follow-up={row.original.patient.lastName}>
+                  {row.getAllCells().map((cell) => (
+                    <TableCell key={cell.id} className="px-4 align-top">
+                      <table.FlexRender cell={cell} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          ))}
         </Table>
       </div>
 

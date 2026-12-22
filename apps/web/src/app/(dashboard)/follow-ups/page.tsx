@@ -5,7 +5,6 @@ import { zonedDate, type DentistDto, type FollowUpDto, type ServiceDto } from "@
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { SegmentedNav } from "@/components/segmented-nav";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
@@ -22,13 +21,9 @@ export default function FollowUpsPage({ searchParams }: PageProps<"/follow-ups">
   return (
     <>
       <PageHeader title={t.followUps.title} description={t.followUps.subtitle} />
-      <Card>
-        <CardContent className="grid gap-4">
-          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-            <FollowUps searchParams={searchParams} />
-          </Suspense>
-        </CardContent>
-      </Card>
+      <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
+        <FollowUps searchParams={searchParams} />
+      </Suspense>
     </>
   );
 }
@@ -57,8 +52,8 @@ async function FollowUps({ searchParams }: { searchParams: Promise<Record<string
   };
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-card shadow-surface overflow-hidden rounded-2xl border">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b p-3 sm:px-4">
         <SegmentedNav
           label={t.followUps.title}
           items={TABS.map((x) => ({ href: href(x), label: t.followUps.tabs[x], active: tab === x }))}
@@ -78,7 +73,7 @@ async function FollowUps({ searchParams }: { searchParams: Promise<Record<string
           services={services}
         />
       )}
-      <p className="text-muted-foreground text-sm">{t.followUps.count(followUps.length)}</p>
+      <p className="text-muted-foreground border-t px-4 py-3 text-xs">{t.followUps.count(followUps.length)}</p>
     </div>
   );
 }

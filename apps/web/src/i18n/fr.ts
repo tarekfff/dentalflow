@@ -269,6 +269,9 @@ export const fr = {
     },
     overdue: "En retard",
     dueToday: "Aujourd'hui",
+    dueLater: "À venir",
+    late: (days: number) => (days === 1 ? "1 jour de retard" : `${days} jours de retard`),
+    until: (date: string) => `au ${date}`,
     range: (from: string, to: string) => `du ${from} au ${to}`,
     attempts: (n: number) => (n === 1 ? "1 appel" : `${n} appels`),
     statuses: {
