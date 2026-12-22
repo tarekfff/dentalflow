@@ -226,6 +226,8 @@ model Appointment {
   source             AppointmentSource @default(STAFF)
   /// SHA-256 of the patient's manage link token (online bookings).
   manageTokenHash    String?           @unique
+  /// Set when the patient asked for WhatsApp messages about this visit. Null: they did not.
+  whatsappPhone      String?
   createdById        String?           @db.Uuid
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt

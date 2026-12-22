@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  bookingWhatsappSchema,
   publicBookingSchema,
   publicFreeSlotsQuerySchema,
   rescheduleBookingSchema,
@@ -49,6 +50,17 @@ export async function publicBookAction(slug: string, input: unknown): Promise<Pu
 export async function cancelBookingAction(token: string): Promise<PublicResult> {
   try {
     await apiFetch(`/public/bookings/${enc(token)}/cancel`, { method: "POST" });
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function bookingWhatsappAction(token: string, input: unknown): Promise<PublicResult> {
+  const parsed = bookingWhatsappSchema.safeParse(input);
+  if (!parsed.success) return { error: t.errors.invalid };
+  try {
+    await apiFetch(`/public/bookings/${enc(token)}/whatsapp`, { method: "POST", body: parsed.data });
     return { ok: true };
   } catch (error) {
     return failure(error);

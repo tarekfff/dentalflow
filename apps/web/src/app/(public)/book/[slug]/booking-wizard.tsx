@@ -2,10 +2,16 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, CalendarClock, CalendarX, Check, ChevronLeft, UserRound } from "lucide-react";
-import { contactChannelSchema, patientSchema, type FreeSlotDto, type PublicClinicDto } from "@dentalflow/validation";
+import {
+  contactChannelSchema,
+  patientSchema,
+  phoneSchema,
+  type FreeSlotDto,
+  type PublicClinicDto,
+} from "@dentalflow/validation";
 import type { z } from "zod";
 import {
   BAR_BUTTON,
@@ -17,6 +23,7 @@ import {
   WIDE_BUTTON,
 } from "@/components/booking/parts";
 import { BrushScene, ClockScene, DentistScene } from "@/components/booking/scenes";
+import { WhatsappChoice } from "@/components/booking/whatsapp";
 import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
@@ -31,13 +38,11 @@ import { t } from "@/i18n/fr";
 import { publicBookAction } from "../../actions";
 import { SlotPicker } from "../../slot-picker";
 
-const detailsSchema = patientSchema.pick({
-  firstName: true,
-  lastName: true,
-  phone: true,
-  email: true,
-  preferredChannel: true,
-});
+const detailsSchema = patientSchema
+  .pick({ firstName: true, lastName: true, phone: true, email: true, preferredChannel: true })
+  .extend({ whatsappPhone: phoneSchema.nullable() });
+/** WhatsApp has its own switch below the form. */
+const CHANNELS = contactChannelSchema.exclude(["WHATSAPP"]).options;
 type DetailsInput = z.input<typeof detailsSchema>;
 type DetailsValues = z.output<typeof detailsSchema>;
 
@@ -54,9 +59,17 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
   const [pending, startTransition] = useTransition();
   const form = useForm<DetailsInput, unknown, DetailsValues>({
     resolver: zodResolver(detailsSchema, zodFormOptions),
-    defaultValues: { firstName: "", lastName: "", phone: "", email: "", preferredChannel: "PHONE" },
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      phone: "",
+      email: "",
+      preferredChannel: "PHONE",
+      whatsappPhone: null,
+    },
   });
   const { errors } = form.formState;
+  const whatsappOn = useWatch({ control: form.control, name: "whatsappPhone" }) !== null;
 
   const service = clinic.services.find((s) => s.id === serviceId);
   const slotDentist = clinic.dentists.find((d) => d.id === slot?.dentistId);
@@ -257,7 +270,7 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
               <div className="grid gap-2">
                 <Label htmlFor={`${uid}-channel`}>{t.patients.preferredChannel}</Label>
                 <NativeSelect id={`${uid}-channel`} {...form.register("preferredChannel")}>
-                  {contactChannelSchema.options.map((c) => (
+                  {CHANNELS.map((c) => (
                     <option key={c} value={c}>
                       {t.patients.channels[c]}
                     </option>
@@ -265,6 +278,20 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
                 </NativeSelect>
               </div>
             </div>
+            <WhatsappChoice
+              on={whatsappOn}
+              // Most people use the same number for both.
+              onChange={(on) => form.setValue("whatsappPhone", on ? form.getValues("phone") : null)}
+            >
+              <FormField
+                id={`${uid}-whatsapp`}
+                type="tel"
+                inputMode="tel"
+                label={t.booking.whatsapp.number}
+                error={errors.whatsappPhone}
+                {...form.register("whatsappPhone")}
+              />
+            </WhatsappChoice>
             <div className="grid gap-3">
               <Button type="submit" variant="highlight" className={WIDE_BUTTON} disabled={pending}>
                 {t.booking.confirm}

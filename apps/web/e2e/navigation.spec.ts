@@ -24,7 +24,7 @@ test("the home page is public and leads to sign up and login", async ({ page }) 
 
 test("the home page hints at scrolling and brings each part in as it is reached", async ({ page }) => {
   await page.goto("/");
-  const steps = page.locator("li[data-reveal]", { hasText: "Partagez le lien" });
+  const steps = page.locator("li[data-reveal]", { hasText: "Partagez votre page" });
   await expect(steps).toHaveAttribute("data-reveal", "hidden");
   await expect(steps).toHaveCSS("opacity", "0");
 
@@ -41,7 +41,7 @@ test("the home page hints at scrolling and brings each part in as it is reached"
 test("the home page stays still for people who prefer less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("heading", { name: "Partagez le lien" }).scrollIntoViewIfNeeded();
+  await page.getByRole("heading", { name: "Partagez votre page" }).scrollIntoViewIfNeeded();
   await expect(page.locator('[data-reveal="hidden"], [data-reveal="shown"]')).toHaveCount(0);
 });
 
@@ -81,4 +81,22 @@ test.describe("on a phone", () => {
       expect(overflow, path).toBe(0);
     }
   });
+});
+
+test("the clinic shares its booking page by link and QR code", async ({ page, request, context }) => {
+  const { token, slug } = await seedClinic(request);
+  await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/overview");
+  await page.getByRole("link", { name: "Partager" }).click();
+
+  await expect(page.getByTestId("share-url")).toHaveText(`localhost:3000/book/${slug}`);
+  await expect(page.getByRole("img", { name: "Code QR de la page de réservation" })).toBeVisible();
+  await page.getByRole("button", { name: "Copier le lien" }).click();
+  await expect(page.getByRole("button", { name: "Lien copié" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`http://localhost:3000/book/${slug}`);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Télécharger le code QR" }).click();
+  expect((await download).suggestedFilename()).toBe(`qr-${slug}.png`);
 });

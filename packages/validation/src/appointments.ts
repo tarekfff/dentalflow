@@ -105,6 +105,8 @@ export interface AppointmentDto {
   notes: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;
+  /** Where the patient asked for WhatsApp messages about this visit, if they did. */
+  whatsappPhone: string | null;
   patient: { id: string; firstName: string; lastName: string; phone: string };
   dentist: { id: string; displayName: string; color: string };
   service: { id: string; name: string; durationMinutes: number };

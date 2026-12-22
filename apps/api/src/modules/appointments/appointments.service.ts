@@ -209,7 +209,11 @@ export class AppointmentsService {
   async create(
     auth: ClinicScope,
     input: CreateAppointmentValues,
-    extra: { source?: 'STAFF' | 'ONLINE'; manageToken?: string } = {},
+    extra: {
+      source?: 'STAFF' | 'ONLINE';
+      manageToken?: string;
+      whatsappPhone?: string | null;
+    } = {},
   ): Promise<AppointmentDto> {
     const [org, service] = await Promise.all([
       this.org(auth),
@@ -248,6 +252,7 @@ export class AppointmentsService {
             manageTokenHash: extra.manageToken
               ? hashManageToken(extra.manageToken)
               : null,
+            whatsappPhone: extra.whatsappPhone ?? null,
           },
           include,
         });
@@ -529,6 +534,7 @@ function toDto(row: AppointmentRow): AppointmentDto {
     notes: row.notes,
     cancelledAt: row.cancelledAt?.toISOString() ?? null,
     cancellationReason: row.cancellationReason,
+    whatsappPhone: row.whatsappPhone,
     patient: row.patient,
     dentist: row.dentist,
     service: row.service,

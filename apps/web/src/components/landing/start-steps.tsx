@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
-import { CalendarCheck, Check, Link2 } from "lucide-react";
-import { PersonAvatar } from "@/components/person-avatar";
+import { Check } from "lucide-react";
+import { ServiceIcon } from "@/components/booking/parts";
+import { VisitCard, visitColors } from "@/components/calendar/visit-card";
+import { LINK_BOX } from "@/components/share/link-box";
+import { SiteQrCode } from "./site-qr-code";
 import { t } from "@/i18n/fr";
 
 const l = t.landing.start;
@@ -27,7 +29,10 @@ export function StartSteps() {
           <div className="min-w-0 flex-1">
             <h3 className="pt-1.5 text-2xl font-semibold sm:pt-2 md:text-3xl">{step.title}</h3>
             <p className="text-muted-foreground mt-2 text-lg leading-relaxed">{step.text}</p>
-            <div aria-hidden className="bg-accent relative mt-6 rounded-3xl p-4 select-none max-sm:-ms-17 sm:p-7">
+            <div
+              aria-hidden
+              className="bg-card shadow-surface relative mt-6 overflow-hidden rounded-2xl border select-none max-sm:-ms-17"
+            >
               {pictures[i]}
             </div>
           </div>
@@ -37,67 +42,76 @@ export function StartSteps() {
   );
 }
 
-function Sheet({ children }: { children: ReactNode }) {
-  return <div className="bg-card shadow-surface rounded-2xl p-5 sm:p-6">{children}</div>;
-}
-
 function ClinicForm() {
   return (
-    <Sheet>
-      <div className="grid gap-4">
-        {l.form.fields.map((field) => (
-          <div key={field.label} className="grid gap-1.5">
-            <span className="text-sm font-medium">{field.label}</span>
-            <span className="flex h-11 items-center justify-between gap-2 rounded-xl border px-3.5">
-              <span className="truncate">{field.value}</span>
-              <Check className="text-primary size-5 shrink-0" strokeWidth={2.5} />
-            </span>
-          </div>
-        ))}
-      </div>
-    </Sheet>
+    <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-7">
+      {l.form.fields.map((field) => (
+        <div key={field.label} className="grid gap-1.5 first:sm:col-span-2">
+          <span className="text-sm font-medium">{field.label}</span>
+          <span className="flex h-10 items-center justify-between gap-2 rounded-lg border px-3 text-sm">
+            <span className="truncate">{field.value}</span>
+            <Check className="text-primary size-4 shrink-0" strokeWidth={2.5} />
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
 function Team() {
   return (
-    <Sheet>
-      <ul className="divide-y">
-        {l.team.map((person) => (
-          <li key={person.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0">
-            <PersonAvatar name={person.name} color={person.color} className="size-11 text-sm" />
-            <span className="grid min-w-32 flex-1">
-              <span className="font-semibold">{person.name}</span>
-              <span className="text-muted-foreground text-sm">{person.hours}</span>
+    <ul className="divide-y px-5 sm:px-7">
+      {l.team.map((person) => (
+        <li key={person.name} className="flex flex-wrap items-center gap-x-6 gap-y-2.5 py-5">
+          <span className="grid min-w-40 flex-1 gap-0.5">
+            <span className="flex items-center gap-2 font-semibold">
+              <span className="size-2 rounded-full" style={{ backgroundColor: person.color }} />
+              {person.name}
             </span>
-            <span className="bg-secondary rounded-full px-3 py-1.5 text-sm font-medium">{person.service}</span>
-          </li>
-        ))}
-      </ul>
-    </Sheet>
+            <span className="text-muted-foreground ps-4 text-sm tabular-nums">{person.hours}</span>
+          </span>
+          <span className="flex min-w-44 items-center gap-3 max-sm:ps-4">
+            <ServiceIcon name={person.service} />
+            <span className="grid text-sm">
+              <span className="font-medium">{person.service}</span>
+              <span className="text-muted-foreground">{t.setup.services.minutes(person.minutes)}</span>
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
+/** The two ways to share, as in the clinic's settings, then the visit that comes in. */
 function ShareLink() {
   return (
-    <div className="grid gap-3">
-      <div className="bg-card shadow-surface flex flex-wrap items-center gap-3 rounded-2xl p-3 ps-5">
-        <Link2 className="text-primary size-5 shrink-0" />
-        <span className="min-w-40 flex-1 truncate font-medium">{l.share.link}</span>
-        <span className="bg-primary text-primary-foreground flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
-          <Check className="size-4" strokeWidth={2.5} />
-          {t.booking.copied}
-        </span>
+    <>
+      <div className="grid sm:grid-cols-[1fr_auto]">
+        <div className="grid content-center gap-3 p-5 sm:p-7">
+          <p className="font-semibold">{t.share.linkTitle}</p>
+          <div className={LINK_BOX}>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{l.share.link}</span>
+            <span className="bg-primary text-primary-foreground flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium">
+              <Check className="size-4" />
+              {t.booking.copied}
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center gap-5 border-t p-5 sm:flex-col sm:gap-3 sm:border-s sm:border-t-0 sm:p-7">
+          <SiteQrCode className="in-pop w-28 shrink-0 sm:order-last sm:w-36 [--wait:500ms]" />
+          <p className="font-semibold text-balance sm:text-center">{l.share.scan}</p>
+        </div>
       </div>
-      <div className="in-drop bg-ink text-ink-foreground flex items-center gap-4 rounded-2xl p-5 [--wait:900ms]">
-        <span className="bg-highlight text-highlight-foreground flex size-11 shrink-0 items-center justify-center rounded-xl">
-          <CalendarCheck className="size-5" />
-        </span>
-        <span className="grid min-w-0">
-          <span className="text-lg font-semibold">{l.share.visit}</span>
-          <span className="text-ink-muted">{l.share.when}</span>
-        </span>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t p-5 sm:px-7">
+        <p className="text-muted-foreground min-w-40 flex-1 text-sm">{l.share.arrives}</p>
+        <div
+          className="in-drop h-25 w-full overflow-hidden rounded-xl sm:w-56 [--wait:1100ms]"
+          style={visitColors(l.share.visit.service)}
+        >
+          <VisitCard {...l.share.visit} status="PENDING" online height={100} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

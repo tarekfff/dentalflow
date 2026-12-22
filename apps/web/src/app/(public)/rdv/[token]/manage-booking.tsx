@@ -4,18 +4,20 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarClock, Check, Copy, UserRound, X } from "lucide-react";
-import type { FreeSlotDto, PublicBookingDto } from "@dentalflow/validation";
+import { OPEN_STATUSES, formatPhone, type FreeSlotDto, type PublicBookingDto } from "@dentalflow/validation";
 import { BookingBar, ROW, RoundIcon, RowContent, ServiceIcon, WIDE_BUTTON } from "@/components/booking/parts";
 import { ClockScene, DoneMark } from "@/components/booking/scenes";
+import { WhatsappChoice } from "@/components/booking/whatsapp";
 import { LogoMark } from "@/components/logo";
+import { QrCode, useOrigin } from "@/components/share/qr-code";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/form-field";
+import { FormError, FormField } from "@/components/form-field";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/dates";
 import { t } from "@/i18n/fr";
 import { STATUS_BADGE } from "../../../(dashboard)/appointments/status-style";
-import { cancelBookingAction, rescheduleBookingAction } from "../../actions";
+import { bookingWhatsappAction, cancelBookingAction, rescheduleBookingAction } from "../../actions";
 import { SlotPicker } from "../../slot-picker";
 
 type Mode = "view" | "reschedule" | "cancel";
@@ -38,6 +40,8 @@ export function ManageBooking({
   const [error, setError] = useState<string>();
   const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [whatsappOn, setWhatsappOn] = useState(booking.whatsappPhone !== null);
+  const origin = useOrigin();
   const tz = booking.clinic.timezone;
   const cancelled = booking.status === "CANCELLED";
 
@@ -138,6 +142,55 @@ export function ManageBooking({
         </div>
       ) : mode === "view" ? (
         <div className="grid gap-2.5">
+          {OPEN_STATUSES.includes(booking.status) ? (
+            <WhatsappChoice
+              on={whatsappOn}
+              disabled={pending}
+              onChange={(on) => {
+                setWhatsappOn(on);
+                if (!on && booking.whatsappPhone)
+                  run(() => bookingWhatsappAction(token, { whatsappPhone: null }), t.booking.whatsapp.off);
+              }}
+            >
+              <form
+                className="grid grid-cols-[1fr_auto] items-end gap-2"
+                action={(data) =>
+                  run(
+                    () => bookingWhatsappAction(token, { whatsappPhone: data.get("whatsappPhone") }),
+                    t.booking.whatsapp.saved,
+                  )
+                }
+              >
+                <FormField
+                  // A saved number comes back as the clinic will read it.
+                  key={booking.whatsappPhone}
+                  id="whatsapp-phone"
+                  name="whatsappPhone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  label={t.booking.whatsapp.number}
+                  defaultValue={booking.whatsappPhone ? formatPhone(booking.whatsappPhone) : ""}
+                />
+                <Button type="submit" variant="outline" disabled={pending}>
+                  {t.booking.whatsapp.save}
+                </Button>
+              </form>
+            </WhatsappChoice>
+          ) : null}
+          {/* Already on the phone? Then there is nothing to scan. */}
+          <div className={cn(ROW, "max-md:hidden")} data-testid="booking-qr">
+            <QrCode
+              value={origin && `${origin}/rdv/${token}`}
+              label={t.booking.phoneQrLabel}
+              className="w-28 shrink-0"
+            />
+            <span className="grid gap-1">
+              <span className="font-semibold">{t.booking.phoneQrTitle}</span>
+              <span className="text-muted-foreground text-sm">{t.booking.phoneQrText}</span>
+            </span>
+          </div>
           {fresh ? (
             <Button
               variant="highlight"

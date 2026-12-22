@@ -93,6 +93,12 @@ export function AppointmentDialog({
               {formatPhone(a.patient.phone)}
             </a>
           </dd>
+          {a.whatsappPhone ? (
+            <>
+              <dt className="text-muted-foreground">{t.calendar.whatsapp}</dt>
+              <dd className="tabular-nums">{formatPhone(a.whatsappPhone)}</dd>
+            </>
+          ) : null}
           {a.notes ? (
             <>
               <dt className="text-muted-foreground">{t.calendar.notes}</dt>

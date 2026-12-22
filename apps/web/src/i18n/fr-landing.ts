@@ -102,7 +102,10 @@ export const landing = {
     steps: [
       { title: "Créez votre cabinet", text: "Donnez son nom, votre e-mail et un mot de passe." },
       { title: "Ajoutez l'équipe", text: "Indiquez les horaires de chaque dentiste et la durée de vos soins." },
-      { title: "Partagez le lien", text: "Envoyez-le à vos patients. Leurs rendez-vous arrivent dans votre agenda." },
+      {
+        title: "Partagez votre page",
+        text: "Envoyez le lien, ou affichez le code QR à l'accueil. Vos patients le scannent et réservent.",
+      },
     ],
     form: {
       fields: [
@@ -116,19 +119,22 @@ export const landing = {
         name: "Dr Benali",
         color: "#2563eb",
         hours: "Dim. à jeu., 09:00 à 17:00",
-        service: "Détartrage, 45\u00a0min",
+        service: "Détartrage",
+        minutes: 45,
       },
       {
         name: "Dr Saadi",
         color: "#db2777",
         hours: "Dim. à mer., 10:00 à 18:00",
-        service: "Couronne, 60\u00a0min",
+        service: "Couronne",
+        minutes: 60,
       },
     ],
     share: {
       link: ".../book/cabinet-el-djazair",
-      visit: "Lina Meziane",
-      when: "Mercredi à 09:30, détartrage",
+      scan: "Ou faites scanner le code",
+      arrives: "Le rendez-vous arrive dans votre agenda.",
+      visit: { patient: "Lina Meziane", service: "Détartrage", time: "09:30 - 10:15" },
     },
   },
   questions: {

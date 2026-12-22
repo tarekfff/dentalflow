@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, QrCode } from "lucide-react";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { BottomNav, CurrentSection, QuickSearch } from "@/components/dashboard/header-tools";
 import { NavUser } from "@/components/dashboard/nav-user";
@@ -43,6 +44,12 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
             <Suspense>
               <QuickSearch />
             </Suspense>
+            <Button asChild variant="ghost" size="sm" className="h-9 max-sm:hidden">
+              <Link href="/settings#partager">
+                <QrCode />
+                {t.share.button}
+              </Link>
+            </Button>
             <Suspense>
               <BookingPageLink />
             </Suspense>

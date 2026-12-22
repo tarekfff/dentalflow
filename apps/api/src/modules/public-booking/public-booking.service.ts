@@ -9,6 +9,7 @@ import {
   ONLINE_CHANGE_CUTOFF_HOURS,
   OPEN_STATUSES,
   zonedDate,
+  type BookingWhatsappValues,
   type FreeSlotDto,
   type FreeSlotsQuery,
   type PublicBookingCreatedDto,
@@ -96,7 +97,11 @@ export class PublicBookingService {
         serviceId: input.serviceId,
         startsAt: input.startsAt,
       },
-      { source: 'ONLINE', manageToken },
+      {
+        source: 'ONLINE',
+        manageToken,
+        whatsappPhone: input.whatsappPhone,
+      },
     );
     return { booking: await this.get(manageToken, created.id), manageToken };
   }
@@ -138,6 +143,24 @@ export class PublicBookingService {
       );
     }
     await this.appointments.move(scope, row.id, { startsAt: input.startsAt });
+    return this.get(token);
+  }
+
+  /** Allowed until the visit is over, so the patient can always say no. */
+  async setWhatsapp(
+    token: string,
+    input: BookingWhatsappValues,
+  ): Promise<PublicBookingDto> {
+    const row = await this.findByToken(token);
+    if (!OPEN_STATUSES.includes(row.status)) {
+      throw new BadRequestException(
+        'This booking can no longer be changed online',
+      );
+    }
+    await this.prisma.appointment.update({
+      where: { id: row.id, organizationId: row.organizationId },
+      data: { whatsappPhone: input.whatsappPhone },
+    });
     return this.get(token);
   }
 
@@ -231,6 +254,7 @@ function toDto(row: BookingRow): PublicBookingDto {
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     status: row.status,
+    whatsappPhone: row.whatsappPhone,
     canChange: canChange(row),
   };
 }
