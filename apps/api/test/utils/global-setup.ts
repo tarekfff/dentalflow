@@ -45,7 +45,7 @@ export default async function globalSetup(): Promise<void> {
   // Inherited by the test workers; ConfigModule never overrides set variables.
   process.env.DATABASE_URL = testUrl.toString();
   process.env.BCRYPT_ROUNDS = '4';
-  process.env.JWT_SECRET = 'e2e-test-secret';
+  process.env.JWT_SECRET = 'e2e-test-secret-that-is-long-enough-32';
   // Tests drive the notification processor themselves, on their own queue.
   process.env.NOTIFICATIONS_WORKER = 'false';
   process.env.BULLMQ_PREFIX = 'dentalflow-test';
