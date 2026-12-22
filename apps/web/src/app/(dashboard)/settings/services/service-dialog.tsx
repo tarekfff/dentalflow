@@ -34,6 +34,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
     name: service?.name ?? "",
     durationMinutes: service?.durationMinutes ?? 30,
     bufferMinutes: service?.bufferMinutes ?? 0,
+    price: service?.price ?? "",
     icon: SERVICE_ICONS.find((key) => key === service?.icon) ?? null,
   };
   const form = useForm<ServiceInput, unknown, ServiceValues>({
@@ -98,6 +99,17 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
               {...form.register("bufferMinutes")}
             />
           </div>
+          <FormField
+            id={`${uid}-price`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={100}
+            label={t.setup.services.price}
+            hint={t.setup.services.priceHint}
+            error={errors.price}
+            {...form.register("price")}
+          />
           <IconPicker name={name} value={icon ?? null} onChange={(next) => form.setValue("icon", next)} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

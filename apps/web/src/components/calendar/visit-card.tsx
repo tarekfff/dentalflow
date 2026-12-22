@@ -6,7 +6,7 @@ import { t } from "@/i18n/fr";
 import { serviceLook, type ServiceRef } from "@/components/services/service-look";
 
 /** The dot of each status; the card's own color is its treatment's. */
-const STATUS_DOT: Record<AppointmentStatus, string> = {
+export const STATUS_DOT: Record<AppointmentStatus, string> = {
   PENDING: "bg-amber-500",
   CONFIRMED: "bg-sky-500",
   ARRIVED: "bg-violet-500",

@@ -152,9 +152,59 @@
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Charts draw themselves once, when they appear. */
+@layer components {
+  .grow-up {
+    transform-origin: bottom;
+    animation: grow-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .grow-along {
+    animation: grow-along 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .draw-in {
+    animation: draw-in 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .gauge-fill {
+    animation: gauge-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .rise {
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-along {
+  from {
+    width: 0;
+  }
+}
+@keyframes draw-in {
+  from {
+    clip-path: inset(-10px 100% -10px -10px);
+  }
+  to {
+    clip-path: inset(-10px);
+  }
+}
+@keyframes gauge-fill {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 

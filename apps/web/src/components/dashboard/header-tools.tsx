@@ -7,7 +7,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
-import { isActive, NAV_ITEMS } from "./nav-items";
+import { isActive, NAV_ITEMS, navItems } from "./nav-items";
 
 export function CurrentSection() {
   const pathname = usePathname();
@@ -37,15 +37,16 @@ export function QuickSearch() {
   );
 }
 
-/** Phones get the five sections at thumb height. */
-export function BottomNav() {
+/** Phones get every section at thumb height. */
+export function BottomNav({ owner }: { owner: boolean }) {
   const pathname = usePathname();
+  const items = navItems(owner);
   return (
     <nav
       aria-label={t.nav.main}
-      className="bg-card/95 fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="bg-card/95 fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const active = isActive(item.href, pathname);
         return (
           <Link

@@ -69,6 +69,7 @@ test.describe("on a phone", () => {
       ["Agenda", "/appointments"],
       ["Patients", "/patients"],
       ["Suivis", "/follow-ups"],
+      ["Finances", "/finances"],
       ["Réglages", "/settings"],
       ["Accueil", "/overview"],
     ] as const) {

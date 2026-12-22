@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiFetch } from "@/lib/api";
+import { formatMoney } from "@/lib/numbers";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 import { setServiceActiveAction } from "./actions";
@@ -58,6 +59,7 @@ async function Services() {
                   <TableHead>{t.setup.services.name}</TableHead>
                   <TableHead>{t.setup.services.duration}</TableHead>
                   <TableHead>{t.setup.services.buffer}</TableHead>
+                  {isOwner ? <TableHead>{t.setup.services.priceShort}</TableHead> : null}
                   <TableHead>{t.setup.status}</TableHead>
                   {isOwner ? <TableHead className="text-end">{t.setup.actions}</TableHead> : null}
                 </TableRow>
@@ -76,6 +78,12 @@ async function Services() {
                       <span className="text-muted-foreground @[52rem]:hidden">{t.setup.services.buffer} : </span>
                       {s.bufferMinutes ? t.setup.services.minutes(s.bufferMinutes) : "—"}
                     </TableCell>
+                    {isOwner ? (
+                      <TableCell className="tabular-nums">
+                        <span className="text-muted-foreground @[52rem]:hidden">{t.setup.services.priceShort} : </span>
+                        {s.price === null ? "—" : formatMoney(s.price)}
+                      </TableCell>
+                    ) : null}
                     <TableCell>
                       <StatusPill
                         className={

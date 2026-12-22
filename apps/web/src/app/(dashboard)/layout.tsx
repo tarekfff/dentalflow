@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ExternalLink, QrCode } from "lucide-react";
-import { AppSidebar } from "@/components/dashboard/app-sidebar";
+import { AppSidebar, CurrentNavMenu, NavMenu } from "@/components/dashboard/app-sidebar";
 import { BottomNav, CurrentSection, QuickSearch } from "@/components/dashboard/header-tools";
 import { NavUser } from "@/components/dashboard/nav-user";
 import { LogoMark } from "@/components/logo";
@@ -25,6 +25,12 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
         header={
           <Suspense fallback={<SidebarMenuSkeleton showIcon />}>
             <ClinicName />
+          </Suspense>
+        }
+        nav={
+          // The path and the role are only known at request time.
+          <Suspense fallback={<NavMenu pathname={null} />}>
+            <MainNav />
           </Suspense>
         }
         footer={
@@ -60,10 +66,20 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
         </div>
       </SidebarInset>
       <Suspense>
-        <BottomNav />
+        <PhoneNav />
       </Suspense>
     </SidebarProvider>
   );
+}
+
+async function MainNav() {
+  const { user } = await requireSession();
+  return <CurrentNavMenu owner={user.role === "OWNER"} />;
+}
+
+async function PhoneNav() {
+  const { user } = await requireSession();
+  return <BottomNav owner={user.role === "OWNER"} />;
 }
 
 async function BookingPageLink() {
