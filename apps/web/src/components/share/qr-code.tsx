@@ -35,7 +35,7 @@ export function QrCode({ value, label, className }: { value: string; label: stri
         shapeRendering="crispEdges"
         className="size-full"
       >
-        <path d={path} fill="#0d2a31" />
+        <path d={path} fill="#062e25" />
       </svg>
     </span>
   );

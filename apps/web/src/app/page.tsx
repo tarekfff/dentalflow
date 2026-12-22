@@ -223,7 +223,7 @@ function Feature({
 
 function Booking() {
   return (
-    <Band id="reservation" className="bg-[oklch(0.905_0.04_192)] [--muted-foreground:oklch(0.4_0.03_212)]">
+    <Band id="reservation" className="bg-[oklch(0.92_0.06_168)] [--muted-foreground:oklch(0.4_0.03_212)]">
       <Feature {...l.booking} picture={<PhonePreview />} />
     </Band>
   );

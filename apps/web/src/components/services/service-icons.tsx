@@ -4,7 +4,7 @@ import { MOLAR } from "@/components/services/molar";
 
 /*
  * DentalFlow's own treatment icons, in the hand of the booking pages' tooth: a white molar with a
- * dark outline, and one blue, teal or gum pink part that says what is done to it. Drawn on a 32 unit grid.
+ * dark outline, and one blue, green or gum pink part that says what is done to it. Drawn on a 32 unit grid.
  *
  * To add one: draw it here, add its key to SERVICE_ICONS in packages/validation, its hue in
  * service-look.ts and its name in i18n. Every page then has it.
@@ -13,7 +13,7 @@ import { MOLAR } from "@/components/services/molar";
 const INK = "var(--ink)";
 const BLUE = "var(--highlight)";
 const GUM = "var(--gum)";
-const TEAL = "var(--primary)";
+const GREEN = "var(--primary)";
 /** Top half of the molar: what a crown covers. */
 const CAP =
   "M12 5.6C10.4 4.3 8.6 3.4 6.9 3.6 4.3 3.9 2.9 6.2 3.2 9c.1 1.1.4 2 .8 2.9 2.7-1.5 5.3.7 8 .7s5.3-2.2 8-.7c.4-.9.7-1.8.8-2.9.3-2.8-1.1-5.1-3.7-5.4-1.7-.2-3.5.7-5.1 2Z";
@@ -48,13 +48,13 @@ const DRAWINGS: Record<ServiceIconKey, ReactNode> = {
       <Tooth x={-1.5} y={7.5} />
       <Rod d="M25 15.5 28 28" />
       <circle cx="23" cy="9" r="6.5" fill="white" stroke={INK} strokeWidth="2" />
-      <Line d="M20 9.5a3.2 3.2 0 0 1 3-3.3" color={TEAL} />
+      <Line d="M20 9.5a3.2 3.2 0 0 1 3-3.3" color={GREEN} />
     </>
   ),
   control: (
     <>
       <Tooth x={0} y={0} scale={1.15} />
-      <circle cx="23" cy="22.5" r="7.5" fill={TEAL} stroke={INK} strokeWidth="2" />
+      <circle cx="23" cy="22.5" r="7.5" fill={GREEN} stroke={INK} strokeWidth="2" />
       <Line d="m19.7 22.7 2.4 2.4 4.3-4.8" color="white" width={2.4} />
     </>
   ),
@@ -63,7 +63,7 @@ const DRAWINGS: Record<ServiceIconKey, ReactNode> = {
     <>
       <Tooth x={-2} y={8} />
       <Line d="M23.5 9.5c-1.3 2.5-3.5 3.8-6.3 3.3" width={2.4} />
-      <Rod d="M29 3 24 9" fill={TEAL} />
+      <Rod d="M29 3 24 9" fill={GREEN} />
       <circle cx="23.5" cy="18.5" r="1.9" fill={BLUE} />
       <circle cx="28" cy="22.5" r="1.5" fill={BLUE} />
       <circle cx="23.8" cy="25.5" r="1.3" fill={BLUE} />
@@ -118,8 +118,8 @@ const DRAWINGS: Record<ServiceIconKey, ReactNode> = {
   extraction: (
     <>
       <Tooth x={4.4} y={10.2} scale={0.97} />
-      <Rod d="M21.5 2.5 16 8.5c-5.5 1-9.5 3.5-9.5 9" fill={TEAL} width={5} />
-      <Rod d="M10.5 2.5 16 8.5c5.5 1 9.5 3.5 9.5 9" fill={TEAL} width={5} />
+      <Rod d="M21.5 2.5 16 8.5c-5.5 1-9.5 3.5-9.5 9" fill={GREEN} width={5} />
+      <Rod d="M10.5 2.5 16 8.5c5.5 1 9.5 3.5 9.5 9" fill={GREEN} width={5} />
       <circle cx="16" cy="8.5" r="2.6" fill={BLUE} stroke={INK} strokeWidth="1.6" />
     </>
   ),
@@ -144,7 +144,7 @@ const DRAWINGS: Record<ServiceIconKey, ReactNode> = {
       <path d="M10 9.5h12v8.5a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3Z" fill={BLUE} stroke={INK} strokeWidth="2" />
       <Tooth x={-0.8} y={6} scale={0.62} />
       <Tooth x={17.9} y={6} scale={0.62} />
-      <Line d="M2 26.5h28" color={TEAL} width={2.4} />
+      <Line d="M2 26.5h28" color={GREEN} width={2.4} />
     </>
   ),
   denture: (
@@ -165,7 +165,7 @@ const DRAWINGS: Record<ServiceIconKey, ReactNode> = {
   ),
   implant: (
     <>
-      <path d="M11.5 16h9l-1.6 11.5c-.4 2.6-5.4 2.6-5.8 0Z" fill={TEAL} stroke={INK} strokeWidth="2" />
+      <path d="M11.5 16h9l-1.6 11.5c-.4 2.6-5.4 2.6-5.8 0Z" fill={GREEN} stroke={INK} strokeWidth="2" />
       <Line d="m9.5 21.2 12.5-2.4M10.7 26.2 21 24" />
       <g transform="translate(1.6 -2) scale(1.2)">
         <path d={CAP} fill="white" stroke={INK} strokeWidth="1.7" />
@@ -202,10 +202,10 @@ const DRAWINGS: Record<ServiceIconKey, ReactNode> = {
   ),
   xray: (
     <>
-      <rect x="2.5" y="2.5" width="27" height="27" rx="5" fill={TEAL} stroke={INK} strokeWidth="2" />
+      <rect x="2.5" y="2.5" width="27" height="27" rx="5" fill={GREEN} stroke={INK} strokeWidth="2" />
       <g transform="translate(5 5) scale(0.92)">
         <path d={MOLAR} fill="white" />
-        <path d="M8.5 9.3h7c.8 1.5.4 3.5.1 6M8.5 9.3c-.8 1.5-.4 3.5-.1 6" stroke={TEAL} strokeWidth="1.6" />
+        <path d="M8.5 9.3h7c.8 1.5.4 3.5.1 6M8.5 9.3c-.8 1.5-.4 3.5-.1 6" stroke={GREEN} strokeWidth="1.6" />
       </g>
     </>
   ),
@@ -217,7 +217,7 @@ const DRAWINGS: Record<ServiceIconKey, ReactNode> = {
   ),
   tooth: (
     <Tooth x={0} y={0} scale={1.33}>
-      <path d="M6.2 8.8c.1-1.4.9-2.3 2.1-2.5" stroke={TEAL} strokeWidth="1.5" />
+      <path d="M6.2 8.8c.1-1.4.9-2.3 2.1-2.5" stroke={GREEN} strokeWidth="1.5" />
     </Tooth>
   ),
 };
