@@ -3,68 +3,59 @@ export const landing = {
   metaTitle: "DentalFlow, l'agenda des cabinets dentaires",
   metaDescription:
     "Rendez-vous, réservation en ligne, rappels par e-mail et suivi des patients à rappeler, pour les cabinets dentaires.",
-  nav: { features: "L'agenda", followUps: "Les suivis", patients: "Vos patients", questions: "Questions" },
+  nav: { agenda: "Agenda", booking: "Réservation en ligne", followUps: "Suivis", questions: "Questions" },
   login: "Se connecter",
   signup: "Créer mon cabinet",
   hero: {
-    title: "Un agenda bien rempli, des patients qui reviennent",
-    text: "DentalFlow réunit les rendez-vous, la réservation en ligne, les rappels et les patients à rappeler de votre cabinet dentaire.",
+    title: "L'agenda simple des cabinets dentaires",
+    text: "Planifiez vos rendez-vous, laissez vos patients réserver en ligne et sachez toujours qui rappeler.",
     how: "Voir comment ça marche",
-    sample: "Exemple avec des données fictives.",
   },
   agenda: {
-    title: "Toute l'équipe voit la même journée",
+    title: "Toute la journée sur un seul écran",
+    text: "Chaque dentiste a sa colonne. L'accueil voit qui arrive, qui attend et où il reste de la place.",
+    sample: "Exemple avec des données fictives.",
     points: [
-      { title: "Une colonne par dentiste", text: "Glissez un rendez-vous pour changer d'heure ou de praticien." },
-      {
-        title: "Jamais deux patients au même créneau",
-        text: "Un créneau pris est bloqué partout, à l'accueil comme en ligne.",
-      },
-      {
-        title: "Du fauteuil à l'accueil",
-        text: "Confirmé, arrivé, en soins, terminé\u00a0: chacun sait où en est le patient.",
-      },
-      { title: "Le temps de préparer", text: "Chaque soin garde sa durée et sa pause pour nettoyer le fauteuil." },
+      { title: "Déplacez en un geste", text: "Glissez un rendez-vous vers une autre heure ou un autre dentiste." },
+      { title: "Aucun doublon", text: "Un créneau pris est bloqué partout, à l'accueil comme en ligne." },
+      { title: "Une durée par soin", text: "Avec une pause après, pour préparer le fauteuil." },
+    ],
+  },
+  booking: {
+    title: "Vos patients réservent sans appeler",
+    text: "Partagez un lien. Ils choisissent le soin, le dentiste et l'heure depuis leur téléphone.",
+    points: [
+      "Seuls les créneaux libres s'affichent",
+      "Aucun compte à créer",
+      "Rappel par e-mail 24\u00a0h et 2\u00a0h avant",
+      "Un lien pour déplacer ou annuler",
     ],
   },
   followUps: {
-    title: "«\u00a0Revenez dans deux semaines\u00a0» ne se perd plus",
-    text: "Le dentiste demande un retour, l'accueil reçoit la tâche, et le patient repart avec une date.",
-    steps: [
-      { title: "Le dentiste crée le suivi", text: "Un motif, une date ou une période, depuis la fiche patient." },
-      {
-        title: "L'accueil appelle",
-        text: "La liste du jour montre qui rappeler, et ce qui s'est dit la dernière fois.",
-      },
-      {
-        title: "Le rendez-vous est pris",
-        text: "Patient, soin et dentiste sont déjà remplis. Il reste à choisir l'heure.",
-      },
-    ],
-    sample: {
-      reason: "Contrôle après détartrage",
-      period: "du 4 au 7 janv.",
-      requestedBy: "Demandé par Dr Benali",
-      note: "«\u00a0Rappeler après 17h\u00a0»",
-      calls: "1 appel",
-      booked: "Mercredi 6 janvier, 09:30",
-      service: "Contrôle avec Dr Benali",
-    },
-  },
-  patients: {
-    title: "Vos patients réservent sans vous appeler",
-    text: "Partagez l'adresse de votre page. Elle ne montre que les créneaux vraiment libres.",
+    title: "Aucun patient à revoir n'est oublié",
+    text: "Le dentiste demande un retour. L'accueil sait qui rappeler aujourd'hui, et fixe la date.",
     points: [
-      { title: "Soin, dentiste, heure, coordonnées", text: "Quatre étapes sur le téléphone, sans créer de compte." },
-      { title: "Un lien pour déplacer ou annuler", text: "Le créneau libéré redevient disponible aussitôt." },
-      {
-        title: "Rappels 24\u00a0h et 2\u00a0h avant",
-        text: "Envoyés par e-mail aux patients qui ont laissé leur adresse.",
-      },
+      "Une liste d'appels prête chaque matin",
+      "Une note après chaque appel",
+      "Le rendez-vous pris depuis la liste",
+    ],
+    sampleTitle: "À rappeler aujourd'hui",
+    sample: [
+      { name: "Nadia Cherif", reason: "Contrôle après détartrage", status: "PENDING" },
+      { name: "Omar Kaci", reason: "Pose de la couronne", status: "PENDING" },
+      { name: "Imane Ouali", reason: "Contrôle des 6 mois", status: "BOOKED" },
+    ],
+  },
+  start: {
+    title: "Prêt en trois étapes",
+    steps: [
+      { title: "Créez votre cabinet", text: "Un nom, un e-mail et un mot de passe." },
+      { title: "Ajoutez l'équipe", text: "Vos dentistes, leurs horaires et vos soins." },
+      { title: "Partagez le lien", text: "Vos patients peuvent réserver." },
     ],
   },
   questions: {
-    title: "Avant de commencer",
+    title: "Questions fréquentes",
     items: [
       {
         q: "Faut-il installer un logiciel\u00a0?",
@@ -75,18 +66,14 @@ export const landing = {
         a: "Le propriétaire du cabinet invite les dentistes et les réceptionnistes par e-mail. Chacun a son propre accès.",
       },
       {
-        q: "Les patients doivent-ils créer un compte\u00a0?",
-        a: "Non. Ils réservent avec leur nom et leur téléphone, puis gardent un lien personnel pour modifier leur rendez-vous.",
-      },
-      {
         q: "DentalFlow contient-il des dossiers médicaux\u00a0?",
         a: "Non. Il garde les coordonnées, les rendez-vous et des notes administratives. Le dossier clinique reste dans votre outil habituel.",
       },
-      { q: "Dans quelle langue est l'interface\u00a0?", a: "En français. L'arabe est prévu ensuite." },
+      {
+        q: "Dans quelle langue est l'interface\u00a0?",
+        a: "En français. L'arabe est prévu ensuite.",
+      },
     ],
   },
-  closing: {
-    title: "Ouvrez votre agenda aujourd'hui",
-    text: "Créez le cabinet, ajoutez vos dentistes et leurs horaires, puis partagez votre page de réservation.",
-  },
+  closing: { title: "Ouvrez votre agenda aujourd'hui" },
 } as const;

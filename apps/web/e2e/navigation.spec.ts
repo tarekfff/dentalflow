@@ -5,7 +5,7 @@ test("the home page is public and leads to sign up and login", async ({ page }) 
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Un agenda bien rempli, des patients qui reviennent",
+    "L'agenda simple des cabinets dentaires",
   );
   await page.getByText("DentalFlow contient-il des dossiers médicaux").click();
   await expect(page.getByText("Le dossier clinique reste dans votre outil habituel.")).toBeVisible();
