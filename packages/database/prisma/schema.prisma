@@ -1,0 +1,373 @@
+// DentalFlow database schema.
+// Models are added step by step (see the build guide in Notion).
+// Rule: every clinic-owned model has an organizationId, taken from the
+// logged-in user in the API, never from the request.
+// Times are stored in UTC.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ContactChannel {
+  PHONE
+  SMS
+  EMAIL
+  WHATSAPP
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  ARRIVED
+  IN_TREATMENT
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum Role {
+  OWNER
+  DENTIST
+  RECEPTIONIST
+}
+
+/// One clinic (tenant).
+model Organization {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  slug      String   @unique
+  timezone  String   @default("Africa/Algiers")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships    Membership[]
+  invitations    Invitation[]
+  dentists       Dentist[]
+  services       Service[]
+  availabilities Availability[]
+  patients       Patient[]
+  appointments   Appointment[]
+  followUpTasks  FollowUpTask[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+}
+
+/// A login. One user can belong to several clinics through Membership.
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Always stored lowercased.
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships         Membership[]
+  sentInvitations     Invitation[]   @relation("InvitedBy")
+  dentistProfiles     Dentist[]
+  appointmentsCreated Appointment[]  @relation("AppointmentCreatedBy")
+  followUpsCreated    FollowUpTask[] @relation("FollowUpCreatedBy")
+  followUpsAssigned   FollowUpTask[] @relation("FollowUpAssignedTo")
+  auditLogs           AuditLog[]
+}
+
+/// A user's role in a clinic.
+model Membership {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  role           Role
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+}
+
+/// An emailed invitation to join a clinic with a role.
+model Invitation {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  /// Always stored lowercased.
+  email          String
+  role           Role
+  /// SHA-256 of the token sent by email; the token itself is never stored.
+  tokenHash      String    @unique
+  invitedById    String?   @db.Uuid
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User?        @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([email])
+}
+
+/// A dentist's calendar profile. Can be linked to a member's login.
+model Dentist {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String?  @db.Uuid
+  displayName    String
+  /// Calendar color, "#rrggbb".
+  color          String
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  availabilities Availability[]
+  appointments   Appointment[]
+  followUpTasks  FollowUpTask[]
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+}
+
+/// A treatment the clinic offers.
+model Service {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  organizationId  String   @db.Uuid
+  name            String
+  durationMinutes Int
+  /// Free time kept after the appointment (cleaning, notes).
+  bufferMinutes   Int      @default(0)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  appointments  Appointment[]
+  followUpTasks FollowUpTask[]
+
+  @@index([organizationId])
+}
+
+/// A dentist's weekly working hours. Several rows per day are allowed
+/// (morning and afternoon). Times are wall-clock minutes from midnight in
+/// the clinic's timezone, the one place where local time is stored.
+model Availability {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @db.Uuid
+  dentistId      String @db.Uuid
+  /// ISO weekday: 1 = Monday ... 7 = Sunday.
+  weekday        Int
+  /// Minutes from midnight, e.g. 540 = 09:00.
+  startMinute    Int
+  endMinute      Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  dentist      Dentist      @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([dentistId, weekday])
+}
+
+/// A patient of the clinic. Admin data only: no medical records in v1.
+model Patient {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  organizationId   String         @db.Uuid
+  firstName        String
+  lastName         String
+  /// E.164 when it could be normalized ("+213555123456"), else as typed.
+  phone            String
+  email            String?
+  /// A calendar date, stored at midnight UTC.
+  dateOfBirth      DateTime?      @db.Date
+  preferredChannel ContactChannel @default(PHONE)
+  /// Admin notes (e.g. "prefers mornings"). Not for medical information.
+  notes            String?
+  archivedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  appointments  Appointment[]
+  followUpTasks FollowUpTask[]
+
+  @@index([organizationId, lastName, firstName])
+  @@index([organizationId, phone])
+}
+
+/// A booked slot. Double booking is blocked in the database: an exclusion
+/// constraint (btree_gist, see the appointments migration) forbids two
+/// non-cancelled appointments of one dentist whose
+/// [startsAt, endsAt + bufferMinutes) ranges overlap.
+model Appointment {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  organizationId     String            @db.Uuid
+  patientId          String            @db.Uuid
+  dentistId          String            @db.Uuid
+  serviceId          String            @db.Uuid
+  /// UTC.
+  startsAt           DateTime
+  /// UTC. startsAt + the service duration at booking time.
+  endsAt             DateTime
+  /// The service's buffer at booking time; the dentist is busy until endsAt + buffer.
+  bufferMinutes      Int               @default(0)
+  status             AppointmentStatus @default(PENDING)
+  /// Admin note for this visit.
+  notes              String?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  /// STAFF (booked by the clinic) or ONLINE (public booking page).
+  source             AppointmentSource @default(STAFF)
+  /// SHA-256 of the patient's manage link token (online bookings).
+  manageTokenHash    String?           @unique
+  createdById        String?           @db.Uuid
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  dentist       Dentist        @relation(fields: [dentistId], references: [id], onDelete: Restrict)
+  service       Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  createdBy     User?          @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  /// The follow-up this visit was booked from, if any.
+  followUpTask  FollowUpTask?
+  notifications Notification[]
+
+  @@index([organizationId, startsAt])
+  @@index([dentistId, startsAt])
+  @@index([patientId, startsAt])
+}
+
+enum FollowUpStatus {
+  PENDING
+  CONTACTED
+  BOOKED
+  COMPLETED
+  UNREACHABLE
+  POSTPONED
+  CANCELLED
+}
+
+enum FollowUpKind {
+  /// The patient must come back: reception books a visit.
+  APPOINTMENT
+  /// Reception only reminds the patient (call or message).
+  REMINDER
+}
+
+/// A return visit or reminder asked by a dentist. Separate from Appointment:
+/// booking one links the new appointment here.
+model FollowUpTask {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  organizationId  String         @db.Uuid
+  patientId       String         @db.Uuid
+  /// The dentist who asked for the return visit.
+  dentistId       String?        @db.Uuid
+  /// The treatment to book, when known.
+  serviceId       String?        @db.Uuid
+  kind            FollowUpKind   @default(APPOINTMENT)
+  reason          String
+  /// Clinic-local calendar dates (stored at midnight UTC). dueTo makes it a range.
+  dueFrom         DateTime       @db.Date
+  dueTo           DateTime?      @db.Date
+  status          FollowUpStatus @default(PENDING)
+  assignedToId    String?        @db.Uuid
+  appointmentId   String?        @unique @db.Uuid
+  contactAttempts Int            @default(0)
+  lastContactedAt DateTime?
+  /// Reception's note from the last call (e.g. "call back after 17:00").
+  lastNote        String?
+  createdById     String?        @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dentist      Dentist?     @relation(fields: [dentistId], references: [id], onDelete: SetNull)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  assignedTo   User?        @relation("FollowUpAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy    User?        @relation("FollowUpCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, dueFrom])
+  @@index([patientId])
+}
+
+enum AppointmentSource {
+  STAFF
+  ONLINE
+}
+
+enum NotificationKind {
+  CONFIRMATION
+  REMINDER_24H
+  REMINDER_2H
+  RESCHEDULED
+  CANCELLATION
+}
+
+enum NotificationChannel {
+  EMAIL
+}
+
+enum NotificationStatus {
+  SENT
+  SKIPPED
+  FAILED
+}
+
+/// One row per notification the worker handled: sent, skipped (with the
+/// reason) or failed.
+model Notification {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  organizationId String              @db.Uuid
+  appointmentId  String?             @db.Uuid
+  kind           NotificationKind
+  channel        NotificationChannel @default(EMAIL)
+  status         NotificationStatus
+  /// The BullMQ job id: one row per job, so retries never send twice.
+  jobId          String              @unique
+  recipient      String?
+  subject        String?
+  /// Why it was skipped or failed.
+  detail         String?
+  createdAt      DateTime            @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([appointmentId])
+}
+
+enum AuditActor {
+  USER
+  PATIENT
+  SYSTEM
+}
+
+/// Who changed what on an appointment, with the values before and after.
+model AuditLog {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @db.Uuid
+  actorType      AuditActor
+  actorUserId    String?    @db.Uuid
+  entityType     String
+  entityId       String     @db.Uuid
+  /// created, moved, cancelled, status_changed
+  action         String
+  before         Json?
+  after          Json?
+  createdAt      DateTime   @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorUser    User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, entityType, entityId, createdAt])
+}

@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+import { seedClinic } from "./helpers";
+
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+test("a patient books online on a phone, then reschedules and cancels with the link", async ({ page, request }) => {
+  const { slug } = await seedClinic(request);
+
+  await page.goto(`/book/${slug}`);
+  await expect(page.getByText("Étape 1 sur 4")).toBeVisible();
+  await page.getByRole("button", { name: /Détartrage/ }).click();
+  await page.getByRole("button", { name: /Peu importe/ }).click();
+
+  // Tomorrow, first free time.
+  const days = page.getByRole("option");
+  await days.nth(1).click();
+  const slots = page.getByTestId("public-slots");
+  await slots.getByRole("button", { name: "09:00" }).click();
+
+  await expect(page.getByText("Étape 4 sur 4")).toBeVisible();
+  await expect(page.getByTestId("booking-summary")).toContainText("09:00");
+  await page.getByRole("button", { name: "Confirmer le rendez-vous" }).click();
+  await expect(page.getByText("Champ obligatoire").first()).toBeVisible();
+  await page.getByLabel("Prénom").fill("Nadia");
+  await page.getByLabel("Nom", { exact: true }).fill("Cherif");
+  await page.getByLabel("Téléphone").fill("0555 66 77 88");
+  await page.getByRole("button", { name: "Confirmer le rendez-vous" }).click();
+
+  // The confirmation is the manage page.
+  await expect(page).toHaveURL(/\/rdv\/[A-Za-z0-9_-]{32}\?new=1$/);
+  await expect(page.getByText("Rendez-vous enregistré")).toBeVisible();
+  const details = page.getByTestId("booking-details");
+  await expect(details).toContainText("09:00");
+  await expect(details).toContainText("Détartrage");
+  await expect(details).toContainText("En attente");
+
+  // Reschedule to 10:30 the same day.
+  await page.getByRole("button", { name: "Déplacer" }).click();
+  await page.getByRole("option").nth(1).click();
+  await page.getByTestId("public-slots").getByRole("button", { name: "10:30" }).click();
+  await page.getByRole("button", { name: "Déplacer à ce créneau" }).click();
+  await expect(page.getByText("Rendez-vous déplacé.")).toBeVisible();
+  await expect(details).toContainText("10:30");
+
+  // Cancel.
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await page.getByRole("button", { name: "Oui, annuler" }).click();
+  await expect(page.getByText("Ce rendez-vous est annulé.")).toBeVisible();
+  await expect(details).toContainText("Annulé");
+  await expect(page.getByRole("link", { name: "Prendre un nouveau rendez-vous" })).toHaveAttribute("href", `/book/${slug}`);
+});
+
+test("unknown clinics and links show a clear message", async ({ page }) => {
+  await page.goto("/book/no-such-clinic-xyz");
+  await expect(page.getByText("Cabinet introuvable")).toBeVisible();
+  await page.goto("/rdv/not-a-valid-token-at-all-000000");
+  await expect(page.getByText("Ce lien de rendez-vous n'est pas valide.")).toBeVisible();
+});

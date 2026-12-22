@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# generated
+packages/database/src/generated/
+
+# turbo
+.turbo/
+
+# testing
+coverage/
+test-results/
+playwright-report/
+
+# env
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+*.pem
+*.log

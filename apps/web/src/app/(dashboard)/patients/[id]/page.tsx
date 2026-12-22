@@ -1,0 +1,245 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ClipboardPlus, Mail, Pencil, Phone } from "lucide-react";
+import {
+  formatPhone,
+  zonedDate,
+  type AppointmentDto,
+  type DentistDto,
+  type FollowUpDto,
+  type MemberDto,
+  type PatientDto,
+  type ServiceDto,
+} from "@dentalflow/validation";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError, apiFetch } from "@/lib/api";
+import { formatDate, formatDay, formatTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { requireSession } from "@/lib/session";
+import { t } from "@/i18n/fr";
+import { setPatientArchivedAction } from "../actions";
+import { PatientDialog } from "../patient-dialog";
+import { STATUS_BADGE } from "../../appointments/status-style";
+import { FollowUpDialog } from "../../follow-ups/follow-up-dialog";
+import { FOLLOW_UP_BADGE } from "../../follow-ups/follow-up-style";
+
+export const metadata: Metadata = { title: t.patients.title };
+
+export default function PatientPage({ params }: PageProps<"/patients/[id]">) {
+  return (
+    <>
+      <Button asChild variant="ghost" size="sm" className="w-fit">
+        <Link href="/patients">
+          <ArrowLeft />
+          {t.patients.back}
+        </Link>
+      </Button>
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <Profile params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+function ageOn(dob: string, today: Date): number {
+  const [y, m, d] = dob.split("-").map(Number);
+  let age = today.getUTCFullYear() - y;
+  if (today.getUTCMonth() + 1 < m || (today.getUTCMonth() + 1 === m && today.getUTCDate() < d)) age--;
+  return age;
+}
+
+async function Profile({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { token, user } = await requireSession();
+  let patient: PatientDto;
+  try {
+    patient = await apiFetch<PatientDto>(`/patients/${encodeURIComponent(id)}`, { token });
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
+    throw error;
+  }
+  const tz = user.organization.timezone;
+  const now = new Date();
+  const [upcoming, followUps, dentists, services, members] = await Promise.all([
+    apiFetch<AppointmentDto[]>(
+      `/appointments?${new URLSearchParams({
+        patientId: patient.id,
+        from: now.toISOString(),
+        to: new Date(now.getTime() + 92 * 86_400_000).toISOString(),
+      })}`,
+      { token },
+    ),
+    apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ patientId: patient.id, scope: "all" })}`, { token }),
+    apiFetch<DentistDto[]>("/dentists", { token }),
+    apiFetch<ServiceDto[]>("/services", { token }),
+    apiFetch<MemberDto[]>("/organization/members", { token }),
+  ]);
+  const myDentist = dentists.find((d) => d.userId === user.id && d.active);
+
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="grid gap-1">
+          <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+            {patient.firstName} {patient.lastName}
+            {patient.archived ? <Badge variant="outline">{t.patients.archivedBadge}</Badge> : null}
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            {t.patients.since} {formatDate(patient.createdAt, tz)}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {patient.archived ? null : (
+            <FollowUpDialog
+              patient={patient}
+              today={zonedDate(now, tz)}
+              dentists={dentists}
+              services={services}
+              members={members}
+              defaultDentistId={myDentist?.id}
+              trigger={
+                <Button>
+                  <ClipboardPlus />
+                  {t.followUps.create}
+                </Button>
+              }
+            />
+          )}
+          <PatientDialog
+            patient={patient}
+            trigger={
+              <Button variant="outline">
+                <Pencil />
+                {t.setup.edit}
+              </Button>
+            }
+          />
+          <form action={setPatientArchivedAction.bind(null, patient.id, !patient.archived)}>
+            <Button type="submit" variant="ghost">
+              {patient.archived ? t.setup.restore : t.setup.archive}
+            </Button>
+          </form>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-1">
+          <CardHeader>
+            <CardTitle>{t.patients.contact}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-3 text-sm" data-testid="patient-contact">
+              <div className="grid gap-0.5">
+                <dt className="text-muted-foreground">{t.patients.phone}</dt>
+                <dd>
+                  <a href={`tel:${patient.phone}`} className="inline-flex items-center gap-2 tabular-nums hover:underline">
+                    <Phone className="size-4" />
+                    {formatPhone(patient.phone)}
+                  </a>
+                </dd>
+              </div>
+              <div className="grid gap-0.5">
+                <dt className="text-muted-foreground">{t.patients.email}</dt>
+                <dd>
+                  {patient.email ? (
+                    <a href={`mailto:${patient.email}`} className="inline-flex items-center gap-2 hover:underline">
+                      <Mail className="size-4" />
+                      {patient.email}
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+              <div className="grid gap-0.5">
+                <dt className="text-muted-foreground">{t.patients.preferredChannel}</dt>
+                <dd>{t.patients.channels[patient.preferredChannel]}</dd>
+              </div>
+              <div className="grid gap-0.5">
+                <dt className="text-muted-foreground">{t.patients.dateOfBirth}</dt>
+                <dd>
+                  {patient.dateOfBirth
+                    ? `${formatDate(`${patient.dateOfBirth}T00:00:00Z`, "UTC")} (${t.patients.age(ageOn(patient.dateOfBirth, new Date()))})`
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.patients.notes}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm whitespace-pre-wrap" data-testid="patient-notes">
+                {patient.notes ?? <span className="text-muted-foreground">{t.patients.noNotes}</span>}
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.patients.upcoming}</CardTitle>
+              {upcoming.length === 0 ? <CardDescription>{t.patients.upcomingEmpty}</CardDescription> : null}
+            </CardHeader>
+            {upcoming.length > 0 ? (
+              <CardContent>
+                <ul className="divide-y text-sm" data-testid="patient-upcoming">
+                  {upcoming.map((a) => (
+                    <li key={a.id}>
+                      <Link
+                        href={`/appointments?view=day&date=${zonedDate(new Date(a.startsAt), tz)}`}
+                        className="hover:bg-accent -mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-2 py-2"
+                      >
+                        <span className="font-medium tabular-nums">
+                          {formatDate(a.startsAt, tz)} · {formatTime(a.startsAt, tz)}
+                        </span>
+                        <span>{a.service.name}</span>
+                        <span className="text-muted-foreground">{a.dentist.displayName}</span>
+                        <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", STATUS_BADGE[a.status])}>
+                          {t.calendar.statuses[a.status]}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            ) : null}
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.patients.followUps}</CardTitle>
+              {followUps.length === 0 ? <CardDescription>{t.patients.followUpsEmpty}</CardDescription> : null}
+            </CardHeader>
+            {followUps.length > 0 ? (
+              <CardContent>
+                <ul className="divide-y text-sm" data-testid="patient-follow-ups">
+                  {followUps.map((f) => (
+                    <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                      <span className="font-medium tabular-nums">
+                        {f.dueTo ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo)) : formatDay(f.dueFrom)}
+                      </span>
+                      <span>{f.reason}</span>
+                      <span className="text-muted-foreground">
+                        {[t.followUps.kinds[f.kind], f.dentist?.displayName].filter(Boolean).join(" · ")}
+                      </span>
+                      <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", FOLLOW_UP_BADGE[f.status])}>
+                        {t.followUps.statuses[f.status]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            ) : null}
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

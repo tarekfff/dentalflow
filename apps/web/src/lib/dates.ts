@@ -1,0 +1,34 @@
+/** Times are stored in UTC and shown in the clinic's timezone. */
+export function formatDate(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleDateString("fr-DZ", {
+    timeZone,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export function formatDateTime(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleString("fr-DZ", { timeZone, hourCycle: "h23" });
+}
+
+/** "14:30" in the clinic's timezone (fr-DZ defaults to a 12-hour clock). */
+export function formatTime(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleTimeString("fr-DZ", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
+/** A calendar date "YYYY-MM-DD" (no time zone) as "12 janv. 2030". */
+export function formatDay(date: string, options: Intl.DateTimeFormatOptions = {}): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("fr-DZ", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...options,
+  });
+}

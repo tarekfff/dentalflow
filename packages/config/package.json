@@ -1,0 +1,9 @@
+{
+  "name": "@dentalflow/config",
+  "version": "0.0.0",
+  "private": true,
+  "files": ["tsconfig.library.json"],
+  "exports": {
+    "./tsconfig.library.json": "./tsconfig.library.json"
+  }
+}
