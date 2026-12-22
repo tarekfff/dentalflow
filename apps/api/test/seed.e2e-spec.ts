@@ -23,12 +23,13 @@ describe('Demo seed (e2e)', () => {
     expect(summary).toMatchObject({
       dentists: 3,
       services: 6,
-      patients: 50,
+      patients: 240,
       followUps: 15,
     });
     expect(summary.appointments).toBeGreaterThan(40);
+    expect(summary.pastAppointments).toBeGreaterThan(2000);
     expect(await t.prisma.organization.count()).toBe(1);
-    expect(await t.prisma.patient.count()).toBe(50);
+    expect(await t.prisma.patient.count()).toBe(240);
 
     // Every demo account can log in; the receptionist sees the week.
     for (const user of Object.values(DEMO_USERS)) {
@@ -66,5 +67,6 @@ describe('Demo seed (e2e)', () => {
     // The booking page works for the demo clinic.
     const clinic = await http().get('/public/clinics/demo').expect(200);
     expect(clinic.body.dentists).toHaveLength(3);
-  });
+    // Two years of visits, seeded twice.
+  }, 30_000);
 });

@@ -74,6 +74,10 @@ export const createServiceSchema = z.object({
   bufferMinutes: z.coerce.number().int().min(0).max(120).multipleOf(5).default(0),
   /** Null: the web app picks one from the name. */
   icon: z.enum(SERVICE_ICONS).nullish(),
+  /** Whole dinars. An empty field means no price. */
+  price: z
+    .union([z.literal('').transform(() => null), z.coerce.number().int().min(0).max(10_000_000)])
+    .nullish(),
 });
 export type CreateServiceInput = z.infer<typeof createServiceSchema>;
 
@@ -82,6 +86,7 @@ export const updateServiceSchema = z.object({
   durationMinutes: createServiceSchema.shape.durationMinutes.optional(),
   bufferMinutes: z.coerce.number().int().min(0).max(120).multipleOf(5).optional(),
   icon: createServiceSchema.shape.icon,
+  price: createServiceSchema.shape.price,
   active: z.boolean().optional(),
 });
 export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;
@@ -93,6 +98,8 @@ export interface ServiceDto {
   bufferMinutes: number;
   /** A key of SERVICE_ICONS, or null to pick one from the name. */
   icon: string | null;
+  /** Whole dinars, or null when the clinic gave no price. */
+  price: number | null;
   active: boolean;
 }
 

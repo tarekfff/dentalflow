@@ -24,13 +24,17 @@ export const DEMO_USERS = {
 } as const;
 
 const SERVICES = [
-  { name: 'Consultation', durationMinutes: 30, bufferMinutes: 0 },
-  { name: 'Contrôle', durationMinutes: 15, bufferMinutes: 0 },
-  { name: 'Détartrage', durationMinutes: 45, bufferMinutes: 10 },
-  { name: 'Plombage', durationMinutes: 45, bufferMinutes: 10 },
-  { name: 'Extraction', durationMinutes: 60, bufferMinutes: 15 },
-  { name: 'Blanchiment', durationMinutes: 60, bufferMinutes: 15 },
+  { name: 'Consultation', durationMinutes: 30, bufferMinutes: 0, price: 2000 },
+  { name: 'Contrôle', durationMinutes: 15, bufferMinutes: 0, price: 1000 },
+  { name: 'Détartrage', durationMinutes: 45, bufferMinutes: 10, price: 5000 },
+  { name: 'Plombage', durationMinutes: 45, bufferMinutes: 10, price: 4500 },
+  { name: 'Extraction', durationMinutes: 60, bufferMinutes: 15, price: 3500 },
+  { name: 'Blanchiment', durationMinutes: 60, bufferMinutes: 15, price: 18000 },
 ] as const;
+
+const PATIENTS = 240;
+/** How far back the demo clinic goes, so its statistics have two years to compare. */
+const HISTORY_DAYS = 730;
 
 const FIRST_NAMES = [
   'Amina',
@@ -142,14 +146,18 @@ export interface SeedSummary {
   dentists: number;
   services: number;
   patients: number;
+  /** Those around today. */
   appointments: number;
+  /** Older ones, for the statistics. */
+  pastAppointments: number;
   followUps: number;
 }
 
 /**
  * Replaces the demo clinic (slug "demo") with fresh data around `now`:
- * 4 team members, 3 dentists, 6 services, 50 patients, a week of
- * appointments (3 days back, today and 3 days ahead) and follow-ups.
+ * 4 team members, 3 dentists, 6 services, 240 patients, a week of
+ * appointments (3 days back, today and 3 days ahead), two years of older
+ * ones and follow-ups.
  */
 export async function seedDemo(
   prisma: PrismaClient,
@@ -194,6 +202,7 @@ export async function seedDemo(
           organizationId: org.id,
           displayName: u.name,
           color,
+          createdAt: new Date(now.getTime() - HISTORY_DAYS * 86_400_000),
           userId: u.id,
           availabilities: {
             create: weeklyHours(saturday).map((h) => ({
@@ -215,7 +224,7 @@ export async function seedDemo(
   }
 
   const patients = [];
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < PATIENTS; i++) {
     const firstName = FIRST_NAMES[i % FIRST_NAMES.length];
     const lastName = LAST_NAMES[(i * 7) % LAST_NAMES.length];
     const prefix = rng.pick(['05', '06', '07']);
@@ -249,14 +258,63 @@ export async function seedDemo(
                 'Accompagné de sa mère',
               ])
             : null,
-          createdAt: new Date(now.getTime() - rng.int(10, 700) * 86_400_000),
+          createdAt: new Date(
+            now.getTime() - rng.int(0, HISTORY_DAYS) * 86_400_000,
+          ),
         },
       }),
     );
   }
 
-  // A week of appointments, packed per dentist without overlaps.
+  // Two years of past visits: a clinic that slowly fills up.
   const today = zonedDate(now, DEMO_TIMEZONE);
+  const history = [];
+  for (let offset = -HISTORY_DAYS; offset < -3; offset++) {
+    const date = addDays(today, offset);
+    const weekday = isoWeekday(date);
+    const midnight = zonedTimeToUtc(date, 0, DEMO_TIMEZONE);
+    const clients = patients.filter((p) => p.createdAt <= midnight);
+    if (clients.length === 0) continue;
+    for (const dentist of dentists) {
+      for (const block of dentist.availabilities) {
+        if (block.weekday !== weekday) continue;
+        let minute = block.startMinute;
+        while (true) {
+          const service = rng.pick(services);
+          const end = minute + service.durationMinutes;
+          if (end > block.endMinute) break;
+          if (rng.chance(0.6 + (0.15 * offset) / HISTORY_DAYS)) {
+            const startsAt = zonedTimeToUtc(date, minute, DEMO_TIMEZONE);
+            const endsAt = zonedTimeToUtc(date, end, DEMO_TIMEZONE);
+            const status = statusFor(startsAt, endsAt, now, rng);
+            history.push({
+              organizationId: org.id,
+              patientId: rng.pick(clients).id,
+              dentistId: dentist.id,
+              serviceId: service.id,
+              startsAt,
+              endsAt,
+              bufferMinutes: service.bufferMinutes,
+              price: service.price,
+              status,
+              source: rng.chance(0.25 + (0.2 * offset) / HISTORY_DAYS)
+                ? ('ONLINE' as const)
+                : ('STAFF' as const),
+              createdById: reception.id,
+              cancelledAt: status === 'CANCELLED' ? startsAt : null,
+            });
+            minute = end + service.bufferMinutes;
+          } else {
+            minute += 30;
+          }
+          minute = Math.ceil(minute / 15) * 15;
+        }
+      }
+    }
+  }
+  await prisma.appointment.createMany({ data: history });
+
+  // A week of appointments, packed per dentist without overlaps.
   const appointments: {
     id: string;
     patientId: string;
@@ -290,6 +348,7 @@ export async function seedDemo(
                 startsAt,
                 endsAt,
                 bufferMinutes: service.bufferMinutes,
+                price: service.price,
                 status,
                 source: rng.chance(0.2) ? 'ONLINE' : 'STAFF',
                 createdById: rng.chance(0.2) ? null : reception.id,
@@ -412,6 +471,7 @@ export async function seedDemo(
     services: services.length,
     patients: patients.length,
     appointments: appointments.length,
+    pastAppointments: history.length,
     followUps,
   };
 }

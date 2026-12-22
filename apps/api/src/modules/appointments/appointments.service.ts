@@ -248,6 +248,7 @@ export class AppointmentsService {
             startsAt: input.startsAt,
             endsAt,
             bufferMinutes: service.bufferMinutes,
+            price: service.price,
             notes: input.notes || null,
             createdById: auth.userId ?? null,
             source: extra.source ?? 'STAFF',

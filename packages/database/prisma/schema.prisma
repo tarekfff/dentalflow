@@ -146,6 +146,8 @@ model Service {
   bufferMinutes   Int      @default(0)
   /// Icon picked by the clinic (SERVICE_ICONS in packages/validation). Null: found from the name.
   icon            String?
+  /// Whole dinars. Null: the clinic gave no price.
+  price           Int?
   active          Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -220,6 +222,8 @@ model Appointment {
   /// The service's buffer at booking time; the dentist is busy until endsAt + buffer.
   bufferMinutes      Int               @default(0)
   status             AppointmentStatus @default(PENDING)
+  /// The service's price at booking time, in whole dinars. Null when it had none.
+  price              Int?
   /// Admin note for this visit.
   notes              String?
   cancelledAt        DateTime?
