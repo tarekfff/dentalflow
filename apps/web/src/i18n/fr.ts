@@ -1,5 +1,5 @@
 import { landing } from "./fr-landing";
-import type { Role } from "@dentalflow/validation";
+import type { Role, ServiceIconKey } from "@dentalflow/validation";
 
 /**
  * Interface text, French first. Arabic (right to left) comes later:
@@ -190,6 +190,29 @@ export const fr = {
       buffer: "Pause après (minutes)",
       bufferHint: "Nettoyage, préparation du fauteuil.",
       minutes: (n: number) => `${n} min`,
+      icon: "Icône",
+      iconHint: "La même partout : réservation en ligne, agenda et suivis.",
+      iconAuto: "Automatique, selon le nom",
+      icons: {
+        exam: "Consultation",
+        control: "Contrôle",
+        scaling: "Détartrage",
+        cleaning: "Nettoyage",
+        whitening: "Blanchiment",
+        filling: "Plombage",
+        rootCanal: "Dévitalisation",
+        extraction: "Extraction",
+        crown: "Couronne",
+        bridge: "Bridge",
+        denture: "Dentier",
+        implant: "Implant",
+        braces: "Orthodontie",
+        gums: "Gencives",
+        child: "Enfant",
+        xray: "Radio",
+        emergency: "Urgence",
+        tooth: "Autre soin",
+      } satisfies Record<ServiceIconKey, string>,
     },
   },
   patients: {

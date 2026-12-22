@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Pencil, Plus } from "lucide-react";
 import type { ServiceDto } from "@dentalflow/validation";
+import { ServiceIcon } from "@/components/booking/parts";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,7 +65,12 @@ async function Services() {
               <TableBody>
                 {services.map((s) => (
                   <TableRow key={s.id} className={s.active ? undefined : "opacity-60"}>
-                    <TableCell className="font-medium">{s.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <span className="flex items-center gap-3">
+                        <ServiceIcon service={s} />
+                        {s.name}
+                      </span>
+                    </TableCell>
                     <TableCell className="tabular-nums">{t.setup.services.minutes(s.durationMinutes)}</TableCell>
                     <TableCell className="tabular-nums">
                       <span className="text-muted-foreground @[52rem]:hidden">{t.setup.services.buffer} : </span>

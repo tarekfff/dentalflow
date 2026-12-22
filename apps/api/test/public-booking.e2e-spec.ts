@@ -100,7 +100,9 @@ describe('Public booking (e2e)', () => {
       slug,
       timezone: 'Africa/Algiers',
     });
-    expect(clinic.services.map((s) => s.name)).toEqual(['Consultation']);
+    expect(clinic.services).toMatchObject([
+      { name: 'Consultation', icon: null },
+    ]);
     expect(clinic.dentists.map((d) => d.displayName)).toEqual(['Dr Benali']);
     await http().get('/public/clinics/nope').expect(404);
 

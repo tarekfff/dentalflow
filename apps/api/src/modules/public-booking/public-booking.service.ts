@@ -40,7 +40,7 @@ export class PublicBookingService {
     const [services, dentists] = await Promise.all([
       this.prisma.service.findMany({
         where: { organizationId: org.id, active: true },
-        select: { id: true, name: true, durationMinutes: true },
+        select: { id: true, name: true, durationMinutes: true, icon: true },
         orderBy: { name: 'asc' },
       }),
       this.prisma.dentist.findMany({
@@ -218,7 +218,9 @@ export class PublicBookingService {
       where: { manageTokenHash: hashManageToken(token) },
       include: {
         organization: { select: { name: true, slug: true, timezone: true } },
-        service: { select: { id: true, name: true, durationMinutes: true } },
+        service: {
+          select: { id: true, name: true, durationMinutes: true, icon: true },
+        },
         dentist: { select: { id: true, displayName: true } },
         patient: { select: { firstName: true } },
       },

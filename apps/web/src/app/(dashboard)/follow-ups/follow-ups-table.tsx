@@ -120,7 +120,7 @@ function buildColumns({ today, timeZone, onBook, onAction }: Handlers) {
           <div className="whitespace-normal @[52rem]:max-w-96 @[52rem]:min-w-52">
             <FollowUpReason
               reason={f.reason}
-              service={f.service?.name}
+              service={f.service}
               note={f.lastNote}
               details={[
                 t.followUps.kinds[f.kind],

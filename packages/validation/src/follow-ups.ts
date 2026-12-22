@@ -133,7 +133,7 @@ export interface FollowUpDto {
   lastNote: string | null;
   patient: { id: string; firstName: string; lastName: string; phone: string };
   dentist: { id: string; displayName: string; color: string } | null;
-  service: { id: string; name: string; durationMinutes: number } | null;
+  service: { id: string; name: string; durationMinutes: number; icon: string | null } | null;
   assignedTo: { id: string; name: string } | null;
   appointment: { id: string; startsAt: string; status: string } | null;
   createdBy: { id: string; name: string } | null;

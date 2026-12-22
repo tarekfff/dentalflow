@@ -71,7 +71,7 @@ function Team() {
             <span className="text-muted-foreground ps-4 text-sm tabular-nums">{person.hours}</span>
           </span>
           <span className="flex min-w-44 items-center gap-3 max-sm:ps-4">
-            <ServiceIcon name={person.service} />
+            <ServiceIcon service={{ name: person.service }} />
             <span className="grid text-sm">
               <span className="font-medium">{person.service}</span>
               <span className="text-muted-foreground">{t.setup.services.minutes(person.minutes)}</span>
@@ -85,6 +85,7 @@ function Team() {
 
 /** The two ways to share, as in the clinic's settings, then the visit that comes in. */
 function ShareLink() {
+  const visit = { ...l.share.visit, service: { name: l.share.visit.service } };
   return (
     <>
       <div className="grid sm:grid-cols-[1fr_auto]">
@@ -107,9 +108,9 @@ function ShareLink() {
         <p className="text-muted-foreground min-w-40 flex-1 text-sm">{l.share.arrives}</p>
         <div
           className="in-drop h-25 w-full overflow-hidden rounded-xl sm:w-56 [--wait:1100ms]"
-          style={visitColors(l.share.visit.service)}
+          style={visitColors(visit.service)}
         >
-          <VisitCard {...l.share.visit} status="PENDING" online height={100} />
+          <VisitCard {...visit} status="PENDING" online height={100} />
         </div>
       </div>
     </>

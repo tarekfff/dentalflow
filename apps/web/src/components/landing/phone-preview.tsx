@@ -109,7 +109,7 @@ export function PhonePreview() {
             <span className={cn(ROW, "p-3")}>
               <RowContent
                 arrow={false}
-                icon={<ServiceIcon name={l.service} />}
+                icon={<ServiceIcon service={{ name: l.service }} />}
                 label={l.service}
                 value={t.setup.services.minutes(45)}
               />

@@ -55,7 +55,9 @@ const include = {
     select: { id: true, firstName: true, lastName: true, phone: true },
   },
   dentist: { select: { id: true, displayName: true, color: true } },
-  service: { select: { id: true, name: true, durationMinutes: true } },
+  service: {
+    select: { id: true, name: true, durationMinutes: true, icon: true },
+  },
 } satisfies Prisma.AppointmentInclude;
 
 type AppointmentRow = Prisma.AppointmentGetPayload<{ include: typeof include }>;

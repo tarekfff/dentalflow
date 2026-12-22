@@ -144,6 +144,8 @@ model Service {
   durationMinutes Int
   /// Free time kept after the appointment (cleaning, notes).
   bufferMinutes   Int      @default(0)
+  /// Icon picked by the clinic (SERVICE_ICONS in packages/validation). Null: found from the name.
+  icon            String?
   active          Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

@@ -131,13 +131,13 @@ export function CalendarPreview({ className }: { className?: string }) {
                       "--i": i + n * 3,
                       top: top(v.at) + 1,
                       height: v.min * PX - 3,
-                      ...visitColors(v.service),
+                      ...visitColors({ name: v.service }),
                     } as CSSProperties
                   }
                 >
                   <VisitCard
                     patient={v.name}
-                    service={v.service}
+                    service={{ name: v.service }}
                     time={`${clock(v.at)} - ${clock(v.at + v.min)}`}
                     status={v.status}
                     height={v.min * PX - 3}

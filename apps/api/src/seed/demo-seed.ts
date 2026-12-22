@@ -96,14 +96,15 @@ const LAST_NAMES = [
   'Taleb',
   'Yahiaoui',
 ];
-const FOLLOW_UP_REASONS = [
-  'Contrôle après extraction',
-  'Détartrage de contrôle 6 mois',
-  'Vérifier la cicatrisation',
-  'Suite du traitement de carie',
-  'Pose de la couronne',
-  'Contrôle après blanchiment',
-  'Rappel brossage orthodontie',
+/** Why the patient comes back, and the treatment that answers it. */
+const FOLLOW_UPS: [string, (typeof SERVICES)[number]['name']][] = [
+  ['Contrôle après extraction', 'Contrôle'],
+  ['Détartrage de contrôle 6 mois', 'Détartrage'],
+  ['Vérifier la cicatrisation', 'Contrôle'],
+  ['Suite du traitement de carie', 'Plombage'],
+  ['Avis pour une couronne', 'Consultation'],
+  ['Deuxième séance de blanchiment', 'Blanchiment'],
+  ['Extraction de la dent de sagesse', 'Extraction'],
 ];
 
 /** Small seeded PRNG so every run builds the same clinic. */
@@ -369,6 +370,7 @@ export async function seedDemo(
     const patientId =
       linked?.patientId ?? patients[(i * 3 + 5) % patients.length].id;
     const dueFrom = addDays(today, item.dueOffset);
+    const [reason, treatment] = FOLLOW_UPS[i % FOLLOW_UPS.length];
     const called = ['UNREACHABLE', 'CONTACTED', 'POSTPONED', 'BOOKED'].includes(
       item.status,
     );
@@ -377,9 +379,9 @@ export async function seedDemo(
         organizationId: org.id,
         patientId,
         dentistId: dentist.id,
-        serviceId: rng.pick(services).id,
+        serviceId: services.find((s) => s.name === treatment)!.id,
         kind: i === 7 ? 'REMINDER' : 'APPOINTMENT',
-        reason: FOLLOW_UP_REASONS[i % FOLLOW_UP_REASONS.length],
+        reason,
         dueFrom: new Date(`${dueFrom}T00:00:00Z`),
         dueTo: item.range
           ? new Date(`${addDays(dueFrom, item.range)}T00:00:00Z`)

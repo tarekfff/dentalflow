@@ -3,7 +3,7 @@ import { Globe } from "lucide-react";
 import type { AppointmentStatus } from "@dentalflow/validation";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
-import { serviceLook } from "./service-look";
+import { serviceLook, type ServiceRef } from "@/components/services/service-look";
 
 /** The dot of each status; the card's own color is its treatment's. */
 const STATUS_DOT: Record<AppointmentStatus, string> = {
@@ -17,7 +17,7 @@ const STATUS_DOT: Record<AppointmentStatus, string> = {
 };
 
 /** Ground and text of a visit card, from its treatment. */
-export function visitColors(service: string): CSSProperties {
+export function visitColors(service: ServiceRef): CSSProperties {
   const { ground, text } = serviceLook(service);
   return { backgroundColor: ground, color: text };
 }
@@ -35,7 +35,7 @@ export function VisitCard({
   height,
 }: {
   patient: string;
-  service: string;
+  service: ServiceRef;
   time: string;
   status: AppointmentStatus;
   online?: boolean;
@@ -50,7 +50,7 @@ export function VisitCard({
   if (height < 40) {
     return (
       <span className="@container flex h-full w-full min-w-0 items-center gap-1.5 px-2.5 text-xs">
-        <Icon className="size-3.5 shrink-0" />
+        <Icon className="size-4.5 shrink-0" />
         <span className={cn("truncate font-semibold", missed && "line-through")}>{patient}</span>
         <span className="shrink-0 tabular-nums @max-[13rem]:hidden">{time}</span>
         <span className="ms-auto flex">{dot}</span>
@@ -77,8 +77,8 @@ export function VisitCard({
   return (
     <span className="flex h-full w-full min-w-0 flex-col px-2.5 py-2 text-xs">
       <span className="mb-1 flex items-center gap-1.5 font-medium">
-        <Icon className="size-4 shrink-0" />
-        <span className="truncate">{service}</span>
+        <Icon className="size-5 shrink-0" />
+        <span className="truncate">{service.name}</span>
         {height < 96 ? <span className="ms-auto flex">{dot}</span> : null}
       </span>
       {name}

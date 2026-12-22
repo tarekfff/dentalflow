@@ -141,7 +141,7 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
             {clinic.services.map((s) => (
               <Choice
                 key={s.id}
-                icon={<ServiceIcon name={s.name} />}
+                icon={<ServiceIcon service={s} />}
                 title={s.name}
                 detail={t.setup.services.minutes(s.durationMinutes)}
                 onClick={() => {
@@ -225,7 +225,7 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
               onClick={() => go(3)}
             />
             <Choice
-              icon={<ServiceIcon name={service.name} />}
+              icon={<ServiceIcon service={service} />}
               title={service.name}
               detail={t.setup.services.minutes(service.durationMinutes)}
               onClick={() => go(1)}

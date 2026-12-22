@@ -59,7 +59,7 @@ export function CallListPreview() {
                   </span>
                   <FollowUpReason
                     reason={row.reason}
-                    service={row.service}
+                    service={{ name: row.service }}
                     details={"calls" in row ? t.followUps.attempts(row.calls) : row.service}
                     note={"note" in row ? row.note : null}
                   />

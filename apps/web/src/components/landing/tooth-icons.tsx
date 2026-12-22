@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MOLAR } from "@/components/calendar/tooth-outline";
+import { MOLAR } from "@/components/services/molar";
 
 function Molar({ x, y, size, clip }: { x: number; y: number; size: number; clip: string }) {
   return (

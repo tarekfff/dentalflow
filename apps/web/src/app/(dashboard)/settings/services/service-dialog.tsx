@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState, useTransition, type ReactNode } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createServiceSchema, type ServiceDto } from "@dentalflow/validation";
+import { SERVICE_ICONS, createServiceSchema, type ServiceDto } from "@dentalflow/validation";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import {
 import { FormError, FormField } from "@/components/form-field";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
+import { IconPicker } from "./icon-picker";
 import { saveServiceAction } from "./actions";
 
 type ServiceInput = z.input<typeof createServiceSchema>;
@@ -33,12 +34,14 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
     name: service?.name ?? "",
     durationMinutes: service?.durationMinutes ?? 30,
     bufferMinutes: service?.bufferMinutes ?? 0,
+    icon: SERVICE_ICONS.find((key) => key === service?.icon) ?? null,
   };
   const form = useForm<ServiceInput, unknown, ServiceValues>({
     resolver: zodResolver(createServiceSchema, zodFormOptions),
     defaultValues: defaults,
   });
   const { errors } = form.formState;
+  const [name, icon] = useWatch({ control: form.control, name: ["name", "icon"] });
 
   const onSubmit = form.handleSubmit((values) =>
     startTransition(async () => {
@@ -60,7 +63,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
       }}
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-dvh overflow-y-auto">
         <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{service ? t.setup.services.edit : t.setup.services.add}</DialogTitle>
@@ -74,7 +77,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
             error={errors.name}
             {...form.register("name")}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <FormField
               id={`${uid}-duration`}
               type="number"
@@ -95,6 +98,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
               {...form.register("bufferMinutes")}
             />
           </div>
+          <IconPicker name={name} value={icon ?? null} onChange={(next) => form.setValue("icon", next)} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               {t.setup.cancel}

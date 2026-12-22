@@ -369,13 +369,13 @@ function AppointmentBlock({
           faded && "opacity-40",
           a.status === "NO_SHOW" && "opacity-70",
         )}
-        style={{ top: top + 1, height: shown, ...visitColors(a.service.name) }}
+        style={{ top: top + 1, height: shown, ...visitColors(a.service) }}
         onClick={(e) => e.stopPropagation()}
         {...handlers}
       >
         <VisitCard
           patient={`${a.patient.firstName} ${a.patient.lastName}`}
-          service={a.service.name}
+          service={a.service}
           time={`${formatTime(a.startsAt, timeZone)} - ${formatTime(a.endsAt, timeZone)}`}
           status={a.status}
           online={a.source === "ONLINE"}
@@ -389,7 +389,7 @@ function AppointmentBlock({
           style={{
             top: top + height,
             height: bufferHeight - 2,
-            color: visitColors(a.service.name).color,
+            color: visitColors(a.service).color,
             backgroundImage:
               "repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in oklab, currentColor 12%, transparent) 5px 7px)",
           }}

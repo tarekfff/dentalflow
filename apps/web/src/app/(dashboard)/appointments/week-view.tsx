@@ -99,8 +99,8 @@ export function WeekView({
               title: `${a.patient.firstName} ${a.patient.lastName} · ${a.service.name}`,
               start: a.startsAt,
               end: a.endsAt,
-              color: String(visitColors(a.service.name).backgroundColor),
-              contrastColor: String(visitColors(a.service.name).color),
+              color: String(visitColors(a.service).backgroundColor),
+              contrastColor: String(visitColors(a.service).color),
               startEditable: OPEN_STATUSES.includes(a.status),
               extendedProps: { appointment: a },
               className: a.status === "NO_SHOW" ? "opacity-70" : "",
@@ -113,7 +113,7 @@ export function WeekView({
               return (
                 <VisitCard
                   patient={`${a.patient.firstName} ${a.patient.lastName}`}
-                  service={a.service.name}
+                  service={a.service}
                   time={
                     info.isMirror
                       ? info.timeText

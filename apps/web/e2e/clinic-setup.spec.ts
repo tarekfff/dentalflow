@@ -60,6 +60,25 @@ test("owner sets up dentists, working hours and services", async ({ page }) => {
   await expect(services).toContainText("30 min");
   await expect(services).toContainText("10 min");
 
+  // Its icon comes from its name, until the owner picks another: then every page shows that one.
+  const icon = (key: string) => services.locator(`[data-service-icon="${key}"]`);
+  await expect(icon("scaling")).toBeVisible();
+  await services.getByRole("button", { name: "Modifier Détartrage" }).click();
+  const automatic = serviceDialog.getByRole("switch", { name: "Automatique, selon le nom" });
+  await expect(automatic).toBeChecked();
+  await expect(serviceDialog.getByRole("radio", { name: "Détartrage" })).toBeChecked();
+  await serviceDialog.getByText("Gencives").click();
+  await expect(automatic).not.toBeChecked();
+  await serviceDialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(icon("gums")).toBeVisible();
+  const slug = await page.getByRole("link", { name: "Réservation en ligne" }).getAttribute("href");
+  const booking = await page.context().newPage();
+  await booking.goto(slug!);
+  await expect(
+    booking.getByRole("button", { name: /Détartrage/ }).locator('[data-service-icon="gums"]'),
+  ).toBeVisible();
+  await booking.close();
+
   // Archive it.
   await services.getByRole("button", { name: "Archiver" }).click();
   await expect(services).toContainText("Archivé");

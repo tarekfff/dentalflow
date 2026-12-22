@@ -1,4 +1,4 @@
-import { MOLAR } from "@/components/calendar/tooth-outline";
+import { MOLAR } from "@/components/services/molar";
 import { t } from "@/i18n/fr";
 import { cn } from "@/lib/utils";
 

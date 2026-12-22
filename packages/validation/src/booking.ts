@@ -38,14 +38,14 @@ export interface PublicClinicDto {
   name: string;
   slug: string;
   timezone: string;
-  services: { id: string; name: string; durationMinutes: number }[];
+  services: { id: string; name: string; durationMinutes: number; icon: string | null }[];
   /** Only dentists with working hours. */
   dentists: { id: string; displayName: string; color: string }[];
 }
 
 export interface PublicBookingDto {
   clinic: { name: string; slug: string; timezone: string };
-  service: { id: string; name: string; durationMinutes: number };
+  service: { id: string; name: string; durationMinutes: number; icon: string | null };
   dentist: { id: string; displayName: string };
   patientFirstName: string;
   startsAt: string;

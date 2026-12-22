@@ -144,6 +144,26 @@ describe('Clinic setup: dentists, services, availability (e2e)', () => {
       });
     });
 
+    it('keeps the icon the owner picks, until it is automatic again', async () => {
+      const created = await as(
+        owner,
+        http()
+          .post('/services')
+          .send({ name: 'Bilan', durationMinutes: 30, icon: 'xray' }),
+      ).expect(201);
+      const { id, icon } = created.body as ServiceDto;
+      expect(icon).toBe('xray');
+      const patch = (body: object) =>
+        as(owner, http().patch(`/services/${id}`).send(body));
+
+      // Other changes leave it alone.
+      expect(
+        (await patch({ name: 'Bilan annuel' }).expect(200)).body.icon,
+      ).toBe('xray');
+      await patch({ icon: 'unicorn' }).expect(400);
+      expect((await patch({ icon: null }).expect(200)).body.icon).toBeNull();
+    });
+
     it('rejects durations that are not 5-minute steps', async () => {
       await as(
         owner,

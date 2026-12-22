@@ -45,10 +45,35 @@ export const DENTIST_COLORS = [
 
 // ---------- Services ----------
 
+/** Icons a clinic can give a treatment. The web app draws them. */
+export const SERVICE_ICONS = [
+  'exam',
+  'control',
+  'scaling',
+  'cleaning',
+  'whitening',
+  'filling',
+  'rootCanal',
+  'extraction',
+  'crown',
+  'bridge',
+  'denture',
+  'implant',
+  'braces',
+  'gums',
+  'child',
+  'xray',
+  'emergency',
+  'tooth',
+] as const;
+export type ServiceIconKey = (typeof SERVICE_ICONS)[number];
+
 export const createServiceSchema = z.object({
   name: z.string().trim().min(1).max(120),
   durationMinutes: z.coerce.number().int().min(5).max(480).multipleOf(5),
   bufferMinutes: z.coerce.number().int().min(0).max(120).multipleOf(5).default(0),
+  /** Null: the web app picks one from the name. */
+  icon: z.enum(SERVICE_ICONS).nullish(),
 });
 export type CreateServiceInput = z.infer<typeof createServiceSchema>;
 
@@ -56,6 +81,7 @@ export const updateServiceSchema = z.object({
   name: createServiceSchema.shape.name.optional(),
   durationMinutes: createServiceSchema.shape.durationMinutes.optional(),
   bufferMinutes: z.coerce.number().int().min(0).max(120).multipleOf(5).optional(),
+  icon: createServiceSchema.shape.icon,
   active: z.boolean().optional(),
 });
 export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;
@@ -65,6 +91,8 @@ export interface ServiceDto {
   name: string;
   durationMinutes: number;
   bufferMinutes: number;
+  /** A key of SERVICE_ICONS, or null to pick one from the name. */
+  icon: string | null;
   active: boolean;
 }
 

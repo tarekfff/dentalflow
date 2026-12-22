@@ -110,7 +110,7 @@ export function ManageBooking({
           <li className={ROW}>
             <RowContent
               arrow={false}
-              icon={<ServiceIcon name={booking.service.name} />}
+              icon={<ServiceIcon service={booking.service} />}
               label={booking.service.name}
               value={t.setup.services.minutes(booking.service.durationMinutes)}
             />

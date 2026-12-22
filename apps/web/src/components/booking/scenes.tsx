@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { MOLAR } from "@/components/calendar/tooth-outline";
+import { MOLAR } from "@/components/services/molar";
 import { cn } from "@/lib/utils";
 
 const LINE = { stroke: "var(--ink)", strokeWidth: 3.2, strokeLinecap: "round", strokeLinejoin: "round" } as const;

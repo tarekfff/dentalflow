@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { FollowUpStatus } from "@dentalflow/validation";
-import { serviceLook } from "@/components/calendar/service-look";
-import { ToothOutline } from "@/components/calendar/tooth-outline";
+import { SERVICE_ICON_COMPONENTS } from "@/components/services/service-icons";
+import { serviceLook, type ServiceRef } from "@/components/services/service-look";
 import { formatDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
@@ -71,20 +71,20 @@ export function FollowUpReason({
   note,
 }: {
   reason: string;
-  service?: string;
+  service?: ServiceRef | null;
   details?: ReactNode;
   note?: string | null;
 }) {
   const look = service ? serviceLook(service) : null;
-  const Icon = look?.Icon ?? ToothOutline;
+  const Icon = look?.Icon ?? SERVICE_ICON_COMPONENTS.tooth;
   return (
     <span className="flex min-w-0 items-start gap-3">
       <span
         aria-hidden
-        className="bg-secondary text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg"
+        className="bg-secondary text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg"
         style={look ? { backgroundColor: look.ground, color: look.text } : undefined}
       >
-        <Icon className="size-4" />
+        <Icon className="size-6.5" />
       </span>
       <span className="grid min-w-0 gap-0.5">
         <span>{reason}</span>

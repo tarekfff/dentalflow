@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import { serviceLook } from "@/components/calendar/service-look";
+import { serviceLook, type ServiceRef } from "@/components/services/service-look";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 
@@ -83,12 +83,23 @@ export function RowContent({
 
 export const ROW = "bg-card shadow-surface flex w-full items-center gap-3.5 rounded-2xl p-3.5";
 
-export function RoundIcon({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+export function RoundIcon({
+  children,
+  style,
+  className,
+}: {
+  children: ReactNode;
+  style?: CSSProperties;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden
       style={style}
-      className="bg-accent text-primary flex size-11 shrink-0 items-center justify-center rounded-full [&_svg]:size-5"
+      className={cn(
+        "bg-accent text-primary flex size-11 shrink-0 items-center justify-center rounded-full [&_svg]:size-5",
+        className,
+      )}
     >
       {children}
     </span>
@@ -96,10 +107,10 @@ export function RoundIcon({ children, style }: { children: ReactNode; style?: CS
 }
 
 /** A treatment's icon in its calendar color. */
-export function ServiceIcon({ name }: { name: string }) {
-  const { Icon, ground, text } = serviceLook(name);
+export function ServiceIcon({ service }: { service: ServiceRef }) {
+  const { Icon, ground } = serviceLook(service);
   return (
-    <RoundIcon style={{ backgroundColor: ground, color: text }}>
+    <RoundIcon style={{ backgroundColor: ground }} className="[&_svg]:size-7.5">
       <Icon />
     </RoundIcon>
   );
