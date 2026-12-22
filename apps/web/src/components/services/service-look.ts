@@ -26,19 +26,19 @@ const HUES: Record<ServiceIconKey, number> = {
   control: 152,
   scaling: 200,
   cleaning: 180,
-  whitening: 70,
+  whitening: 95,
   filling: 295,
-  rootCanal: 15,
-  extraction: 38,
-  crown: 325,
+  rootCanal: 310,
+  extraction: 12,
+  crown: 330,
   bridge: 235,
   denture: 350,
   implant: 275,
   braces: 340,
   gums: 5,
-  child: 90,
+  child: 125,
   xray: 220,
-  emergency: 25,
+  emergency: 20,
   tooth: 200,
 };
 
@@ -71,10 +71,13 @@ export function iconFromName(name: string): ServiceIconKey {
 
 export function serviceLook({ name, icon }: ServiceRef): ServiceLook {
   const key = SERVICE_ICONS.find((k) => k === icon) ?? iconFromName(name);
+  const hue = HUES[key];
+  // Yellows look muddy unless they are lighter.
+  const strong = hue > 80 && hue < 135 ? "0.87 0.17" : "0.74 0.15";
   return {
     key,
     Icon: SERVICE_ICON_COMPONENTS[key],
-    ground: `color-mix(in oklab, oklch(0.74 0.15 ${HUES[key]}) 20%, var(--card))`,
-    text: `color-mix(in oklab, oklch(0.5 0.13 ${HUES[key]}) 85%, var(--foreground))`,
+    ground: `color-mix(in oklab, oklch(${strong} ${hue}) 20%, var(--card))`,
+    text: `color-mix(in oklab, oklch(0.5 0.13 ${hue}) 85%, var(--foreground))`,
   };
 }

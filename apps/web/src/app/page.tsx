@@ -134,9 +134,9 @@ function ScrollHint() {
     >
       <span
         aria-hidden
-        className="border-ink-foreground/80 group-hover:border-highlight flex h-12 w-7.5 justify-center rounded-full border-2 pt-2.5 transition-colors"
+        className="border-ink-foreground/80 group-hover:border-sidebar-primary flex h-12 w-7.5 justify-center rounded-full border-2 pt-2.5 transition-colors"
       >
-        <span className="scroll-wheel bg-highlight h-2.5 w-1 rounded-full" />
+        <span className="scroll-wheel bg-sidebar-primary h-2.5 w-1 rounded-full" />
       </span>
       {l.hero.scroll}
     </a>

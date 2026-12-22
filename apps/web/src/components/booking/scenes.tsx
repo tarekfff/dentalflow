@@ -27,8 +27,8 @@ function Scene({ behind, children, className }: { behind?: ReactNode; children: 
       <circle cx="97" cy="71" r="3" fill="var(--ink)" />
       <circle cx="123" cy="71" r="3" fill="var(--ink)" />
       <path d="M103 78c4 5 10 5 14 0" {...LINE} strokeWidth="2.8" />
-      <circle cx="89" cy="78" r="4" fill="var(--highlight)" opacity="0.55" />
-      <circle cx="131" cy="78" r="4" fill="var(--highlight)" opacity="0.55" />
+      <circle cx="89" cy="78" r="4" fill="var(--gum)" opacity="0.8" />
+      <circle cx="131" cy="78" r="4" fill="var(--gum)" opacity="0.8" />
       {children}
     </svg>
   );

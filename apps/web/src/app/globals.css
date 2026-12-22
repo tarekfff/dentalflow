@@ -55,7 +55,7 @@
 
 /*
  * DentalFlow theme: porcelain surfaces, a deep petrol "ink" for the sidebar and
- * brand fields, teal for actions and one coral highlight (now line, key accents).
+ * brand fields, teal for actions and one clear blue highlight (now line, key accents).
  */
 :root {
   --radius: 0.75rem;
@@ -78,7 +78,7 @@
   --input: oklch(0.875 0.012 210);
   --ring: oklch(0.56 0.09 200);
   --chart-1: oklch(0.46 0.082 201);
-  --chart-2: oklch(0.7 0.155 38);
+  --chart-2: oklch(0.56 0.2 257);
   --chart-3: oklch(0.62 0.1 240);
   --chart-4: oklch(0.78 0.13 85);
   --chart-5: oklch(0.58 0.13 300);
@@ -86,12 +86,14 @@
   --ink-raised: oklch(0.325 0.05 205);
   --ink-foreground: oklch(0.975 0.008 195);
   --ink-muted: oklch(0.79 0.03 200);
-  --highlight: oklch(0.74 0.145 40);
-  --highlight-foreground: oklch(0.24 0.045 35);
+  --highlight: oklch(0.56 0.2 257);
+  --highlight-foreground: oklch(1 0 0);
+  /* Gums and cheeks of the drawings. */
+  --gum: oklch(0.79 0.105 8);
   --sidebar: var(--ink);
   --sidebar-foreground: oklch(0.86 0.022 200);
-  --sidebar-primary: oklch(0.74 0.145 40);
-  --sidebar-primary-foreground: oklch(0.24 0.045 35);
+  --sidebar-primary: oklch(0.76 0.12 245);
+  --sidebar-primary-foreground: oklch(0.23 0.04 250);
   --sidebar-accent: var(--ink-raised);
   --sidebar-accent-foreground: oklch(0.99 0.005 195);
   --sidebar-border: oklch(1 0 0 / 12%);
