@@ -322,6 +322,104 @@ describe('Clinic setup: dentists, services, availability (e2e)', () => {
       ]);
     });
 
+    it("gives the clinic's hours to every dentist without their own", async () => {
+      const day = (startMinute: number, endMinute: number) => ({
+        slots: [{ weekday: 7, startMinute, endMinute }],
+      });
+      const add = async (displayName: string) =>
+        (
+          await as(
+            owner,
+            http().post('/dentists').send({ displayName, color: '#2563eb' }),
+          ).expect(201)
+        ).body as DentistDto;
+      const hoursOf = async (id: string) =>
+        (
+          await as(owner, http().get(`/dentists/${id}/availability`)).expect(
+            200,
+          )
+        ).body;
+      const setClinic = (body: object) =>
+        as(owner, http().put('/organization/hours').send(body)).expect(200);
+
+      const before = await add('Dr Before');
+      const own = await add('Dr Own');
+      await as(
+        owner,
+        http().put(`/dentists/${own.id}/availability`).send(day(600, 720)),
+      ).expect(200);
+
+      const set = await setClinic(day(540, 1020));
+      expect(set.body).toEqual(day(540, 1020).slots);
+      const after = await add('Dr After');
+      expect(await hoursOf(before.id)).toEqual(day(540, 1020).slots);
+      expect(await hoursOf(after.id)).toEqual(day(540, 1020).slots);
+      expect(await hoursOf(own.id)).toEqual(day(600, 720).slots);
+
+      // Clinic hours change: only the followers move, until the last one joins them.
+      await setClinic(day(480, 960));
+      expect(await hoursOf(before.id)).toEqual(day(480, 960).slots);
+      expect(await hoursOf(own.id)).toEqual(day(600, 720).slots);
+      const back = await as(
+        owner,
+        http().delete(`/dentists/${own.id}/availability`),
+      ).expect(200);
+      expect(back.body).toEqual(day(480, 960).slots);
+      const list = await as(owner, http().get('/dentists')).expect(200);
+      expect(
+        (list.body as DentistDto[]).every((d) => d.customHours === false),
+      ).toBe(true);
+    });
+
+    it('lets a dentist change their own hours, and nobody else change them', async () => {
+      const slots = [{ weekday: 1, startMinute: 540, endMinute: 720 }];
+      await as(owner, http().put('/organization/hours').send({ slots })).expect(
+        200,
+      );
+      const karim = await addMember(t, owner, 'karim@a.dz', 'DENTIST');
+      const desk = await addMember(t, owner, 'desk@a.dz', 'RECEPTIONIST');
+      const { body: colleague } = await as(
+        owner,
+        http()
+          .post('/dentists')
+          .send({ displayName: 'Dr Other', color: '#2563eb' }),
+      ).expect(201);
+      const list = await as(karim, http().get('/dentists')).expect(200);
+      const mine = (list.body as DentistDto[]).find(
+        (d) => d.userId === karim.user.id,
+      )!;
+      // A dentist who joins by invitation has the clinic's hours at once.
+      const start = await as(
+        karim,
+        http().get(`/dentists/${mine.id}/availability`),
+      ).expect(200);
+      expect(start.body).toEqual(slots);
+
+      const put = (who: AuthResponse, path: string) =>
+        as(
+          who,
+          http()
+            .put(path)
+            .send({
+              slots: [{ weekday: 2, startMinute: 600, endMinute: 720 }],
+            }),
+        );
+      await put(karim, `/dentists/${mine.id}/availability`).expect(200);
+      await put(karim, `/dentists/${colleague.id}/availability`).expect(403);
+      await put(karim, '/organization/hours').expect(403);
+      await put(desk, `/dentists/${mine.id}/availability`).expect(403);
+      await as(
+        karim,
+        http().delete(`/dentists/${colleague.id}/availability`),
+      ).expect(403);
+
+      const other = await signUpClinic(t, 'Clinic B', 'owner@b.dz');
+      expect(
+        (await as(other, http().get('/organization/hours')).expect(200)).body,
+      ).toEqual([]);
+      await put(other, `/dentists/${mine.id}/availability`).expect(404);
+    });
+
     it('rejects overlapping or inverted ranges', async () => {
       await as(
         owner,

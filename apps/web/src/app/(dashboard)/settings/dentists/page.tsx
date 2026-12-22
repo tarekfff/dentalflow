@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, KeyRound, Pencil, Plus } from "lucide-react";
-import type { DentistDto, MemberDto } from "@dentalflow/validation";
+import type { AvailabilitySlot, DentistDto, MemberDto } from "@dentalflow/validation";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
@@ -28,9 +28,10 @@ export default function DentistsPage() {
 async function Dentists() {
   const { token, user } = await requireSession();
   const isOwner = user.role === "OWNER";
-  const [dentists, members] = await Promise.all([
+  const [dentists, members, clinicHours] = await Promise.all([
     apiFetch<DentistDto[]>("/dentists", { token }),
     apiFetch<MemberDto[]>("/organization/members", { token }),
+    apiFetch<AvailabilitySlot[]>("/organization/hours", { token }),
   ]);
   const linked = new Set(dentists.map((d) => d.userId).filter(Boolean));
   const linkable = (current?: DentistDto) =>
@@ -57,7 +58,15 @@ async function Dentists() {
           />
         ) : null}
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        {isOwner && clinicHours.length === 0 && dentists.some((d) => d.active && !d.customHours) ? (
+          <div className="bg-accent text-accent-foreground flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm">
+            <p className="min-w-0 flex-1 basis-60">{t.setup.hours.missing}</p>
+            <Button asChild size="sm">
+              <Link href="/settings/hours">{t.setup.hours.set}</Link>
+            </Button>
+          </div>
+        ) : null}
         {dentists.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t.setup.dentists.empty}</p>
         ) : (

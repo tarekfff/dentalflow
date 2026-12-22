@@ -23,6 +23,7 @@ test("owner sets up dentists, working hours and services", async ({ page }) => {
   // Working hours
   await dentists.getByRole("link", { name: "Horaires" }).click();
   await expect(page.getByText("Horaires de Dr Benali")).toBeVisible();
+  await page.getByRole("switch", { name: "Suivre les horaires du cabinet" }).click();
   const sunday = page.locator('[data-weekday="7"]');
   await sunday.getByRole("button", { name: "Ajouter une plage" }).click();
   await sunday.getByRole("button", { name: "Ajouter une plage" }).click();

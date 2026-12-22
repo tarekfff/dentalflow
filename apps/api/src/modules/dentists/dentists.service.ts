@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import type {
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { copyClinicHours } from './clinic-hours';
 import { InvitationsService } from '../invitations/invitations.service';
 
 @Injectable()
@@ -48,13 +50,17 @@ export class DentistsService {
   ): Promise<SavedDentistDto> {
     await this.checkAccount(auth, input.userId, inviteEmail);
     try {
-      const { id } = await this.prisma.dentist.create({
-        data: {
-          organizationId: auth.organizationId,
-          displayName: input.displayName,
-          color: input.color,
-          userId: input.userId ?? null,
-        },
+      const id = await this.prisma.$transaction(async (tx) => {
+        const dentist = await tx.dentist.create({
+          data: {
+            organizationId: auth.organizationId,
+            displayName: input.displayName,
+            color: input.color,
+            userId: input.userId ?? null,
+          },
+        });
+        await copyClinicHours(tx, auth.organizationId, [dentist.id]);
+        return dentist.id;
       });
       return await this.withInvitation(auth, id, inviteEmail);
     } catch (error) {
@@ -103,14 +109,18 @@ export class DentistsService {
     });
   }
 
-  /** Replaces the dentist's whole week in one transaction. */
+  /** Replaces the dentist's whole week; from now on it is their own. */
   async setAvailability(
     auth: AuthUser,
     id: string,
     input: WeeklyAvailabilityInput,
   ): Promise<AvailabilitySlot[]> {
-    await this.find(auth, id);
+    await this.assertMayEditHours(auth, id);
     await this.prisma.$transaction([
+      this.prisma.dentist.update({
+        where: { id },
+        data: { customHours: true },
+      }),
       this.prisma.availability.deleteMany({
         where: { dentistId: id, organizationId: auth.organizationId },
       }),
@@ -123,6 +133,59 @@ export class DentistsService {
       }),
     ]);
     return this.getAvailability(auth, id);
+  }
+
+  /** Back to the clinic's hours, now and whenever those change. */
+  async followClinicHours(
+    auth: AuthUser,
+    id: string,
+  ): Promise<AvailabilitySlot[]> {
+    await this.assertMayEditHours(auth, id);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.dentist.update({ where: { id }, data: { customHours: false } });
+      await copyClinicHours(tx, auth.organizationId, [id]);
+    });
+    return this.getAvailability(auth, id);
+  }
+
+  getClinicHours(auth: AuthUser): Promise<AvailabilitySlot[]> {
+    return this.prisma.clinicHours.findMany({
+      where: { organizationId: auth.organizationId },
+      select: { weekday: true, startMinute: true, endMinute: true },
+      orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }],
+    });
+  }
+
+  /** Replaces the clinic's week, also for every dentist without their own hours. */
+  async setClinicHours(
+    auth: AuthUser,
+    { slots }: WeeklyAvailabilityInput,
+  ): Promise<AvailabilitySlot[]> {
+    const { organizationId } = auth;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.clinicHours.deleteMany({ where: { organizationId } });
+      await tx.clinicHours.createMany({
+        data: slots.map((slot) => ({ ...slot, organizationId })),
+      });
+      const followers = await tx.dentist.findMany({
+        where: { organizationId, customHours: false },
+        select: { id: true },
+      });
+      await copyClinicHours(
+        tx,
+        organizationId,
+        followers.map((d) => d.id),
+      );
+    });
+    return this.getClinicHours(auth);
+  }
+
+  /** The owner changes anyone's hours, a dentist only their own. */
+  private async assertMayEditHours(auth: AuthUser, id: string): Promise<void> {
+    const dentist = await this.find(auth, id);
+    if (auth.role !== 'OWNER' && dentist.userId !== auth.userId) {
+      throw new ForbiddenException('You can only change your own hours');
+    }
   }
 
   /** Scoped by clinic: another clinic's dentist is "not found". */
@@ -209,6 +272,7 @@ function toDto(
     displayName: dentist.displayName,
     color: dentist.color,
     active: dentist.active,
+    customHours: dentist.customHours,
     userId: dentist.userId,
     userName: dentist.user?.name ?? null,
     invited:

@@ -23,6 +23,7 @@ import type { AuthUser } from '../../common/auth/auth-user';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { PasswordService } from '../auth/password.service';
+import { copyClinicHours } from '../dentists/clinic-hours';
 import { SessionService } from '../auth/session.service';
 
 const INVITATION_TTL_DAYS = 7;
@@ -235,7 +236,7 @@ export class InvitationsService {
           const count = await tx.dentist.count({
             where: { organizationId: invitation.organizationId },
           });
-          await tx.dentist.create({
+          const dentist = await tx.dentist.create({
             data: {
               organizationId: invitation.organizationId,
               userId,
@@ -243,6 +244,7 @@ export class InvitationsService {
               color: DENTIST_COLORS[count % DENTIST_COLORS.length],
             },
           });
+          await copyClinicHours(tx, invitation.organizationId, [dentist.id]);
         }
       }
       return membership;

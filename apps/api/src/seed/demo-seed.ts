@@ -191,6 +191,9 @@ export async function seedDemo(
   const reception = await user('reception', 'RECEPTIONIST');
 
   const dentists = [];
+  await prisma.clinicHours.createMany({
+    data: weeklyHours(false).map((h) => ({ ...h, organizationId: org.id })),
+  });
   for (const [u, color, saturday] of [
     [owner, '#0d9488', false],
     [benaliUser, '#2563eb', false],
@@ -204,6 +207,7 @@ export async function seedDemo(
           color,
           createdAt: new Date(now.getTime() - HISTORY_DAYS * 86_400_000),
           userId: u.id,
+          customHours: saturday,
           availabilities: {
             create: weeklyHours(saturday).map((h) => ({
               ...h,

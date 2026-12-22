@@ -29,6 +29,8 @@ export interface DentistDto {
   displayName: string;
   color: string;
   active: boolean;
+  /** False when they follow the clinic's hours. */
+  customHours: boolean;
   userId: string | null;
   /** Name of the linked member, if any. */
   userName: string | null;

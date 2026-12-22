@@ -2,13 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  addDays,
   cancelAppointmentSchema,
   createAppointmentSchema,
   freeSlotsQuerySchema,
+  isoWeekday,
   moveAppointmentSchema,
   updateAppointmentStatusSchema,
+  zonedDate,
   type AppointmentDto,
   type AppointmentHistoryDto,
+  type AvailabilitySlot,
+  type DentistDto,
   type FreeSlotDto,
   type PatientListDto,
 } from "@dentalflow/validation";
@@ -47,13 +52,54 @@ export async function searchPatientsAction(q: string): Promise<PatientListDto["i
   return list.items;
 }
 
-export async function freeSlotsAction(input: unknown): Promise<FreeSlotDto[]> {
-  const { token } = await requireSession();
+export interface FreeSlots {
+  slots: FreeSlotDto[];
+  /** Why there are none. */
+  empty?: {
+    reason: "past" | "noHours" | "dayOff" | "full";
+    /** Where to see or set the hours, for those who can. */
+    hoursHref?: string;
+    /** The dentist's next working day, "YYYY-MM-DD". */
+    nextDay?: string;
+  };
+}
+
+export async function freeSlotsAction(input: unknown): Promise<FreeSlots> {
+  const { token, user } = await requireSession();
   const parsed = freeSlotsQuerySchema.safeParse(input);
-  if (!parsed.success) return [];
-  const query = new URLSearchParams({ serviceId: parsed.data.serviceId, date: parsed.data.date });
-  if (parsed.data.dentistId) query.set("dentistId", parsed.data.dentistId);
-  return apiFetch<FreeSlotDto[]>(`/appointments/free-slots?${query}`, { token });
+  if (!parsed.success) return { slots: [] };
+  const { serviceId, dentistId, date } = parsed.data;
+  const query = new URLSearchParams({ serviceId, date });
+  if (dentistId) query.set("dentistId", dentistId);
+  const slots = await apiFetch<FreeSlotDto[]>(`/appointments/free-slots?${query}`, { token });
+  if (slots.length > 0 || !dentistId) return { slots };
+
+  if (date < zonedDate(new Date(), user.organization.timezone)) return { slots, empty: { reason: "past" } };
+  const path = `/dentists/${encodeURIComponent(dentistId)}`;
+  const [dentist, hours] = await Promise.all([
+    apiFetch<DentistDto>(path, { token }),
+    apiFetch<AvailabilitySlot[]>(`${path}/availability`, { token }),
+  ]);
+  const works = (day: string) => hours.some((h) => h.weekday === isoWeekday(day));
+  if (hours.length === 0) {
+    const owner = user.role === "OWNER";
+    return {
+      slots,
+      empty: {
+        reason: "noHours",
+        hoursHref:
+          owner && !dentist.customHours
+            ? "/settings/hours"
+            : owner || dentist.userId === user.id
+              ? `/settings/dentists/${dentist.id}`
+              : undefined,
+      },
+    };
+  }
+  if (works(date)) return { slots, empty: { reason: "full" } };
+  let nextDay = addDays(date, 1);
+  while (!works(nextDay)) nextDay = addDays(nextDay, 1);
+  return { slots, empty: { reason: "dayOff", hoursHref: `/settings/dentists/${dentist.id}`, nextDay } };
 }
 
 export async function createAppointmentAction(input: unknown): Promise<CalendarResult> {

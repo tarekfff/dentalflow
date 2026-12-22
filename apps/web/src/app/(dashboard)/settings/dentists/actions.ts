@@ -64,7 +64,8 @@ export async function saveAvailabilityAction(
   id: string,
   input: unknown,
 ): Promise<ActionResult> {
-  const { token } = await requireSession(["OWNER"]);
+  // The API checks that a dentist only changes their own.
+  const { token } = await requireSession(["OWNER", "DENTIST"]);
   const parsed = weeklyAvailabilitySchema.safeParse(input);
   if (!parsed.success) return { error: t.errors.invalid };
   try {
@@ -76,6 +77,36 @@ export async function saveAvailabilityAction(
   } catch (error) {
     return failure(error);
   }
-  revalidatePath(`/settings/dentists/${id}`);
+  hoursChanged();
   return { ok: true };
+}
+
+/** Back to the clinic's hours, now and whenever those change. */
+export async function followClinicHoursAction(id: string): Promise<ActionResult> {
+  const { token } = await requireSession(["OWNER", "DENTIST"]);
+  try {
+    await apiFetch(`/dentists/${encodeURIComponent(id)}/availability`, { method: "DELETE", token });
+  } catch (error) {
+    return failure(error);
+  }
+  hoursChanged();
+  return { ok: true };
+}
+
+export async function saveClinicHoursAction(input: unknown): Promise<ActionResult> {
+  const { token } = await requireSession(["OWNER"]);
+  const parsed = weeklyAvailabilitySchema.safeParse(input);
+  if (!parsed.success) return { error: t.errors.invalid };
+  try {
+    await apiFetch("/organization/hours", { method: "PUT", token, body: parsed.data });
+  } catch (error) {
+    return failure(error);
+  }
+  hoursChanged();
+  return { ok: true };
+}
+
+function hoursChanged() {
+  revalidatePath("/settings", "layout");
+  revalidatePath("/appointments");
 }
