@@ -10,6 +10,7 @@ export const landing = {
     title: "L'agenda simple des cabinets dentaires",
     text: "Planifiez vos rendez-vous, laissez vos patients réserver en ligne et sachez toujours qui rappeler.",
     how: "Voir comment ça marche",
+    scroll: "Faites défiler pour découvrir",
   },
   agenda: {
     title: "Toute la journée sur un seul écran",
@@ -30,6 +31,16 @@ export const landing = {
       "Rappel par e-mail 24\u00a0h et 2\u00a0h avant",
       "Un lien pour déplacer ou annuler",
     ],
+    phone: {
+      clinic: "Cabinet El Djazair",
+      choice: "Détartrage avec Dr Benali, 45\u00a0min",
+      next: "Continuer",
+      reminder: {
+        from: "Rappel par e-mail",
+        title: "Votre rendez-vous est demain à 09:30",
+        text: "Dr Benali, Cabinet El Djazair",
+      },
+    },
   },
   followUps: {
     title: "Aucun patient à revoir n'est oublié",
@@ -40,19 +51,47 @@ export const landing = {
       "Le rendez-vous pris depuis la liste",
     ],
     sampleTitle: "À rappeler aujourd'hui",
+    sampleHint: "2 patients attendent votre appel",
     sample: [
-      { name: "Nadia Cherif", reason: "Contrôle après détartrage", status: "PENDING" },
-      { name: "Omar Kaci", reason: "Pose de la couronne", status: "PENDING" },
-      { name: "Imane Ouali", reason: "Contrôle des 6 mois", status: "BOOKED" },
+      { name: "Nadia Cherif", reason: "Contrôle après détartrage", status: "PENDING", due: "overdue" },
+      { name: "Omar Kaci", reason: "Pose de la couronne", status: "PENDING", due: "dueToday" },
+      { name: "Imane Ouali", reason: "Contrôle des 6 mois", status: "BOOKED", due: null },
     ],
   },
   start: {
     title: "Prêt en trois étapes",
+    text: "Faites-les dans l'ordre, une par une. Vos horaires et vos soins restent modifiables.",
     steps: [
-      { title: "Créez votre cabinet", text: "Un nom, un e-mail et un mot de passe." },
-      { title: "Ajoutez l'équipe", text: "Vos dentistes, leurs horaires et vos soins." },
-      { title: "Partagez le lien", text: "Vos patients peuvent réserver." },
+      { title: "Créez votre cabinet", text: "Donnez son nom, votre e-mail et un mot de passe." },
+      { title: "Ajoutez l'équipe", text: "Indiquez les horaires de chaque dentiste et la durée de vos soins." },
+      { title: "Partagez le lien", text: "Envoyez-le à vos patients. Leurs rendez-vous arrivent dans votre agenda." },
     ],
+    form: {
+      fields: [
+        { label: "Nom du cabinet", value: "Cabinet El Djazair" },
+        { label: "E-mail", value: "accueil@el-djazair.example" },
+        { label: "Mot de passe", value: "••••••••••" },
+      ],
+    },
+    team: [
+      {
+        name: "Dr Benali",
+        color: "#2563eb",
+        hours: "Dim. à jeu., 09:00 à 17:00",
+        service: "Détartrage, 45\u00a0min",
+      },
+      {
+        name: "Dr Saadi",
+        color: "#db2777",
+        hours: "Dim. à mer., 10:00 à 18:00",
+        service: "Couronne, 60\u00a0min",
+      },
+    ],
+    share: {
+      link: ".../book/cabinet-el-djazair",
+      visit: "Lina Meziane",
+      when: "Mercredi à 09:30, détartrage",
+    },
   },
   questions: {
     title: "Questions fréquentes",

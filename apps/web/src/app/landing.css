@@ -1,0 +1,138 @@
+/*
+ * Motion of the public home page. RevealOnScroll sets data-reveal to "hidden", then "shown".
+ * Inside a shown block, .in-* parts play one after the other: --i is their order, --wait the
+ * pause before the first one. Every animation only has a start: the still page is its end.
+ */
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(3rem);
+}
+[data-reveal="hidden"][data-from="zoom"] {
+  transform: translateY(3rem) scale(0.94);
+}
+[data-reveal="shown"] {
+  transition:
+    opacity 0.8s ease-out,
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 130ms);
+}
+
+[data-reveal="shown"] :is(.in-pop, .in-drop, .in-move, .in-turn, .in-line, .in-tap, .in-ring) {
+  animation: df-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--wait, 250ms) + var(--i, 0) * 160ms);
+}
+[data-reveal="shown"] .in-drop {
+  animation-name: df-drop;
+  animation-duration: 0.8s;
+}
+[data-reveal="shown"] .in-move {
+  animation-name: df-move;
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+[data-reveal="shown"] .in-turn {
+  animation-name: df-turn;
+  animation-duration: 1.4s;
+}
+[data-reveal="shown"] .in-line {
+  animation-name: df-line;
+  animation-duration: 1s;
+}
+[data-reveal="shown"] .in-tap {
+  animation-name: df-tap;
+  animation-duration: 0.9s;
+}
+[data-reveal="shown"] .in-ring {
+  animation-name: df-ring;
+  animation-duration: 1.1s;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes df-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes df-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-2rem) scale(0.95);
+  }
+}
+/* The tooth starts on its dashed outline, which sits 60 units to its left. */
+@keyframes df-move {
+  from {
+    transform: translateX(-60px);
+  }
+  50% {
+    transform: translate(-30px, -12px) rotate(-8deg);
+  }
+}
+@keyframes df-turn {
+  from {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes df-line {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes df-tap {
+  0% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes df-ring {
+  20% {
+    transform: rotate(16deg);
+  }
+  40% {
+    transform: rotate(-13deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+
+.scroll-wheel {
+  animation: df-wheel 2s ease-in-out infinite;
+}
+@keyframes df-wheel {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+  35% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translateY(0.875rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-wheel {
+    animation: none;
+  }
+}
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

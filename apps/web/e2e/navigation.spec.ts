@@ -22,6 +22,29 @@ test("the home page is public and leads to sign up and login", async ({ page }) 
   await expect(page).toHaveURL(/\/signup$/);
 });
 
+test("the home page hints at scrolling and brings each part in as it is reached", async ({ page }) => {
+  await page.goto("/");
+  const steps = page.locator("li[data-reveal]", { hasText: "Partagez le lien" });
+  await expect(steps).toHaveAttribute("data-reveal", "hidden");
+  await expect(steps).toHaveCSS("opacity", "0");
+
+  const hint = page.getByRole("link", { name: "Faites défiler pour découvrir" });
+  await expect(hint).toBeInViewport();
+  await hint.click();
+  await expect(page.getByRole("heading", { name: "Toute la journée sur un seul écran" })).toBeInViewport();
+
+  await steps.scrollIntoViewIfNeeded();
+  await expect(steps).toHaveAttribute("data-reveal", "shown");
+  await expect(steps).toHaveCSS("opacity", "1");
+});
+
+test("the home page stays still for people who prefer less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("heading", { name: "Partagez le lien" }).scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-reveal="hidden"], [data-reveal="shown"]')).toHaveCount(0);
+});
+
 test("the quick search finds a patient from any page", async ({ page, request, context }) => {
   const { token } = await seedClinic(request);
   await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);

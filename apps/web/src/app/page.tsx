@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Check, ChevronDown } from "lucide-react";
-import { FOLLOW_UP_BADGE } from "@/app/(dashboard)/follow-ups/follow-up-style";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { CallListPreview } from "@/components/landing/call-list-preview";
 import { DayPreview } from "@/components/landing/day-preview";
 import { PhonePreview } from "@/components/landing/phone-preview";
+import { RevealOnScroll } from "@/components/landing/reveal-on-scroll";
+import { StartSteps } from "@/components/landing/start-steps";
+import { ClockToothIcon, MoveToothIcon, ShieldToothIcon } from "@/components/landing/tooth-icons";
 import { Logo } from "@/components/logo";
-import { PersonAvatar } from "@/components/person-avatar";
-import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
+import "./landing.css";
 
 const l = t.landing;
 
@@ -27,7 +29,7 @@ export default function Home() {
   return (
     <div className="bg-card overflow-x-clip">
       {/* The first screen holds only the message; its lower edge curves like a smile. */}
-      <div className="bg-ink text-ink-foreground flex flex-col rounded-b-[50%_2.5rem] md:min-h-[min(100svh,60rem)] md:rounded-b-[50%_6rem]">
+      <div className="bg-ink text-ink-foreground flex min-h-[min(100svh,60rem)] flex-col rounded-b-[50%_2.5rem] md:rounded-b-[50%_6rem]">
         <SiteHeader />
         <Hero />
       </div>
@@ -39,6 +41,7 @@ export default function Home() {
         <Questions />
       </main>
       <Closing />
+      <RevealOnScroll />
     </div>
   );
 }
@@ -100,8 +103,8 @@ function SiteHeader() {
 
 function Hero() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-5 pt-14 pb-28 text-center sm:px-8 md:pt-10 md:pb-40">
-      <h1 className="max-w-5xl text-[2.75rem] leading-[1.08] font-semibold tracking-tight sm:text-6xl lg:text-[5.25rem]">
+    <div className="flex flex-1 flex-col items-center px-5 pt-8 text-center sm:px-8">
+      <h1 className="mt-auto max-w-5xl text-[2.75rem] leading-[1.08] font-semibold tracking-tight sm:text-6xl lg:text-[5.25rem] lg:[@media(max-height:45rem)]:text-6xl">
         {l.hero.title}
       </h1>
       <p className="text-ink-foreground/85 mt-7 max-w-2xl text-xl leading-relaxed text-pretty md:mt-9 md:text-2xl md:leading-relaxed">
@@ -112,35 +115,72 @@ function Hero() {
         <Button
           asChild
           variant="ghost"
-          className="hover:bg-ink-raised hover:text-ink-foreground h-14 rounded-xl px-6 text-lg has-[>svg]:px-6"
+          className="hover:bg-ink-raised hover:text-ink-foreground h-14 rounded-xl px-6 text-lg "
         >
-          <a href="#agenda">
-            {l.hero.how}
-            <ArrowDown className="size-5" />
-          </a>
+          <a href="#agenda">{l.hero.how}</a>
         </Button>
       </div>
+      <ScrollHint />
     </div>
   );
 }
 
+/** Shown at the foot of the first screen: a mouse whose wheel turns, and what to do. */
+function ScrollHint() {
+  return (
+    <a
+      href="#agenda"
+      className="text-ink-foreground group mt-auto flex flex-col items-center gap-3 rounded-2xl px-4 pt-8 pb-8 font-medium md:pb-10"
+    >
+      <span
+        aria-hidden
+        className="border-ink-foreground/80 group-hover:border-highlight flex h-12 w-7.5 justify-center rounded-full border-2 pt-2.5 transition-colors"
+      >
+        <span className="scroll-wheel bg-highlight h-2.5 w-1 rounded-full" />
+      </span>
+      {l.hero.scroll}
+    </a>
+  );
+}
+
+const AGENDA_ICONS = [
+  { Icon: MoveToothIcon, ground: "bg-accent" },
+  { Icon: ShieldToothIcon, ground: "bg-highlight/20" },
+  { Icon: ClockToothIcon, ground: "bg-primary/20" },
+];
+
 function Agenda() {
   return (
     <Band id="agenda">
-      <div className="mx-auto grid max-w-3xl gap-5 text-center">
+      <div data-reveal className="mx-auto grid max-w-3xl gap-5 text-center">
         <SectionTitle>{l.agenda.title}</SectionTitle>
         <Lead>{l.agenda.text}</Lead>
       </div>
-      <DayPreview className="mt-12 md:mt-16" />
+      <div data-reveal data-from="zoom" className="mt-12 md:mt-16">
+        <DayPreview />
+      </div>
       <p className="text-muted-foreground mt-5 text-center text-sm">{l.agenda.sample}</p>
-      <dl className="mt-14 grid gap-10 md:mt-20 md:grid-cols-3">
-        {l.agenda.points.map((point) => (
-          <div key={point.title} className="grid content-start gap-2">
-            <dt className="font-display text-xl font-semibold">{point.title}</dt>
-            <dd className="text-muted-foreground text-lg leading-relaxed">{point.text}</dd>
-          </div>
-        ))}
-      </dl>
+      <ul className="mt-14 grid gap-6 md:mt-20 md:grid-cols-3">
+        {l.agenda.points.map((point, i) => {
+          const { Icon, ground } = AGENDA_ICONS[i]!;
+          return (
+            <li
+              key={point.title}
+              data-reveal
+              style={{ "--i": i } as CSSProperties}
+              className="bg-card shadow-raised overflow-hidden rounded-3xl"
+            >
+              <div className={cn("flex h-52 items-center justify-center p-7", ground)}>
+                <Icon />
+              </div>
+              <div className="grid gap-2 p-7">
+                <h3 className="text-2xl font-semibold">{point.title}</h3>
+                <p className="text-muted-foreground text-lg leading-relaxed">{point.text}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </Band>
   );
 }
@@ -160,19 +200,25 @@ function Feature({
 }) {
   return (
     <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-24">
-      <div className={cn("grid gap-6", reverse && "lg:order-last")}>
+      <div data-reveal className={cn("grid gap-6", reverse && "lg:order-last")}>
         <SectionTitle>{title}</SectionTitle>
         <Lead>{text}</Lead>
         <ul className="mt-2 grid gap-4 text-lg">
-          {points.map((point) => (
-            <li key={point} className="flex items-start gap-3">
+          {points.map((point, i) => (
+            <li
+              key={point}
+              style={{ "--i": i } as CSSProperties}
+              className="in-pop flex origin-left items-start gap-3 rtl:origin-right"
+            >
               <Check aria-hidden className="text-primary mt-1 size-5 shrink-0" strokeWidth={2.5} />
               {point}
             </li>
           ))}
         </ul>
       </div>
-      {picture}
+      <div data-reveal data-from="zoom" className="min-w-0">
+        {picture}
+      </div>
     </div>
   );
 }
@@ -186,53 +232,28 @@ function Booking() {
 }
 
 function FollowUps() {
-  const { title, text, points, sampleTitle, sample } = l.followUps;
+  const { title, text, points } = l.followUps;
   return (
     <Band id="suivis">
-      <Feature
-        title={title}
-        text={text}
-        points={points}
-        reverse
-        picture={
-          <div aria-hidden className="bg-card shadow-raised rounded-3xl border p-6 select-none sm:p-8">
-            <p className="font-display text-xl font-semibold">{sampleTitle}</p>
-            <ul className="mt-4 divide-y">
-              {sample.map((row) => (
-                <li key={row.name} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-5 last:pb-0">
-                  <PersonAvatar name={row.name} className="size-12 text-sm max-sm:hidden" />
-                  <span className="grid min-w-0 flex-1">
-                    <span className="text-lg font-semibold">{row.name}</span>
-                    <span className="text-muted-foreground">{row.reason}</span>
-                  </span>
-                  <StatusPill className={cn("px-3 py-1.5 text-sm", FOLLOW_UP_BADGE[row.status])}>
-                    {t.followUps.statuses[row.status]}
-                  </StatusPill>
-                </li>
-              ))}
-            </ul>
-          </div>
-        }
-      />
+      <Feature title={title} text={text} points={points} reverse picture={<CallListPreview />} />
     </Band>
   );
 }
 
 function Start() {
   return (
-    <Band className="border-t">
-      <SectionTitle>{l.start.title}</SectionTitle>
-      <ol className="mt-12 grid gap-12 md:mt-16 md:grid-cols-3 md:gap-10">
-        {l.start.steps.map((step, i) => (
-          <li key={step.title} className="grid content-start gap-2">
-            <span aria-hidden className="font-display text-primary mb-2 text-6xl leading-none font-semibold">
-              {i + 1}
-            </span>
-            <h3 className="text-xl font-semibold">{step.title}</h3>
-            <p className="text-muted-foreground text-lg leading-relaxed">{step.text}</p>
-          </li>
-        ))}
-      </ol>
+    <Band id="demarrer" className="border-t">
+      <div className="grid gap-14 lg:grid-cols-[5fr_7fr] lg:gap-20">
+        {/* The title stays in view while the steps go by. */}
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <div data-reveal className="grid justify-items-start gap-6">
+            <SectionTitle>{l.start.title}</SectionTitle>
+            <Lead>{l.start.text}</Lead>
+            <SignUpButton className="mt-2 max-lg:hidden" />
+          </div>
+        </div>
+        <StartSteps />
+      </div>
     </Band>
   );
 }
@@ -240,7 +261,7 @@ function Start() {
 function Questions() {
   return (
     <Band id="questions" className="border-t">
-      <div className="mx-auto max-w-3xl">
+      <div data-reveal className="mx-auto max-w-3xl">
         <SectionTitle>{l.questions.title}</SectionTitle>
         <div className="mt-10 divide-y border-y">
           {l.questions.items.map((item) => (
@@ -265,7 +286,7 @@ function Closing() {
   return (
     <footer className="bg-ink text-ink-foreground px-5 sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <div className="flex flex-col items-center gap-10 py-24 text-center md:py-36">
+        <div data-reveal className="flex flex-col items-center gap-10 py-24 text-center md:py-36">
           <h2 className="max-w-3xl text-4xl leading-[1.1] font-semibold tracking-tight md:text-6xl">
             {l.closing.title}
           </h2>

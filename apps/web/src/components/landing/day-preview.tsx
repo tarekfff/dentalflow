@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { PersonAvatar } from "@/components/person-avatar";
 import { cn } from "@/lib/utils";
 
@@ -69,15 +70,18 @@ export function DayPreview({ className }: { className?: string }) {
               {[600, 660].map((m) => (
                 <div key={m} className="border-border/60 absolute inset-x-0 border-t" style={{ top: top(m) }} />
               ))}
-              {column.visits.map((v) => (
+              {column.visits.map((v, n) => (
                 <div
                   key={v.name}
-                  className="absolute inset-x-1 flex flex-col justify-center gap-0.5 overflow-hidden rounded-2xl px-3 sm:inset-x-2 sm:px-5"
-                  style={{
-                    top: top(v.at) + 4,
-                    height: v.min * PX - 8,
-                    backgroundColor: `color-mix(in oklab, ${column.color} 12%, var(--card))`,
-                  }}
+                  className="in-pop absolute inset-x-1 flex flex-col justify-center gap-0.5 overflow-hidden rounded-2xl px-3 sm:inset-x-2 sm:px-5"
+                  style={
+                    {
+                      "--i": i + n * 3,
+                      top: top(v.at) + 4,
+                      height: v.min * PX - 8,
+                      backgroundColor: `color-mix(in oklab, ${column.color} 12%, var(--card))`,
+                    } as CSSProperties
+                  }
                 >
                   <span className="truncate text-sm font-semibold sm:text-base">{v.name}</span>
                   <span className="text-muted-foreground truncate text-sm">{v.service}</span>
