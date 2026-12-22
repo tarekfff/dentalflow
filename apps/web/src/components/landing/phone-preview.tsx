@@ -1,4 +1,7 @@
-import { BatteryFull, ChevronLeft, Mail, SignalHigh, Wifi } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowRight, CalendarClock, ChevronLeft, Copy, Mail } from "lucide-react";
+import { BAR_BUTTON, BookingBar, ROW, RoundIcon, RowContent, ServiceIcon } from "@/components/booking/parts";
+import { ClockScene, DoneMark } from "@/components/booking/scenes";
 import { LogoMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
@@ -12,116 +15,157 @@ const DAYS = [
   ["Mer", "6"],
   ["Jeu", "7"],
 ];
-const SLOTS = {
-  morning: ["09:00", "09:30", "10:15", "11:00", "11:30", "12:00"],
-  afternoon: ["14:00", "14:45", "15:30"],
-};
+const SLOTS = ["09:00", "09:30", "10:15", "11:00", "11:30", "12:00"];
+const PILL =
+  "bg-highlight text-highlight-foreground flex h-12 items-center justify-center gap-2 rounded-full font-medium";
 
-/** A still of the online booking page on a phone, and the reminder that follows. Decorative. */
+/**
+ * Two stills of the online booking on a phone, choosing a time then the confirmation, and the
+ * reminder that follows. Built from the booking pages' own parts. Decorative.
+ */
 export function PhonePreview() {
   return (
-    <div aria-hidden className="text-foreground relative mx-auto w-80 max-w-full text-start select-none lg:me-4">
-      {/* Side buttons: volume on one edge, power on the other. */}
-      <span className="absolute top-32 -left-[3px] h-8 w-1 rounded-l bg-[#59666a]" />
-      <span className="absolute top-44 -left-[3px] h-14 w-1 rounded-l bg-[#59666a]" />
-      <span className="absolute top-60 -left-[3px] h-14 w-1 rounded-l bg-[#59666a]" />
-      <span className="absolute top-48 -right-[3px] h-20 w-1 rounded-r bg-[#59666a]" />
-
-      <div className="shadow-raised rounded-[3.5rem] bg-linear-135 from-[#aab5b8] via-[#4c595d] to-[#8d999d] p-[3px]">
-        <div className="rounded-[3.32rem] bg-[#080c0d] p-[9px]">
-          <div className="bg-background relative flex h-[41.5rem] flex-col overflow-hidden rounded-[2.75rem]">
-            <div className="bg-ink text-ink-foreground rounded-b-3xl px-5 pb-5">
-              <div className="flex h-13 items-center justify-between px-2 pt-1 text-[0.8125rem] font-semibold tabular-nums">
-                9:41
-                <span className="absolute top-3 left-1/2 flex h-7 w-24 -translate-x-1/2 items-center justify-end rounded-full bg-black pe-2">
-                  <span className="size-3 rounded-full bg-[#101b2c] ring-1 ring-[#1f2d42]" />
-                </span>
-                <span className="flex items-center gap-1">
-                  <SignalHigh className="size-4" strokeWidth={2.75} />
-                  <Wifi className="size-3.5" strokeWidth={2.75} />
-                  <BatteryFull className="size-5" />
-                </span>
-              </div>
-              <div className="mt-3 flex items-center gap-3">
-                <span className="bg-ink-raised flex size-9 items-center justify-center rounded-full">
-                  <ChevronLeft className="size-5" />
-                </span>
-                <span className="grid flex-1">
-                  <span className="font-display font-bold">{l.clinic}</span>
-                  <span className="text-ink-muted text-xs">{t.booking.step(3, 4)}</span>
-                </span>
-                <LogoMark className="size-9 rounded-xl" />
-              </div>
-              <div className="mt-4 grid grid-cols-4 gap-1.5">
-                {[1, 2, 3, 4].map((step) => (
-                  <span key={step} className={cn("h-1 rounded-full", step < 4 ? "bg-highlight" : "bg-ink-raised")} />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-1 flex-col gap-4 px-5 pt-5">
-              <div>
-                <p className="font-display text-lg leading-snug font-bold text-balance">{t.booking.chooseSlot}</p>
-                <p className="text-muted-foreground mt-1 text-[0.8125rem]">{l.choice}</p>
-              </div>
-              <div className="grid grid-cols-5 gap-1.5">
-                {DAYS.map(([day, n]) => (
-                  <span
-                    key={day}
-                    className={cn(
-                      "bg-card shadow-surface text-muted-foreground flex flex-col items-center rounded-2xl py-2 text-[0.6875rem]",
-                      n === "6" && "bg-primary text-primary-foreground",
-                    )}
-                  >
-                    {day}
-                    <span className={cn("font-display text-foreground text-lg font-bold", n === "6" && "text-inherit")}>
-                      {n}
-                    </span>
-                  </span>
-                ))}
-              </div>
-              {(["morning", "afternoon"] as const).map((part) => (
-                <div key={part} className="grid gap-2">
-                  <span className="text-[0.8125rem] font-semibold">{t.booking[part]}</span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {SLOTS[part].map((slot) => (
-                      <span
-                        key={slot}
-                        className="bg-card shadow-surface relative rounded-xl py-2.5 text-center text-[0.8125rem] font-semibold tabular-nums"
-                      >
-                        {slot}
-                        {slot === "09:30" && (
-                          <>
-                            <span className="in-pop bg-primary text-primary-foreground absolute inset-0 rounded-xl py-2.5 [--wait:1100ms]">
-                              {slot}
-                            </span>
-                            {/* The finger: only seen while it taps. */}
-                            <span className="in-tap bg-highlight absolute inset-0 m-auto size-9 rounded-full opacity-0 [--wait:700ms]" />
-                          </>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              <span className="bg-highlight text-highlight-foreground mt-auto rounded-2xl py-3.5 text-center font-semibold">
-                {l.next}
-              </span>
-              <span className="bg-foreground mx-auto mb-2 h-1 w-28 rounded-full" />
-            </div>
-          </div>
+    <div
+      aria-hidden
+      className="text-foreground mx-auto flex w-full max-w-72 flex-col text-start [--muted-foreground:oklch(0.5_0.022_215)] select-none xl:max-w-none xl:flex-row xl:items-start xl:justify-between"
+    >
+      <Phone>
+        <Bar step={3} />
+        <ClockScene className="mt-3 h-24 shrink-0" />
+        <p className="font-display text-center text-xl leading-tight font-semibold text-balance">
+          {t.booking.chooseSlot}
+        </p>
+        <div className="mt-4 grid grid-cols-5 gap-1.5">
+          {DAYS.map(([day, n]) => (
+            <span
+              key={day}
+              className={cn(
+                "bg-card shadow-surface flex flex-col items-center rounded-xl py-1.5 text-[0.6875rem]",
+                n === "6" && "bg-primary text-primary-foreground",
+              )}
+            >
+              {day}
+              <span className="font-display text-base font-bold">{n}</span>
+            </span>
+          ))}
         </div>
-      </div>
+        <p className="mt-4 mb-2 text-xs font-semibold">{t.booking.morning}</p>
+        <div className="grid grid-cols-3 gap-2">
+          {SLOTS.map((slot) => (
+            <span
+              key={slot}
+              className="bg-card shadow-surface relative rounded-full py-2 text-center text-xs font-semibold tabular-nums"
+            >
+              {slot}
+              {slot === "09:30" && (
+                <>
+                  <span className="in-pop bg-primary text-primary-foreground absolute inset-0 rounded-full py-2 [--wait:1100ms]">
+                    {slot}
+                  </span>
+                  {/* The finger: only seen while it taps. */}
+                  <span className="in-tap bg-highlight absolute inset-0 m-auto size-9 rounded-full opacity-0 [--wait:700ms]" />
+                </>
+              )}
+            </span>
+          ))}
+        </div>
+        <span className={cn(PILL, "mt-auto")}>
+          {t.booking.next}
+          <ArrowRight className="size-4.5" />
+        </span>
+      </Phone>
 
-      <div className="in-drop bg-card shadow-raised relative mx-auto -mt-5 flex w-[calc(100%-1rem)] items-start gap-3 rounded-3xl p-4 [--wait:1700ms] xl:absolute xl:-start-59 xl:bottom-40 xl:mt-0 xl:w-67">
-        <span className="bg-highlight text-highlight-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl">
-          <Mail className="size-5" strokeWidth={2.25} />
-        </span>
-        <span className="grid min-w-0 gap-0.5">
-          <span className="text-muted-foreground text-xs">{l.reminder.from}</span>
-          <span className="leading-snug font-semibold">{l.reminder.title}</span>
-          <span className="text-muted-foreground text-sm">{l.reminder.text}</span>
-        </span>
+      <div className="flex flex-col xl:w-64">
+        <div className="in-drop bg-card shadow-raised relative mx-auto -mt-6 flex w-[calc(100%+1rem)] items-start gap-3 self-center rounded-3xl p-4 [--wait:1900ms] max-xl:-ms-2 xl:mt-0 xl:mb-6 xl:w-full">
+          <span className="bg-highlight text-highlight-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+            <Mail className="size-5" strokeWidth={2.25} />
+          </span>
+          <span className="grid min-w-0 gap-0.5">
+            <span className="text-muted-foreground text-xs">{l.reminder.from}</span>
+            <span className="text-sm leading-snug font-semibold text-balance">{l.reminder.title}</span>
+          </span>
+        </div>
+        <Phone className="max-xl:hidden">
+          <Bar />
+          <span className="in-pop mt-8 self-center [--wait:1500ms]">
+            <DoneMark />
+          </span>
+          <p className="font-display mt-3 text-center text-xl leading-tight font-semibold text-balance">
+            {t.booking.booked}
+          </p>
+          <div className="mt-6 grid gap-2.5 text-sm">
+            <span className={cn(ROW, "p-3")}>
+              <RowContent
+                arrow={false}
+                icon={
+                  <RoundIcon>
+                    <CalendarClock />
+                  </RoundIcon>
+                }
+                label={l.when}
+                value={l.time}
+              />
+            </span>
+            <span className={cn(ROW, "p-3")}>
+              <RowContent
+                arrow={false}
+                icon={<ServiceIcon name={l.service} />}
+                label={l.service}
+                value={t.setup.services.minutes(45)}
+              />
+            </span>
+          </div>
+          <span className={cn(PILL, "mt-auto")}>
+            {t.booking.copyLink}
+            <Copy className="size-4.5" />
+          </span>
+        </Phone>
+      </div>
+    </div>
+  );
+}
+
+function Bar({ step }: { step?: number }) {
+  return (
+    <div className="text-[0.8125rem] tracking-tight">
+      <BookingBar
+        title={<span className="truncate font-semibold">{l.clinic}</span>}
+        step={step}
+        steps={4}
+        start={
+          step ? (
+            <span className={cn(BAR_BUTTON, "size-9")}>
+              <ChevronLeft className="size-4.5" />
+            </span>
+          ) : null
+        }
+        end={<LogoMark className="size-9 rounded-full" />}
+      />
+    </div>
+  );
+}
+
+/** A slim phone: thin dark edge, status bar, home line. */
+function Phone({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "shadow-raised w-full rounded-[2.75rem] bg-[#0b1113] p-1.5 ring-1 ring-[#7d8b8f] xl:w-64",
+        className,
+      )}
+    >
+      <div className="bg-muted flex h-[36rem] flex-col overflow-hidden rounded-[2.4rem] px-4 pb-2">
+        <div className="flex h-11 shrink-0 items-center justify-between px-2.5 pt-1 text-xs font-semibold tabular-nums">
+          9:41
+          <svg viewBox="0 0 58 12" className="h-3" fill="currentColor">
+            <path d="M0 8h3v4H0zM4.5 6h3v6h-3zM9 3h3v9H9zM13.5 0h3v12h-3z" />
+            <path d="M27.5 2c2.8 0 5.3 1.1 7.1 3l1.3-1.400A11.8 11.8 0 0 0 27.5 0c-3.3 0-6.3 1.3-8.4 3.600L20.4 5a9.9 9.9 0 0 1 7.1-3Zm0 4.200c1.6 0 3 .6 4.1 1.700l1.4-1.400a7.8 7.8 0 0 0-11 0l1.4 1.400a5.8 5.8 0 0 1 4.1-1.700Zm0 5.8 2.6-2.700a3.7 3.7 0 0 0-5.2 0Z" />
+            <rect x="40" width="15" height="12" rx="3" />
+            <rect x="56" y="4" width="2" height="4" rx="1" />
+          </svg>
+        </div>
+        {children}
+        <span className="bg-foreground mx-auto mt-3 h-1 w-24 shrink-0 rounded-full" />
       </div>
     </div>
   );

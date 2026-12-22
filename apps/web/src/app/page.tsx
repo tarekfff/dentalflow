@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { CallListPreview } from "@/components/landing/call-list-preview";
-import { DayPreview } from "@/components/landing/day-preview";
+import { CalendarPreview } from "@/components/landing/calendar-preview";
 import { PhonePreview } from "@/components/landing/phone-preview";
 import { RevealOnScroll } from "@/components/landing/reveal-on-scroll";
 import { StartSteps } from "@/components/landing/start-steps";
@@ -157,7 +157,7 @@ function Agenda() {
         <Lead>{l.agenda.text}</Lead>
       </div>
       <div data-reveal data-from="zoom" className="mt-12 md:mt-16">
-        <DayPreview />
+        <CalendarPreview />
       </div>
       <p className="text-muted-foreground mt-5 text-center text-sm">{l.agenda.sample}</p>
       <ul className="mt-14 grid gap-6 md:mt-20 md:grid-cols-3">
@@ -225,7 +225,7 @@ function Feature({
 
 function Booking() {
   return (
-    <Band id="reservation" className="bg-accent">
+    <Band id="reservation" className="bg-[oklch(0.905_0.04_192)] [--muted-foreground:oklch(0.4_0.03_212)]">
       <Feature {...l.booking} picture={<PhonePreview />} />
     </Band>
   );

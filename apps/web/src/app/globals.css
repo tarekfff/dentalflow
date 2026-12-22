@@ -191,7 +191,34 @@
   --fc-classic-faint-foreground: var(--muted-foreground);
   --fc-classic-border: var(--border);
   --fc-classic-strong-border: var(--input);
-  --fc-classic-today: color-mix(in oklab, var(--primary) 6%, transparent);
+  --fc-classic-today: transparent;
   --fc-classic-highlight: color-mix(in oklab, var(--primary) 14%, transparent);
   --fc-classic-now: var(--highlight);
+  --fc-classic-now-line-width: 2px;
+  --fc-classic-event-radius: 0.75rem;
+  --fc-classic-event-padding: 0;
+  --fc-classic-event-margin-inline: 4px;
+  --fc-classic-event-margin-bottom: 2px;
+  --fc-classic-slot-header-font-size: 0.8125rem;
+}
+/* Only the hours keep a line; closed time is a quiet ground. */
+[data-testid="week-view"] .week-quarter {
+  border-color: transparent;
+}
+[data-testid="week-view"] .week-closed {
+  background: var(--muted);
+}
+[data-testid="week-view"] .week-today {
+  background: linear-gradient(var(--card), var(--accent));
+  box-shadow: inset 0 -2px var(--primary);
+}
+[data-testid="week-view"] .week-now::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--highlight);
 }

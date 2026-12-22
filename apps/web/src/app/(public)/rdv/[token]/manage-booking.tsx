@@ -3,12 +3,15 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CheckCircle2, Copy, XCircle } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, Copy, UserRound, X } from "lucide-react";
 import type { FreeSlotDto, PublicBookingDto } from "@dentalflow/validation";
+import { BookingBar, ROW, RoundIcon, RowContent, ServiceIcon, WIDE_BUTTON } from "@/components/booking/parts";
+import { ClockScene, DoneMark } from "@/components/booking/scenes";
+import { LogoMark } from "@/components/logo";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormError } from "@/components/form-field";
+import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/dates";
 import { t } from "@/i18n/fr";
 import { STATUS_BADGE } from "../../../(dashboard)/appointments/status-style";
@@ -49,140 +52,170 @@ export function ManageBooking({
       router.refresh();
     });
 
+  const fresh = isNew && !cancelled;
+  const outline = cn(WIDE_BUTTON, "border-primary/40 bg-transparent shadow-none");
+
   return (
     <>
-      {isNew && !cancelled ? (
-        <div className="grid gap-3 rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-950 shadow-raised dark:bg-emerald-950 dark:text-emerald-100">
-          <p className="font-display flex items-center gap-2 text-lg font-bold">
-            <CheckCircle2 className="size-6 text-emerald-600 dark:text-emerald-400" />
-            {t.booking.booked}
-          </p>
-          <p>{t.booking.bookedHint}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-fit"
-            onClick={async () => {
-              const url = window.location.href.replace(/\?.*$/, "");
-              await navigator.clipboard?.writeText(url).catch(() => undefined);
-              setCopied(true);
-            }}
-          >
-            <Copy />
-            {copied ? t.booking.copied : t.booking.copyLink}
-          </Button>
-        </div>
-      ) : null}
+      <BookingBar
+        title={<span className="line-clamp-2 leading-snug font-semibold text-balance">{booking.clinic.name}</span>}
+        end={<LogoMark className="size-10 rounded-full" />}
+      />
       {notice ? (
         <p
           role="status"
-          className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+          className="rounded-2xl bg-emerald-100 px-4 py-3 text-center text-sm font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
         >
           {notice}
         </p>
       ) : null}
       <FormError message={error} />
 
-      <Card data-testid="booking-details">
-        <CardHeader>
-          <CardTitle className="text-lg">{t.booking.manageTitle}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-3.5 text-sm">
-            <Row label={t.booking.when}>
-              <span className="inline-block font-semibold first-letter:uppercase">
-                {new Date(booking.startsAt).toLocaleDateString("fr-DZ", {
-                  timeZone: tz,
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}{" "}
-                · {formatTime(booking.startsAt, tz)}
-              </span>
-            </Row>
-            <Row label={t.booking.service}>{booking.service.name}</Row>
-            <Row label={t.booking.dentist}>{booking.dentist.displayName}</Row>
-            <Row label={t.booking.clinic}>{booking.clinic.name}</Row>
-            <Row label={t.booking.statusLabel}>
-              <StatusPill className={STATUS_BADGE[booking.status]}>{t.calendar.statuses[booking.status]}</StatusPill>
-            </Row>
-          </dl>
-        </CardContent>
-      </Card>
+      <section className="grid gap-6" data-testid="booking-details">
+        <div className="grid justify-items-center gap-2 text-center">
+          {fresh ? <DoneMark /> : <ClockScene />}
+          <h1 className="mt-1 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+            {fresh ? t.booking.booked : t.booking.manageTitle}
+          </h1>
+          <StatusPill className={STATUS_BADGE[booking.status]}>{t.calendar.statuses[booking.status]}</StatusPill>
+          {fresh ? <p className="text-muted-foreground text-sm text-balance">{t.booking.bookedHint}</p> : null}
+        </div>
+        <ul className="grid gap-2.5">
+          <li className={ROW}>
+            <RowContent
+              arrow={false}
+              icon={
+                <RoundIcon>
+                  <CalendarClock />
+                </RoundIcon>
+              }
+              label={
+                <span className="inline-block first-letter:uppercase">
+                  {new Date(booking.startsAt).toLocaleDateString("fr-DZ", {
+                    timeZone: tz,
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </span>
+              }
+              value={`${formatTime(booking.startsAt, tz)} - ${formatTime(booking.endsAt, tz)}`}
+            />
+          </li>
+          <li className={ROW}>
+            <RowContent
+              arrow={false}
+              icon={<ServiceIcon name={booking.service.name} />}
+              label={booking.service.name}
+              value={t.setup.services.minutes(booking.service.durationMinutes)}
+            />
+          </li>
+          <li className={ROW}>
+            <RowContent
+              arrow={false}
+              icon={
+                <RoundIcon>
+                  <UserRound />
+                </RoundIcon>
+              }
+              label={booking.dentist.displayName}
+              value={booking.clinic.name}
+            />
+          </li>
+        </ul>
+      </section>
 
       {cancelled ? (
-        <div className="grid gap-3 text-center text-sm">
+        <div className="grid gap-4 text-center">
           <p className="text-muted-foreground">{t.booking.cancelled}</p>
-          <Button asChild variant="outline">
-            <Link href={`/book/${booking.clinic.slug}`}>{t.booking.bookAgain}</Link>
+          <Button asChild variant="highlight" className={WIDE_BUTTON}>
+            <Link href={`/book/${booking.clinic.slug}`}>
+              {t.booking.bookAgain}
+              <ArrowRight className="size-5 rtl:rotate-180" />
+            </Link>
           </Button>
         </div>
-      ) : !booking.canChange ? (
-        <p className="text-muted-foreground text-center text-sm">{t.booking.tooLate}</p>
       ) : mode === "view" ? (
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" size="lg" onClick={() => setMode("reschedule")}>
-            <CalendarClock />
-            {t.booking.reschedule}
-          </Button>
-          <Button variant="outline" size="lg" className="text-destructive" onClick={() => setMode("cancel")}>
-            <XCircle />
-            {t.booking.cancel}
-          </Button>
-        </div>
-      ) : mode === "cancel" ? (
-        <Card>
-          <CardContent className="grid gap-3 text-sm">
-            <p>{t.booking.cancelConfirm}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" onClick={() => setMode("view")}>
-                {t.booking.keep}
-              </Button>
-              <Button variant="destructive" disabled={pending} onClick={() => run(() => cancelBookingAction(token))}>
-                {t.booking.confirmCancel}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="grid gap-4">
-            <h2 className="text-lg font-bold tracking-tight">{t.booking.rescheduleTitle}</h2>
-            <SlotPicker
-              slug={booking.clinic.slug}
-              serviceId={booking.service.id}
-              dentistId={booking.dentist.id}
-              today={today}
-              timeZone={tz}
-              selected={slot}
-              onSelect={setSlot}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" onClick={() => setMode("view")}>
-                {t.booking.back}
+        <div className="grid gap-2.5">
+          {fresh ? (
+            <Button
+              variant="highlight"
+              className={WIDE_BUTTON}
+              onClick={async () => {
+                const url = window.location.href.replace(/\?.*$/, "");
+                await navigator.clipboard?.writeText(url).catch(() => undefined);
+                setCopied(true);
+              }}
+            >
+              {copied ? t.booking.copied : t.booking.copyLink}
+              {copied ? <Check className="size-5" /> : <Copy className="size-5" />}
+            </Button>
+          ) : null}
+          {booking.canChange ? (
+            <>
+              <Button variant="outline" className={outline} onClick={() => setMode("reschedule")}>
+                <CalendarClock className="size-5" />
+                {t.booking.reschedule}
               </Button>
               <Button
-                disabled={!slot || pending}
-                onClick={() =>
-                  slot && run(() => rescheduleBookingAction(token, { startsAt: slot.startsAt }), t.booking.rescheduled)
-                }
+                variant="ghost"
+                className={cn(WIDE_BUTTON, "text-destructive hover:text-destructive")}
+                onClick={() => setMode("cancel")}
               >
-                {t.booking.confirmReschedule}
+                <X className="size-5" />
+                {t.booking.cancel}
               </Button>
-            </div>
-          </CardContent>
-        </Card>
+            </>
+          ) : (
+            <p className="text-muted-foreground text-center text-sm">{t.booking.tooLate}</p>
+          )}
+        </div>
+      ) : mode === "cancel" ? (
+        <div className="bg-card shadow-surface grid gap-2.5 rounded-3xl p-5 text-center">
+          <p className="mb-2 text-lg font-semibold text-balance">{t.booking.cancelConfirm}</p>
+          <Button
+            variant="destructive"
+            className={WIDE_BUTTON}
+            disabled={pending}
+            onClick={() => run(() => cancelBookingAction(token))}
+          >
+            {t.booking.confirmCancel}
+          </Button>
+          <Button variant="outline" className={outline} onClick={() => setMode("view")}>
+            {t.booking.keep}
+          </Button>
+        </div>
+      ) : (
+        <section className="grid gap-5">
+          <h2 className="text-center text-xl font-semibold tracking-tight">{t.booking.rescheduleTitle}</h2>
+          <SlotPicker
+            slug={booking.clinic.slug}
+            serviceId={booking.service.id}
+            dentistId={booking.dentist.id}
+            today={today}
+            timeZone={tz}
+            selected={slot}
+            onSelect={setSlot}
+          />
+          <div className="grid gap-2.5">
+            <Button
+              variant="highlight"
+              className={WIDE_BUTTON}
+              disabled={!slot || pending}
+              onClick={() =>
+                slot && run(() => rescheduleBookingAction(token, { startsAt: slot.startsAt }), t.booking.rescheduled)
+              }
+            >
+              {t.booking.confirmReschedule}
+              <Check className="size-5" />
+            </Button>
+            <Button variant="outline" className={outline} onClick={() => setMode("view")}>
+              {t.booking.back}
+            </Button>
+          </div>
+        </section>
       )}
     </>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-end">{children}</dd>
-    </div>
   );
 }

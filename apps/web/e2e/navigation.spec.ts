@@ -31,7 +31,7 @@ test("the home page hints at scrolling and brings each part in as it is reached"
   const hint = page.getByRole("link", { name: "Faites défiler pour découvrir" });
   await expect(hint).toBeInViewport();
   await hint.click();
-  await expect(page.getByRole("heading", { name: "Toute la journée sur un seul écran" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Toute la semaine sur un seul écran" })).toBeInViewport();
 
   await steps.scrollIntoViewIfNeeded();
   await expect(steps).toHaveAttribute("data-reveal", "shown");

@@ -56,9 +56,9 @@ export function SlotPicker({
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <div
-        className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6"
+        className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-1 pb-3"
         role="listbox"
         aria-label={t.booking.when}
       >
@@ -82,10 +82,8 @@ export function SlotPicker({
               data-date={day}
               onClick={() => setDate(day)}
               className={cn(
-                "bg-card flex w-16 shrink-0 snap-start flex-col items-center rounded-xl border py-2.5 text-sm transition-colors",
-                active
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "hover:border-primary/50 hover:bg-accent/60",
+                "bg-card shadow-surface focus-visible:ring-ring/50 flex w-15 shrink-0 snap-start flex-col items-center rounded-2xl py-2.5 text-sm transition-colors outline-none focus-visible:ring-[3px]",
+                active ? "bg-primary text-primary-foreground" : "hover:bg-accent",
                 isoWeekday(day) === 5 && !active && "text-muted-foreground",
               )}
             >
@@ -107,8 +105,8 @@ export function SlotPicker({
             .filter((g) => g.items.length > 0)
             .map((group) => (
               <div key={group.label} className="grid gap-2">
-                <p className="text-muted-foreground text-sm font-medium">{group.label}</p>
-                <div className="grid grid-cols-3 gap-2 min-[380px]:grid-cols-4 sm:grid-cols-5">
+                <p className="text-sm font-semibold">{group.label}</p>
+                <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4">
                   {group.items.map((slot) => (
                     <button
                       key={slot.startsAt}
@@ -116,10 +114,8 @@ export function SlotPicker({
                       aria-pressed={selected?.startsAt === slot.startsAt}
                       onClick={() => onSelect(slot)}
                       className={cn(
-                        "bg-card rounded-lg border py-2.5 text-sm transition-colors font-medium tabular-nums",
-                        selected?.startsAt === slot.startsAt
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "hover:border-primary/50 hover:bg-accent/60",
+                        "bg-card shadow-surface focus-visible:ring-ring/50 h-11 rounded-full text-sm font-semibold tabular-nums transition-colors outline-none focus-visible:ring-[3px]",
+                        selected?.startsAt === slot.startsAt ? "bg-primary text-primary-foreground" : "hover:bg-accent",
                       )}
                     >
                       {formatTime(slot.startsAt, timeZone)}

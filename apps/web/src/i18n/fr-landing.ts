@@ -13,9 +13,10 @@ export const landing = {
     scroll: "Faites défiler pour découvrir",
   },
   agenda: {
-    title: "Toute la journée sur un seul écran",
-    text: "Chaque dentiste a sa colonne. L'accueil voit qui arrive, qui attend et où il reste de la place.",
+    title: "Toute la semaine sur un seul écran",
+    text: "Chaque soin a sa couleur. L'accueil voit qui arrive, qui attend et où il reste de la place.",
     sample: "Exemple avec des données fictives.",
+    month: "Janvier 2027",
     points: [
       { title: "Déplacez en un geste", text: "Glissez un rendez-vous vers une autre heure ou un autre dentiste." },
       { title: "Aucun doublon", text: "Un créneau pris est bloqué partout, à l'accueil comme en ligne." },
@@ -33,8 +34,9 @@ export const landing = {
     ],
     phone: {
       clinic: "Cabinet El Djazair",
-      choice: "Détartrage avec Dr Benali, 45\u00a0min",
-      next: "Continuer",
+      when: "Mercredi 6 janvier",
+      time: "09:30 - 10:15",
+      service: "Détartrage",
       reminder: {
         from: "Rappel par e-mail",
         title: "Votre rendez-vous est demain à 09:30",

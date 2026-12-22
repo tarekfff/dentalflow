@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { DayPreview } from "@/components/landing/day-preview";
+import { CalendarPreview } from "@/components/landing/calendar-preview";
 import { t } from "@/i18n/fr";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <p className="text-ink-muted text-lg">{t.auth.asideText}</p>
         </div>
         <div className="w-[52rem]">
-          <DayPreview className="rounded-e-none rounded-b-none border-b-0" />
+          <CalendarPreview className="rounded-e-none rounded-b-none border-b-0" />
         </div>
       </aside>
     </div>

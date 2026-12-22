@@ -17,6 +17,8 @@ test("a patient books online on a phone, then reschedules and cancels with the l
   const slots = page.getByTestId("public-slots");
   await slots.getByRole("button", { name: "09:00" }).click();
 
+  await page.getByRole("button", { name: /^Continuer/ }).click();
+
   await expect(page.getByText("Étape 4 sur 4")).toBeVisible();
   await expect(page.getByTestId("booking-summary")).toContainText("09:00");
   await page.getByRole("button", { name: "Confirmer le rendez-vous" }).click();

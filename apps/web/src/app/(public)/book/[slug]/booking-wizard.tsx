@@ -4,16 +4,27 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, CalendarX, Check, ChevronRight, Clock, UserRound } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarX, Check, ChevronLeft, UserRound } from "lucide-react";
 import { contactChannelSchema, patientSchema, type FreeSlotDto, type PublicClinicDto } from "@dentalflow/validation";
 import type { z } from "zod";
+import {
+  BAR_BUTTON,
+  BookingBar,
+  ROW,
+  RoundIcon,
+  RowContent,
+  ServiceIcon,
+  WIDE_BUTTON,
+} from "@/components/booking/parts";
+import { BrushScene, ClockScene, DentistScene } from "@/components/booking/scenes";
+import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { PersonAvatar } from "@/components/person-avatar";
-import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
+import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/dates";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
@@ -50,6 +61,20 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
   const service = clinic.services.find((s) => s.id === serviceId);
   const slotDentist = clinic.dentists.find((d) => d.id === slot?.dentistId);
 
+  const go = (next: number) => {
+    setStep(next);
+    window.scrollTo({ top: 0 });
+  };
+  const slotText = (style: "short" | "long") =>
+    slot
+      ? `${new Date(slot.startsAt).toLocaleDateString("fr-DZ", {
+          timeZone: clinic.timezone,
+          weekday: style,
+          day: "numeric",
+          month: style,
+        })} à ${formatTime(slot.startsAt, clinic.timezone)}`
+      : "";
+
   const onSubmit = form.handleSubmit((values) =>
     startTransition(async () => {
       if (!slot || !serviceId) return;
@@ -64,198 +89,219 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
       setError(result.error);
       if (result.error === t.booking.slotTaken) {
         setSlot(null);
-        setStep(3);
+        go(3);
       }
     }),
   );
 
   if (clinic.services.length === 0 || clinic.dentists.length === 0) {
     return (
-      <Header clinic={clinic}>
-        <Card>
+      <>
+        <BookingBar title={<ClinicTitle name={clinic.name} />} end={<LogoMark className="size-10 rounded-full" />} />
+        <div className="bg-card shadow-surface rounded-3xl">
           <EmptyState icon={CalendarX}>{t.booking.noServices}</EmptyState>
-        </Card>
-      </Header>
+        </div>
+      </>
     );
   }
 
   return (
-    <Header clinic={clinic}>
-      <Card className="shadow-raised">
-        <CardContent className="grid gap-5">
-          <div className="flex min-h-8 items-center justify-between text-sm">
-            {step > 1 ? (
-              <Button variant="ghost" size="sm" className="-ms-2" onClick={() => setStep(step - 1)}>
-                <ArrowLeft className="rtl:rotate-180" />
-                {t.booking.back}
-              </Button>
-            ) : null}
-            <span className="text-muted-foreground">{t.booking.step(step, STEPS)}</span>
-          </div>
-          <div className="bg-secondary h-1.5 overflow-hidden rounded-full" aria-hidden>
-            <div className="bg-primary h-full transition-all" style={{ width: `${(step / STEPS) * 100}%` }} />
-          </div>
-          <FormError message={error} />
-
-          {step === 1 ? (
-            <Section title={t.booking.chooseService}>
-              {clinic.services.map((s) => (
-                <Choice
-                  key={s.id}
-                  title={s.name}
-                  detail={t.setup.services.minutes(s.durationMinutes)}
-                  onClick={() => {
-                    setServiceId(s.id);
-                    setSlot(null);
-                    setStep(2);
-                  }}
-                />
-              ))}
-            </Section>
-          ) : null}
-
-          {step === 2 ? (
-            <Section title={t.booking.chooseDentist}>
-              <Choice
-                icon={<UserRound className="size-4.5" />}
-                title={t.booking.anyDentist}
-                detail={t.booking.anyDentistHint}
-                onClick={() => {
-                  setDentistId(null);
-                  setSlot(null);
-                  setStep(3);
-                }}
-              />
-              {clinic.dentists.map((d) => (
-                <Choice
-                  key={d.id}
-                  icon={<PersonAvatar name={d.displayName} color={d.color} className="size-10" />}
-                  title={d.displayName}
-                  onClick={() => {
-                    setDentistId(d.id);
-                    setSlot(null);
-                    setStep(3);
-                  }}
-                />
-              ))}
-            </Section>
-          ) : null}
-
-          {step === 3 && serviceId ? (
-            <Section title={t.booking.chooseSlot}>
-              <SlotPicker
-                slug={clinic.slug}
-                serviceId={serviceId}
-                dentistId={dentistId}
-                today={today}
-                timeZone={clinic.timezone}
-                selected={slot}
-                onSelect={(next) => {
-                  setSlot(next);
-                  setError(undefined);
-                  setStep(4);
-                }}
-              />
-            </Section>
-          ) : null}
-
-          {step === 4 && slot && service ? (
-            <Section title={t.booking.yourDetails}>
-              <div className="bg-accent rounded-xl p-4" data-testid="booking-summary">
-                <div className="grid gap-1 text-sm">
-                  <p className="text-base font-semibold">{service.name}</p>
-                  <p className="text-muted-foreground flex items-center gap-2">
-                    <Clock className="size-4" />
-                    <span className="inline-block first-letter:uppercase">
-                      {new Date(slot.startsAt).toLocaleDateString("fr-DZ", {
-                        timeZone: clinic.timezone,
-                        weekday: "long",
-                        day: "numeric",
-                        month: "long",
-                      })}
-                    </span>
-                    · {formatTime(slot.startsAt, clinic.timezone)}
-                  </p>
-                  {slotDentist ? (
-                    <p className="text-muted-foreground">{t.booking.with(slotDentist.displayName)}</p>
-                  ) : null}
-                </div>
-              </div>
-              <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    id={`${uid}-first`}
-                    label={t.patients.firstName}
-                    autoComplete="given-name"
-                    error={errors.firstName}
-                    {...form.register("firstName")}
-                  />
-                  <FormField
-                    id={`${uid}-last`}
-                    label={t.patients.lastName}
-                    autoComplete="family-name"
-                    error={errors.lastName}
-                    {...form.register("lastName")}
-                  />
-                </div>
-                <FormField
-                  id={`${uid}-phone`}
-                  type="tel"
-                  inputMode="tel"
-                  label={t.patients.phone}
-                  hint={t.patients.phoneHint}
-                  autoComplete="tel"
-                  error={errors.phone}
-                  {...form.register("phone")}
-                />
-                <FormField
-                  id={`${uid}-email`}
-                  type="email"
-                  label={`${t.patients.email} (facultatif)`}
-                  autoComplete="email"
-                  error={errors.email}
-                  {...form.register("email")}
-                />
-                <div className="grid gap-2">
-                  <Label htmlFor={`${uid}-channel`}>{t.patients.preferredChannel}</Label>
-                  <NativeSelect id={`${uid}-channel`} {...form.register("preferredChannel")}>
-                    {contactChannelSchema.options.map((c) => (
-                      <option key={c} value={c}>
-                        {t.patients.channels[c]}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </div>
-                <Button type="submit" size="lg" disabled={pending}>
-                  <Check />
-                  {t.booking.confirm}
-                </Button>
-                <p className="text-muted-foreground text-center text-xs">{t.booking.privacy}</p>
-              </form>
-            </Section>
-          ) : null}
-        </CardContent>
-      </Card>
-    </Header>
-  );
-}
-
-function Header({ clinic, children }: { clinic: PublicClinicDto; children: React.ReactNode }) {
-  return (
     <>
-      <div className="text-ink-foreground grid gap-1.5 px-1 pb-2">
-        <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{clinic.name}</h1>
-        <p className="text-ink-muted">{t.booking.subtitle}</p>
-      </div>
-      {children}
+      <BookingBar
+        title={<ClinicTitle name={clinic.name} />}
+        step={step}
+        steps={STEPS}
+        start={
+          step > 1 ? (
+            <button type="button" className={BAR_BUTTON} aria-label={t.booking.back} onClick={() => go(step - 1)}>
+              <ChevronLeft className="size-5 rtl:rotate-180" />
+            </button>
+          ) : null
+        }
+        end={<LogoMark className="size-10 rounded-full" />}
+      />
+      <FormError message={error} />
+
+      {step === 1 ? (
+        <Screen scene={<BrushScene />} title={t.booking.chooseService} text={t.booking.subtitle}>
+          <div className="grid gap-2.5">
+            {clinic.services.map((s) => (
+              <Choice
+                key={s.id}
+                icon={<ServiceIcon name={s.name} />}
+                title={s.name}
+                detail={t.setup.services.minutes(s.durationMinutes)}
+                onClick={() => {
+                  setServiceId(s.id);
+                  setSlot(null);
+                  go(2);
+                }}
+              />
+            ))}
+          </div>
+        </Screen>
+      ) : null}
+
+      {step === 2 ? (
+        <Screen scene={<DentistScene />} title={t.booking.chooseDentist}>
+          <div className="grid gap-2.5">
+            <Choice
+              icon={
+                <RoundIcon>
+                  <UserRound />
+                </RoundIcon>
+              }
+              title={t.booking.anyDentist}
+              detail={t.booking.anyDentistHint}
+              onClick={() => {
+                setDentistId(null);
+                setSlot(null);
+                go(3);
+              }}
+            />
+            {clinic.dentists.map((d) => (
+              <Choice
+                key={d.id}
+                icon={<PersonAvatar name={d.displayName} color={d.color} className="size-11 text-sm" />}
+                title={d.displayName}
+                onClick={() => {
+                  setDentistId(d.id);
+                  setSlot(null);
+                  go(3);
+                }}
+              />
+            ))}
+          </div>
+        </Screen>
+      ) : null}
+
+      {step === 3 && serviceId ? (
+        <Screen scene={<ClockScene className="h-28" />} title={t.booking.chooseSlot} text={service?.name}>
+          <SlotPicker
+            slug={clinic.slug}
+            serviceId={serviceId}
+            dentistId={dentistId}
+            today={today}
+            timeZone={clinic.timezone}
+            selected={slot}
+            onSelect={(next) => {
+              setSlot(next);
+              setError(undefined);
+            }}
+          />
+          <div className="from-muted via-muted sticky bottom-0 -mx-4 bg-linear-to-t to-transparent px-4 pt-8 pb-4">
+            <Button variant="highlight" className={WIDE_BUTTON} disabled={!slot} onClick={() => go(4)}>
+              {slot ? `${t.booking.next}, ${slotText("short")}` : t.booking.next}
+              <ArrowRight className="size-5 rtl:rotate-180" />
+            </Button>
+          </div>
+        </Screen>
+      ) : null}
+
+      {step === 4 && slot && service ? (
+        <Screen title={t.booking.yourDetails}>
+          <div className="grid gap-2.5" data-testid="booking-summary">
+            <Choice
+              icon={
+                <RoundIcon>
+                  <CalendarClock />
+                </RoundIcon>
+              }
+              title={<span className="inline-block first-letter:uppercase">{slotText("long")}</span>}
+              detail={slotDentist ? t.booking.with(slotDentist.displayName) : undefined}
+              onClick={() => go(3)}
+            />
+            <Choice
+              icon={<ServiceIcon name={service.name} />}
+              title={service.name}
+              detail={t.setup.services.minutes(service.durationMinutes)}
+              onClick={() => go(1)}
+            />
+          </div>
+          <form method="post" onSubmit={onSubmit} noValidate className="grid gap-5">
+            <div className="bg-card shadow-surface grid gap-4 rounded-3xl p-5">
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  id={`${uid}-first`}
+                  label={t.patients.firstName}
+                  autoComplete="given-name"
+                  error={errors.firstName}
+                  {...form.register("firstName")}
+                />
+                <FormField
+                  id={`${uid}-last`}
+                  label={t.patients.lastName}
+                  autoComplete="family-name"
+                  error={errors.lastName}
+                  {...form.register("lastName")}
+                />
+              </div>
+              <FormField
+                id={`${uid}-phone`}
+                type="tel"
+                inputMode="tel"
+                label={t.patients.phone}
+                hint={t.patients.phoneHint}
+                autoComplete="tel"
+                error={errors.phone}
+                {...form.register("phone")}
+              />
+              <FormField
+                id={`${uid}-email`}
+                type="email"
+                label={`${t.patients.email} (facultatif)`}
+                autoComplete="email"
+                error={errors.email}
+                {...form.register("email")}
+              />
+              <div className="grid gap-2">
+                <Label htmlFor={`${uid}-channel`}>{t.patients.preferredChannel}</Label>
+                <NativeSelect id={`${uid}-channel`} {...form.register("preferredChannel")}>
+                  {contactChannelSchema.options.map((c) => (
+                    <option key={c} value={c}>
+                      {t.patients.channels[c]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            </div>
+            <div className="grid gap-3">
+              <Button type="submit" variant="highlight" className={WIDE_BUTTON} disabled={pending}>
+                {t.booking.confirm}
+                <Check className="size-5" />
+              </Button>
+              <p className="text-muted-foreground text-center text-xs text-balance">{t.booking.privacy}</p>
+            </div>
+          </form>
+        </Screen>
+      ) : null}
     </>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function ClinicTitle({ name }: { name: string }) {
+  return <h1 className="line-clamp-2 leading-snug font-semibold text-balance">{name}</h1>;
+}
+
+/** One question per screen: a picture, the question, then the answers. */
+function Screen({
+  scene,
+  title,
+  text,
+  children,
+}: {
+  scene?: React.ReactNode;
+  title: string;
+  text?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="grid gap-3">
-      <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+    <section className="grid gap-6">
+      <div className="grid gap-2 text-center">
+        {scene}
+        <h2 className="mt-1 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{title}</h2>
+        {text ? <p className="text-muted-foreground">{text}</p> : null}
+      </div>
       {children}
     </section>
   );
@@ -267,8 +313,8 @@ function Choice({
   detail,
   onClick,
 }: {
-  icon?: React.ReactNode;
-  title: string;
+  icon: React.ReactNode;
+  title: React.ReactNode;
   detail?: string;
   onClick: () => void;
 }) {
@@ -276,18 +322,12 @@ function Choice({
     <button
       type="button"
       onClick={onClick}
-      className="hover:border-primary/50 hover:bg-accent/60 focus-visible:ring-ring/50 flex w-full items-center gap-3.5 rounded-xl border p-3.5 text-start transition-colors outline-none focus-visible:ring-[3px]"
+      className={cn(
+        ROW,
+        "hover:shadow-raised focus-visible:ring-ring/50 transition-shadow outline-none focus-visible:ring-[3px]",
+      )}
     >
-      {icon ? (
-        <span className="bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
-          {icon}
-        </span>
-      ) : null}
-      <span className="grid flex-1 gap-0.5">
-        <span className="font-medium">{title}</span>
-        {detail ? <span className="text-muted-foreground text-sm">{detail}</span> : null}
-      </span>
-      <ChevronRight className="text-muted-foreground size-4 rtl:rotate-180" />
+      <RowContent icon={icon} label={title} value={detail} />
     </button>
   );
 }

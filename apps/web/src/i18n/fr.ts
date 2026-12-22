@@ -303,6 +303,7 @@ export const fr = {
     subtitle: "Réservez en ligne en moins d'une minute.",
     step: (n: number, total: number) => `Étape ${n} sur ${total}`,
     back: "Retour",
+    next: "Continuer",
     chooseService: "Choisissez un soin",
     chooseDentist: "Choisissez un dentiste",
     anyDentist: "Peu importe",
