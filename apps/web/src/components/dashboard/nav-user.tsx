@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronsUpDown, LogOut } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/person-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,22 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { t } from "@/i18n/fr";
-
-export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join("");
-}
 
 export function NavUser({ name, email, role }: { name: string; email: string; role: string }) {
   const { isMobile } = useSidebar();
@@ -34,19 +20,13 @@ export function NavUser({ name, email, role }: { name: string; email: string; ro
       <SidebarMenuItem>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="data-[state=open]:bg-sidebar-accent"
-              data-testid="user-menu"
-            >
-              <Avatar className="size-8 rounded-lg">
-                <AvatarFallback className="rounded-lg">{initials(name)}</AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{name}</span>
-                <span className="text-muted-foreground truncate text-xs">{role}</span>
+            <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent" data-testid="user-menu">
+              <PersonAvatar name={name} className="bg-sidebar-accent text-sidebar-accent-foreground size-8" />
+              <div className="grid flex-1 text-start text-sm leading-tight">
+                <span className="truncate text-sidebar-accent-foreground font-medium">{name}</span>
+                <span className="truncate text-xs opacity-75">{role}</span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4" />
+              <ChevronsUpDown className="ms-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent

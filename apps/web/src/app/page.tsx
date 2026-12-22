@@ -1,6 +1,305 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { CallListPreview } from "@/components/landing/call-list-preview";
+import { CalendarPreview } from "@/components/landing/calendar-preview";
+import { PhonePreview } from "@/components/landing/phone-preview";
+import { RevealOnScroll } from "@/components/landing/reveal-on-scroll";
+import { StartSteps } from "@/components/landing/start-steps";
+import { ClockToothIcon, MoveToothIcon, ShieldToothIcon } from "@/components/landing/tooth-icons";
+import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { t } from "@/i18n/fr";
+import "./landing.css";
 
-// The proxy sends people to /login or /overview before this renders.
+const l = t.landing;
+
+export const metadata: Metadata = {
+  title: { absolute: l.metaTitle },
+  description: l.metaDescription,
+};
+
+/**
+ * Public home page: one message on the first screen, then one idea per section.
+ * The proxy sends logged-in people straight to /overview.
+ */
 export default function Home() {
-  redirect("/overview");
+  return (
+    <div className="bg-card overflow-x-clip">
+      {/* The first screen holds only the message; its lower edge curves like a smile. */}
+      <div className="bg-ink text-ink-foreground flex min-h-[min(100svh,60rem)] flex-col rounded-b-[50%_2.5rem] md:rounded-b-[50%_6rem]">
+        <SiteHeader />
+        <Hero />
+      </div>
+      <main>
+        <Agenda />
+        <Booking />
+        <FollowUps />
+        <Start />
+        <Questions />
+      </main>
+      <Closing />
+      <RevealOnScroll />
+    </div>
+  );
+}
+
+function Band({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+  return (
+    <section id={id} className={cn("scroll-mt-4 px-5 py-20 sm:px-8 md:py-32", className)}>
+      <div className="mx-auto max-w-6xl">{children}</div>
+    </section>
+  );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="text-4xl leading-[1.12] font-semibold tracking-tight md:text-5xl">{children}</h2>;
+}
+
+function Lead({ children }: { children: ReactNode }) {
+  return <p className="text-muted-foreground text-lg leading-relaxed text-pretty md:text-xl">{children}</p>;
+}
+
+function SignUpButton({ className }: { className?: string }) {
+  return (
+    <Button asChild variant="highlight" className={cn("h-14 rounded-xl px-7 text-lg has-[>svg]:px-7", className)}>
+      <Link href="/signup">
+        {l.signup}
+        <ArrowRight className="size-5 rtl:rotate-180" />
+      </Link>
+    </Button>
+  );
+}
+
+function SiteHeader() {
+  const links = [
+    ["#agenda", l.nav.agenda],
+    ["#reservation", l.nav.booking],
+    ["#suivis", l.nav.followUps],
+    ["#questions", l.nav.questions],
+  ];
+  return (
+    <header className="px-5 sm:px-8">
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 md:h-24">
+        <Link href="/">
+          <Logo />
+        </Link>
+        <nav aria-label={t.nav.main} className="text-ink-muted hidden gap-8 lg:flex">
+          {links.map(([href, label]) => (
+            <a key={href} href={href} className="hover:text-ink-foreground">
+              {label}
+            </a>
+          ))}
+        </nav>
+        <Button asChild variant="ghost" className="hover:bg-ink-raised hover:text-ink-foreground text-base">
+          <Link href="/login">{l.login}</Link>
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+function Hero() {
+  return (
+    <div className="flex flex-1 flex-col items-center px-5 pt-8 text-center sm:px-8">
+      <h1 className="mt-auto max-w-5xl text-[2.75rem] leading-[1.08] font-semibold tracking-tight sm:text-6xl lg:text-[5.25rem] lg:[@media(max-height:45rem)]:text-6xl">
+        {l.hero.title}
+      </h1>
+      <p className="text-ink-foreground/85 mt-7 max-w-2xl text-xl leading-relaxed text-pretty md:mt-9 md:text-2xl md:leading-relaxed">
+        {l.hero.text}
+      </p>
+      <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:gap-4 md:mt-12">
+        <SignUpButton />
+        <Button
+          asChild
+          variant="ghost"
+          className="hover:bg-ink-raised hover:text-ink-foreground h-14 rounded-xl px-6 text-lg "
+        >
+          <a href="#agenda">{l.hero.how}</a>
+        </Button>
+      </div>
+      <ScrollHint />
+    </div>
+  );
+}
+
+/** Shown at the foot of the first screen: a mouse whose wheel turns, and what to do. */
+function ScrollHint() {
+  return (
+    <a
+      href="#agenda"
+      className="text-ink-foreground group mt-auto flex flex-col items-center gap-3 rounded-2xl px-4 pt-8 pb-8 font-medium md:pb-10"
+    >
+      <span
+        aria-hidden
+        className="border-ink-foreground/80 group-hover:border-sidebar-primary flex h-12 w-7.5 justify-center rounded-full border-2 pt-2.5 transition-colors"
+      >
+        <span className="scroll-wheel bg-sidebar-primary h-2.5 w-1 rounded-full" />
+      </span>
+      {l.hero.scroll}
+    </a>
+  );
+}
+
+const AGENDA_ICONS = [
+  { Icon: MoveToothIcon, ground: "bg-accent" },
+  { Icon: ShieldToothIcon, ground: "bg-highlight/20" },
+  { Icon: ClockToothIcon, ground: "bg-primary/20" },
+];
+
+function Agenda() {
+  return (
+    <Band id="agenda">
+      <div data-reveal className="mx-auto grid max-w-3xl gap-5 text-center">
+        <SectionTitle>{l.agenda.title}</SectionTitle>
+        <Lead>{l.agenda.text}</Lead>
+      </div>
+      <div data-reveal data-from="zoom" className="mt-12 md:mt-16">
+        <CalendarPreview />
+      </div>
+      <p className="text-muted-foreground mt-5 text-center text-sm">{l.agenda.sample}</p>
+      <ul className="mt-14 grid gap-6 md:mt-20 md:grid-cols-3">
+        {l.agenda.points.map((point, i) => {
+          const { Icon, ground } = AGENDA_ICONS[i]!;
+          return (
+            <li
+              key={point.title}
+              data-reveal
+              style={{ "--i": i } as CSSProperties}
+              className="bg-card shadow-raised overflow-hidden rounded-3xl"
+            >
+              <div className={cn("flex h-52 items-center justify-center p-7", ground)}>
+                <Icon />
+              </div>
+              <div className="grid gap-2 p-7">
+                <h3 className="text-2xl font-semibold">{point.title}</h3>
+                <p className="text-muted-foreground text-lg leading-relaxed">{point.text}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Band>
+  );
+}
+
+function Feature({
+  title,
+  text,
+  points,
+  picture,
+}: {
+  title: string;
+  text: string;
+  points: readonly string[];
+  picture: ReactNode;
+}) {
+  return (
+    <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-24">
+      <div data-reveal className="grid gap-6">
+        <SectionTitle>{title}</SectionTitle>
+        <Lead>{text}</Lead>
+        <ul className="mt-2 grid gap-4 text-lg">
+          {points.map((point, i) => (
+            <li
+              key={point}
+              style={{ "--i": i } as CSSProperties}
+              className="in-pop flex origin-left items-start gap-3 rtl:origin-right"
+            >
+              <Check aria-hidden className="text-primary mt-1 size-5 shrink-0" strokeWidth={2.5} />
+              {point}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div data-reveal data-from="zoom" className="min-w-0">
+        {picture}
+      </div>
+    </div>
+  );
+}
+
+function Booking() {
+  return (
+    <Band id="reservation" className="bg-[oklch(0.92_0.06_168)] [--muted-foreground:oklch(0.4_0.03_212)]">
+      <Feature {...l.booking} picture={<PhonePreview />} />
+    </Band>
+  );
+}
+
+function FollowUps() {
+  return (
+    <Band id="suivis" className="bg-muted">
+      <div data-reveal className="grid gap-x-16 gap-y-5 lg:grid-cols-2 lg:items-end">
+        <SectionTitle>{l.followUps.title}</SectionTitle>
+        <Lead>{l.followUps.text}</Lead>
+      </div>
+      <div data-reveal className="mt-12 md:mt-16">
+        <CallListPreview />
+      </div>
+    </Band>
+  );
+}
+
+function Start() {
+  return (
+    <Band id="demarrer" className="border-t">
+      <div className="grid gap-14 lg:grid-cols-[5fr_7fr] lg:gap-20">
+        {/* The title stays in view while the steps go by. */}
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <div data-reveal className="grid justify-items-start gap-6">
+            <SectionTitle>{l.start.title}</SectionTitle>
+            <Lead>{l.start.text}</Lead>
+            <SignUpButton className="mt-2 max-lg:hidden" />
+          </div>
+        </div>
+        <StartSteps />
+      </div>
+    </Band>
+  );
+}
+
+function Questions() {
+  return (
+    <Band id="questions" className="border-t">
+      <div data-reveal className="mx-auto max-w-3xl">
+        <SectionTitle>{l.questions.title}</SectionTitle>
+        <div className="mt-10 divide-y border-y">
+          {l.questions.items.map((item) => (
+            <details key={item.q} className="group">
+              <summary className="font-display flex items-center justify-between gap-4 py-6 text-xl font-semibold [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <ChevronDown
+                  aria-hidden
+                  className="text-muted-foreground size-5 shrink-0 transition-transform group-open:rotate-180"
+                />
+              </summary>
+              <p className="text-muted-foreground max-w-prose pb-7 text-lg leading-relaxed">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </Band>
+  );
+}
+
+function Closing() {
+  return (
+    <footer className="bg-ink text-ink-foreground px-5 sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div data-reveal className="flex flex-col items-center gap-10 py-24 text-center md:py-36">
+          <h2 className="max-w-3xl text-4xl leading-[1.1] font-semibold tracking-tight md:text-6xl">
+            {l.closing.title}
+          </h2>
+          <SignUpButton />
+        </div>
+        <div className="border-ink-raised text-ink-muted flex flex-wrap items-center justify-between gap-4 border-t py-8">
+          <Logo className="text-ink-foreground" />
+          <span>{t.app.tagline}</span>
+        </div>
+      </div>
+    </footer>
+  );
 }

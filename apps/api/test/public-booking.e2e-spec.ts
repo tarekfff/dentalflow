@@ -100,7 +100,9 @@ describe('Public booking (e2e)', () => {
       slug,
       timezone: 'Africa/Algiers',
     });
-    expect(clinic.services.map((s) => s.name)).toEqual(['Consultation']);
+    expect(clinic.services).toMatchObject([
+      { name: 'Consultation', icon: null },
+    ]);
     expect(clinic.dentists.map((d) => d.displayName)).toEqual(['Dr Benali']);
     await http().get('/public/clinics/nope').expect(404);
 
@@ -193,6 +195,46 @@ describe('Public booking (e2e)', () => {
 
     // The slot is free again.
     await book(at('10:30'), { phone: '0661987654' }).expect(201);
+  });
+
+  it('keeps the WhatsApp choice with the booking, off unless asked for', async () => {
+    const plain = (await book(at('09:00')).expect(201))
+      .body as PublicBookingCreatedDto;
+    expect(plain.booking.whatsappPhone).toBeNull();
+
+    const { manageToken, booking } = (
+      await book(at('10:00'), { whatsappPhone: '0770 11 22 33' }).expect(201)
+    ).body as PublicBookingCreatedDto;
+    expect(booking.whatsappPhone).toBe('+213770112233');
+    await book(at('11:00'), { whatsappPhone: '12' }).expect(400);
+
+    // The clinic sees it on that visit only.
+    const seen = async () =>
+      (
+        (
+          await as(
+            http()
+              .get('/appointments')
+              .query({ from: at('00:00'), to: at('23:00') }),
+          ).expect(200)
+        ).body as AppointmentDto[]
+      ).map((a) => a.whatsappPhone);
+    expect(await seen()).toEqual([null, '+213770112233']);
+
+    // The patient changes it, then turns it off, from the manage link.
+    const link = `/public/bookings/${manageToken}`;
+    const set = (whatsappPhone: unknown) =>
+      http().post(`${link}/whatsapp`).send({ whatsappPhone });
+    expect((await set('0661 00 00 01').expect(200)).body.whatsappPhone).toBe(
+      '+213661000001',
+    );
+    await set('').expect(400);
+    await set(undefined).expect(400);
+    await set(null).expect(200);
+    expect(await seen()).toEqual([null, null]);
+
+    await http().post(`${link}/cancel`).expect(200);
+    await set('0661 00 00 01').expect(400);
   });
 
   it(`can't be changed online in the last 2 hours`, async () => {

@@ -9,6 +9,7 @@ import { loginSchema } from "@dentalflow/validation";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { FormError, FormField } from "@/components/form-field";
+import { PasswordField } from "@/components/password-field";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
 import { loginAction } from "../actions";
@@ -33,7 +34,7 @@ export function LoginForm() {
   );
 
   return (
-    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-5">
       <FormError message={error} />
       <FormField
         id="email"
@@ -43,20 +44,19 @@ export function LoginForm() {
         error={errors.email}
         {...form.register("email")}
       />
-      <FormField
+      <PasswordField
         id="password"
-        type="password"
         autoComplete="current-password"
         label={t.auth.password}
         error={errors.password}
         {...form.register("password")}
       />
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
         {t.auth.login}
       </Button>
       <p className="text-muted-foreground text-center text-sm">
         {t.auth.noAccount}{" "}
-        <Link href="/signup" className="text-foreground underline underline-offset-4">
+        <Link href="/signup" className="text-primary font-medium underline-offset-4 hover:underline">
           {t.auth.createOne}
         </Link>
       </p>

@@ -1,23 +1,44 @@
 "use client";
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import {
+  addDays,
   isoWeekday,
   minutesToTime,
   OPEN_STATUSES,
+  zonedDate,
   zonedParts,
   zonedTimeToUtc,
   type AppointmentDto,
   type AvailabilitySlot,
   type DentistDto,
 } from "@dentalflow/validation";
+import { EmptyState } from "@/components/empty-state";
+import { PersonAvatar } from "@/components/person-avatar";
+import { VisitCard, visitColors } from "@/components/calendar/visit-card";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
-import { formatTime } from "@/lib/dates";
-import { STATUS_BADGE } from "./status-style";
+import { formatDay, formatTime } from "@/lib/dates";
 
-const PX_PER_MINUTE = 1.6; // 15 minutes = 24 px
+/** Shared with the week view, so an hour is as tall in both. */
+export const PX_PER_MINUTE = 1.8; // 15 minutes = 27 px
 const SNAP = 15;
+
+const subscribeToMinute = (onChange: () => void) => {
+  const timer = setInterval(onChange, 15_000);
+  return () => clearInterval(timer);
+};
+
+/** The current minute as an ISO string; null on the server, so hydration matches. */
+function useCurrentMinute(): string | null {
+  return useSyncExternalStore(
+    subscribeToMinute,
+    () => new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
+    () => null,
+  );
+}
 
 interface Drag {
   appointment: AppointmentDto;
@@ -35,6 +56,8 @@ interface Drag {
  */
 export function DayView({
   date,
+  today,
+  dayHref,
   timeZone,
   dentists,
   hours,
@@ -44,6 +67,9 @@ export function DayView({
   onMove,
 }: {
   date: string;
+  today: string;
+  /** Where the days of the week strip lead. */
+  dayHref: (date: string) => string;
   timeZone: string;
   dentists: DentistDto[];
   hours: Record<string, AvailabilitySlot[]>;
@@ -67,6 +93,12 @@ export function DayView({
   const height = (dayEnd - dayStart) * PX_PER_MINUTE;
   const hourMarks = Array.from({ length: (dayEnd - dayStart) / 60 + 1 }, (_, i) => dayStart + i * 60);
 
+  // The current time, only on today's page and within the hours shown.
+  const nowIso = useCurrentMinute();
+  const nowMinute = nowIso && zonedDate(new Date(nowIso), timeZone) === date ? localMinute(nowIso) : null;
+  const nowTop =
+    nowMinute !== null && nowMinute >= dayStart && nowMinute < dayEnd ? (nowMinute - dayStart) * PX_PER_MINUTE : null;
+
   const minuteAt = (clientY: number, column: HTMLElement) => {
     const y = clientY - column.getBoundingClientRect().top;
     const minute = dayStart + Math.floor(y / PX_PER_MINUTE / SNAP) * SNAP;
@@ -74,10 +106,12 @@ export function DayView({
   };
   const columnAt = (clientX: number): HTMLElement | null => {
     const columns = columnsRef.current?.querySelectorAll<HTMLElement>("[data-dentist-column]") ?? [];
-    return Array.from(columns).find((c) => {
-      const r = c.getBoundingClientRect();
-      return clientX >= r.left && clientX <= r.right;
-    }) ?? null;
+    return (
+      Array.from(columns).find((c) => {
+        const r = c.getBoundingClientRect();
+        return clientX >= r.left && clientX <= r.right;
+      }) ?? null
+    );
   };
 
   const onPointerDown = (e: ReactPointerEvent, appointment: AppointmentDto) => {
@@ -120,103 +154,183 @@ export function DayView({
   };
 
   if (dentists.length === 0) {
-    return <p className="text-muted-foreground py-12 text-center text-sm">{t.calendar.noDentists}</p>;
+    return (
+      <div className="bg-card shadow-surface rounded-2xl border">
+        <EmptyState icon={CalendarDays}>{t.calendar.noDentists}</EmptyState>
+      </div>
+    );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border" data-testid="day-view">
-      <div className="flex min-w-fit">
-        {/* Time axis */}
-        <div className="bg-background sticky left-0 z-20 w-14 shrink-0 border-r">
-          <div className="h-10 border-b" />
-          <div className="relative" style={{ height }}>
-            {hourMarks.slice(0, -1).map((m) => (
-              <span
-                key={m}
-                className="text-muted-foreground absolute right-2 -translate-y-1/2 text-xs tabular-nums"
-                style={{ top: (m - dayStart) * PX_PER_MINUTE }}
-              >
-                {m === dayStart ? "" : minutesToTime(m)}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div ref={columnsRef} className="flex flex-1">
-          {dentists.map((dentist) => {
-            const working = (hours[dentist.id] ?? []).filter((h) => h.weekday === weekday);
-            const mine = appointments.filter((a) => a.dentist.id === dentist.id);
-            return (
-              <div key={dentist.id} className="min-w-44 flex-1 border-r last:border-r-0">
-                <div className="bg-background sticky top-0 z-10 flex h-10 items-center gap-2 border-b px-3 text-sm font-medium">
-                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: dentist.color }} />
-                  <span className="truncate">{dentist.displayName}</span>
-                </div>
-                <div
-                  data-dentist-column={dentist.id}
-                  data-testid={`column-${dentist.displayName}`}
-                  className="bg-muted/60 relative cursor-pointer"
-                  style={{ height }}
-                  onClick={(e) => {
-                    const minute = minuteAt(e.clientY, e.currentTarget);
-                    const inHours = working.some((h) => minute >= h.startMinute && minute < h.endMinute);
-                    if (inHours) onSlotClick(dentist.id, zonedTimeToUtc(date, minute, timeZone).toISOString());
-                  }}
+    <div className="bg-card shadow-surface overflow-hidden rounded-2xl border">
+      <WeekStrip date={date} today={today} dayHref={dayHref} />
+      <div className="overflow-x-auto" data-testid="day-view">
+        <div className="flex min-w-fit">
+          {/* Time axis */}
+          <div className="bg-card sticky start-0 z-20 w-16 shrink-0 border-e">
+            <div className="h-16 border-b" />
+            <div className="relative" style={{ height }}>
+              {nowTop === null ? null : (
+                <span
+                  className="bg-highlight text-highlight-foreground absolute end-2 z-10 -translate-y-1/2 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums"
+                  style={{ top: nowTop }}
                 >
-                  {working.map((h) => (
-                    <div
-                      key={h.startMinute}
-                      className="bg-background absolute inset-x-0"
-                      style={{ top: (h.startMinute - dayStart) * PX_PER_MINUTE, height: (h.endMinute - h.startMinute) * PX_PER_MINUTE }}
-                    />
-                  ))}
-                  {working.length === 0 ? (
-                    <span className="text-muted-foreground absolute inset-x-0 top-4 text-center text-xs">{t.calendar.closed}</span>
-                  ) : null}
-                  {hourMarks.map((m) => (
-                    <div key={m} className="border-border/70 pointer-events-none absolute inset-x-0 border-t" style={{ top: (m - dayStart) * PX_PER_MINUTE }} />
-                  ))}
+                  <span className="sr-only">{t.calendar.now} </span>
+                  {minutesToTime(nowMinute!)}
+                </span>
+              )}
+              {hourMarks.slice(0, -1).map((m) => (
+                <span
+                  key={m}
+                  className="absolute end-3 -translate-y-1/2 text-[0.8125rem] font-medium tabular-nums"
+                  style={{ top: (m - dayStart) * PX_PER_MINUTE }}
+                >
+                  {m === dayStart || (nowMinute !== null && Math.abs(nowMinute - m) < 14) ? "" : minutesToTime(m)}
+                </span>
+              ))}
+            </div>
+          </div>
 
-                  {mine.map((a) => {
-                    const isDragged = drag?.moved && drag.appointment.id === a.id;
-                    const start = localMinute(a.startsAt);
-                    const duration = (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000;
-                    return (
-                      <AppointmentBlock
-                        key={a.id}
-                        appointment={a}
-                        timeZone={timeZone}
-                        top={(start - dayStart) * PX_PER_MINUTE}
-                        height={duration * PX_PER_MINUTE}
-                        bufferHeight={a.bufferMinutes * PX_PER_MINUTE}
-                        faded={isDragged}
-                        onPointerDown={(e) => onPointerDown(e, a)}
-                        onPointerMove={onPointerMove}
-                        onPointerUp={onPointerUp}
+          <div ref={columnsRef} className="flex flex-1">
+            {dentists.map((dentist, column) => {
+              const working = (hours[dentist.id] ?? []).filter((h) => h.weekday === weekday);
+              const mine = appointments.filter((a) => a.dentist.id === dentist.id);
+              return (
+                <div key={dentist.id} className="min-w-48 flex-1 border-e last:border-e-0">
+                  <div className="bg-card flex h-16 items-center gap-3 border-b px-3 text-sm">
+                    <PersonAvatar name={dentist.displayName} color={dentist.color} className="size-9" />
+                    <span className="grid min-w-0 leading-tight">
+                      <span className="truncate font-semibold">{dentist.displayName}</span>
+                      <span className="text-muted-foreground text-xs">{t.calendar.visits(mine.length)}</span>
+                    </span>
+                  </div>
+                  <div
+                    data-dentist-column={dentist.id}
+                    data-testid={`column-${dentist.displayName}`}
+                    className="bg-muted relative cursor-pointer"
+                    style={{ height }}
+                    onClick={(e) => {
+                      const minute = minuteAt(e.clientY, e.currentTarget);
+                      const inHours = working.some((h) => minute >= h.startMinute && minute < h.endMinute);
+                      if (inHours) onSlotClick(dentist.id, zonedTimeToUtc(date, minute, timeZone).toISOString());
+                    }}
+                  >
+                    {working.map((h) => (
+                      <div
+                        key={h.startMinute}
+                        className="bg-card hover:bg-accent/40 absolute inset-x-0"
+                        style={{
+                          top: (h.startMinute - dayStart) * PX_PER_MINUTE,
+                          height: (h.endMinute - h.startMinute) * PX_PER_MINUTE,
+                        }}
                       />
-                    );
-                  })}
+                    ))}
+                    {working.length === 0 ? (
+                      <span className="text-muted-foreground absolute inset-x-0 top-4 text-center text-xs">
+                        {t.calendar.closed}
+                      </span>
+                    ) : null}
+                    {hourMarks.map((m) => (
+                      <div
+                        key={m}
+                        className="border-border/70 pointer-events-none absolute inset-x-0 border-t"
+                        style={{ top: (m - dayStart) * PX_PER_MINUTE }}
+                      />
+                    ))}
 
-                  {drag?.moved && drag.dentistId === dentist.id ? (
-                    <div
-                      className="border-primary bg-primary/15 pointer-events-none absolute inset-x-1 z-20 rounded-md border-2 border-dashed px-2 py-1 text-xs font-medium"
-                      style={{
-                        top: (drag.minute - dayStart) * PX_PER_MINUTE,
-                        height:
-                          ((new Date(drag.appointment.endsAt).getTime() - new Date(drag.appointment.startsAt).getTime()) / 60_000) *
-                          PX_PER_MINUTE,
-                      }}
-                    >
-                      {minutesToTime(drag.minute)}
-                    </div>
-                  ) : null}
+                    {mine.map((a) => {
+                      const isDragged = drag?.moved && drag.appointment.id === a.id;
+                      const start = localMinute(a.startsAt);
+                      const duration = (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000;
+                      return (
+                        <AppointmentBlock
+                          key={a.id}
+                          appointment={a}
+                          timeZone={timeZone}
+                          top={(start - dayStart) * PX_PER_MINUTE}
+                          height={duration * PX_PER_MINUTE}
+                          bufferHeight={a.bufferMinutes * PX_PER_MINUTE}
+                          faded={isDragged}
+                          onPointerDown={(e) => onPointerDown(e, a)}
+                          onPointerMove={onPointerMove}
+                          onPointerUp={onPointerUp}
+                        />
+                      );
+                    })}
+
+                    {nowTop === null ? null : (
+                      <div
+                        aria-hidden
+                        className="bg-highlight pointer-events-none absolute inset-x-0 z-10 h-0.5 -translate-y-1/2"
+                        style={{ top: nowTop }}
+                      >
+                        {column === 0 ? (
+                          <span className="bg-highlight absolute start-0 top-1/2 size-2.5 -translate-y-1/2 rounded-full" />
+                        ) : null}
+                      </div>
+                    )}
+
+                    {drag?.moved && drag.dentistId === dentist.id ? (
+                      <div
+                        className="border-primary bg-primary/15 pointer-events-none absolute inset-x-1 z-20 rounded-xl border-2 border-dashed px-2.5 py-1 text-xs font-medium"
+                        style={{
+                          top: (drag.minute - dayStart) * PX_PER_MINUTE,
+                          height:
+                            ((new Date(drag.appointment.endsAt).getTime() -
+                              new Date(drag.appointment.startsAt).getTime()) /
+                              60_000) *
+                            PX_PER_MINUTE,
+                        }}
+                      >
+                        {minutesToTime(drag.minute)}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** The week around the day shown: one tap to any other day. */
+function WeekStrip({ date, today, dayHref }: { date: string; today: string; dayHref: (date: string) => string }) {
+  // Weeks start on Sunday in Algeria.
+  const start = addDays(date, -(isoWeekday(date) % 7));
+  return (
+    <nav aria-label={t.calendar.week} className="grid grid-cols-7 border-b md:ps-16">
+      {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((day) => (
+        <Link
+          key={day}
+          href={dayHref(day)}
+          aria-current={day === date ? "date" : undefined}
+          aria-label={formatDay(day, { weekday: "long", month: "long" })}
+          className="hover:bg-accent/60 focus-visible:ring-ring/50 aria-[current]:border-primary aria-[current]:from-card aria-[current]:to-accent border-b-2 border-transparent bg-linear-to-b outline-none focus-visible:ring-[3px] focus-visible:ring-inset md:border-s md:border-s-border"
+        >
+          <DayHeading day={day} current={day === date} today={day === today} />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** A day's number over its name; today's number is in a disc. */
+export function DayHeading({ day, current, today }: { day: string; current: boolean; today: boolean }) {
+  return (
+    <span className={cn("flex flex-col items-center gap-0.5 py-2 text-sm", !current && "text-muted-foreground")}>
+      <span
+        className={cn(
+          "flex size-8 items-center justify-center rounded-full text-base font-semibold tabular-nums",
+          today && "bg-primary text-primary-foreground",
+        )}
+      >
+        {Number(day.slice(8))}
+      </span>
+      <span className="text-xs font-medium">{t.weekdays[isoWeekday(day)]!.slice(0, 3)}.</span>
+    </span>
   );
 }
 
@@ -240,6 +354,8 @@ function AppointmentBlock({
   onPointerUp: (e: ReactPointerEvent) => void;
 }) {
   const open = OPEN_STATUSES.includes(a.status);
+  // A little air between the card and what surrounds it.
+  const shown = Math.max(height - 3, 24);
   return (
     <>
       <button
@@ -248,55 +364,34 @@ function AppointmentBlock({
         data-appointment-id={a.id}
         aria-label={`${a.patient.firstName} ${a.patient.lastName}, ${formatTime(a.startsAt, timeZone)}, ${t.calendar.statuses[a.status]}`}
         className={cn(
-          "absolute inset-x-1 z-10 flex touch-none flex-col overflow-hidden rounded-md border-l-4 px-2 text-left text-xs shadow-sm select-none",
-          height < 40 ? "justify-center" : "py-1",
+          "focus-visible:ring-ring absolute inset-x-1.5 z-10 touch-none overflow-hidden rounded-xl text-start transition-[box-shadow,filter] outline-none select-none hover:shadow-md hover:brightness-[0.98] focus-visible:ring-2",
           open ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
           faded && "opacity-40",
-          a.status === "NO_SHOW" && "opacity-60",
+          a.status === "NO_SHOW" && "opacity-70",
         )}
-        style={{
-          top,
-          height: Math.max(height, 22),
-          borderLeftColor: a.dentist.color,
-          backgroundColor: `color-mix(in oklab, ${a.dentist.color} 14%, var(--background))`,
-        }}
+        style={{ top: top + 1, height: shown, ...visitColors(a.service) }}
         onClick={(e) => e.stopPropagation()}
         {...handlers}
       >
-        {height < 40 ? (
-          <span className="truncate">
-            <span className="font-medium">
-              {a.patient.firstName} {a.patient.lastName}
-            </span>{" "}
-            <span className="text-muted-foreground tabular-nums">
-              · {formatTime(a.startsAt, timeZone)} · {a.service.name}
-            </span>
-          </span>
-        ) : (
-          <>
-            <span className="truncate font-medium">
-              {a.patient.firstName} {a.patient.lastName}
-            </span>
-            <span className="text-muted-foreground truncate tabular-nums">
-              {formatTime(a.startsAt, timeZone)} · {a.service.name}
-              {a.source === "ONLINE" ? ` · ${t.calendar.online}` : ""}
-            </span>
-          </>
-        )}
-        {height > 50 ? (
-          <span className={cn("mt-auto w-fit rounded-full px-1.5 py-0.5 text-[10px] font-medium", STATUS_BADGE[a.status])}>
-            {t.calendar.statuses[a.status]}
-          </span>
-        ) : null}
+        <VisitCard
+          patient={`${a.patient.firstName} ${a.patient.lastName}`}
+          service={a.service}
+          time={`${formatTime(a.startsAt, timeZone)} - ${formatTime(a.endsAt, timeZone)}`}
+          status={a.status}
+          online={a.source === "ONLINE"}
+          height={shown}
+        />
       </button>
       {bufferHeight > 0 ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-1 rounded-b-md"
+          className="pointer-events-none absolute inset-x-1.5 rounded-lg"
           style={{
             top: top + height,
-            height: bufferHeight,
-            backgroundImage: `repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in oklab, ${a.dentist.color} 18%, transparent) 4px 8px)`,
+            height: bufferHeight - 2,
+            color: visitColors(a.service).color,
+            backgroundImage:
+              "repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in oklab, currentColor 12%, transparent) 5px 7px)",
           }}
         />
       ) : null}

@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import type { PatientListDto } from "@dentalflow/validation";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,9 +83,7 @@ async function PatientsList({
   return (
     <div className="grid gap-4">
       {list.items.length === 0 ? (
-        <p className="text-muted-foreground py-8 text-center text-sm">
-          {q ? t.patients.noResults : t.patients.empty}
-        </p>
+        <EmptyState icon={Users}>{q ? t.patients.noResults : t.patients.empty}</EmptyState>
       ) : (
         <PatientsTable patients={list.items} />
       )}

@@ -23,6 +23,7 @@ import type { AuthUser } from '../../common/auth/auth-user';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { PasswordService } from '../auth/password.service';
+import { copyClinicHours } from '../dentists/clinic-hours';
 import { SessionService } from '../auth/session.service';
 
 const INVITATION_TTL_DAYS = 7;
@@ -50,30 +51,26 @@ export class InvitationsService {
     ).replace(/\/$/, '');
   }
 
-  /** Invites someone to the current clinic and emails them a link. */
+  /**
+   * Invites someone to the current clinic and emails them a link.
+   * `dentistId` is a profile of this clinic, already checked by the caller.
+   */
   async create(
     auth: AuthUser,
     input: CreateInvitationInput,
+    dentistId: string | null = null,
   ): Promise<CreatedInvitationDto> {
-    const alreadyMember = await this.prisma.membership.findFirst({
-      where: {
-        organizationId: auth.organizationId,
-        user: { email: input.email },
-      },
-    });
-    if (alreadyMember) {
-      throw new ConflictException('This person is already in your clinic');
-    }
+    await this.assertNotMember(auth, input.email);
 
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 86_400_000);
 
     const [, invitation, organization] = await this.prisma.$transaction([
-      // A new invite replaces any pending one for the same email.
+      // A new invite replaces any pending one for the same email or profile.
       this.prisma.invitation.updateMany({
         where: {
           organizationId: auth.organizationId,
-          email: input.email,
+          OR: [{ email: input.email }, ...(dentistId ? [{ dentistId }] : [])],
           acceptedAt: null,
           revokedAt: null,
         },
@@ -86,6 +83,7 @@ export class InvitationsService {
           role: input.role,
           tokenHash: hashToken(token),
           invitedById: auth.userId,
+          dentistId,
           expiresAt,
         },
       }),
@@ -114,7 +112,16 @@ export class InvitationsService {
       );
     }
 
-    return { ...toDto(invitation), token };
+    return { ...toDto(invitation), token, link };
+  }
+
+  async assertNotMember(auth: AuthUser, email: string): Promise<void> {
+    const member = await this.prisma.membership.findFirst({
+      where: { organizationId: auth.organizationId, user: { email } },
+    });
+    if (member) {
+      throw new ConflictException('This person is already in your clinic');
+    }
   }
 
   list(auth: AuthUser): Promise<InvitationDto[]> {
@@ -150,6 +157,7 @@ export class InvitationsService {
       role: invitation.role,
       organizationName: invitation.organization.name,
       hasAccount: user !== null,
+      dentistName: invitation.dentist?.displayName ?? null,
     };
   }
 
@@ -213,18 +221,31 @@ export class InvitationsService {
         include: { user: true, organization: true },
       });
       if (invitation.role === 'DENTIST') {
-        // Give the new dentist a calendar profile right away.
-        const count = await tx.dentist.count({
-          where: { organizationId: invitation.organizationId },
-        });
-        await tx.dentist.create({
-          data: {
-            organizationId: invitation.organizationId,
-            userId,
-            displayName: membership.user.name,
-            color: DENTIST_COLORS[count % DENTIST_COLORS.length],
-          },
-        });
+        // The profile the owner made for them, or a new one.
+        const linked = invitation.dentistId
+          ? await tx.dentist.updateMany({
+              where: {
+                id: invitation.dentistId,
+                organizationId: invitation.organizationId,
+                userId: null,
+              },
+              data: { userId },
+            })
+          : { count: 0 };
+        if (linked.count === 0) {
+          const count = await tx.dentist.count({
+            where: { organizationId: invitation.organizationId },
+          });
+          const dentist = await tx.dentist.create({
+            data: {
+              organizationId: invitation.organizationId,
+              userId,
+              displayName: membership.user.name,
+              color: DENTIST_COLORS[count % DENTIST_COLORS.length],
+            },
+          });
+          await copyClinicHours(tx, invitation.organizationId, [dentist.id]);
+        }
       }
       return membership;
     });
@@ -235,7 +256,7 @@ export class InvitationsService {
   private async findUsable(token: string) {
     const invitation = await this.prisma.invitation.findUnique({
       where: { tokenHash: hashToken(token) },
-      include: { organization: true },
+      include: { organization: true, dentist: true },
     });
     if (!invitation) throw new NotFoundException('Invitation not found');
     if (statusOf(invitation) !== 'pending') {

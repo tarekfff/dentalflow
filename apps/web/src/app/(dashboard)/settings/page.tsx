@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import type { InvitationDto, MemberDto } from "@dentalflow/validation";
+import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { formatDate } from "@/lib/dates";
 import { t } from "@/i18n/fr";
 import { revokeInvitationAction } from "./actions";
 import { InviteForm } from "./invite-form";
+import { ShareBooking } from "./share-booking";
 
 export const metadata: Metadata = { title: t.settings.title };
 
@@ -32,7 +34,7 @@ async function SettingsContent() {
   const tz = user.organization.timezone;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6">
       <Card>
         <CardHeader>
           <CardTitle>{t.settings.clinic}</CardTitle>
@@ -41,20 +43,19 @@ async function SettingsContent() {
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
             <dt className="text-muted-foreground">{t.auth.clinicName}</dt>
             <dd>{user.organization.name}</dd>
-            <dt className="text-muted-foreground">{t.settings.slug}</dt>
-            <dd>
-              <a
-                href={`/book/${user.organization.slug}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono underline underline-offset-4"
-              >
-                /book/{user.organization.slug}
-              </a>
-            </dd>
             <dt className="text-muted-foreground">{t.settings.timezone}</dt>
             <dd>{tz}</dd>
           </dl>
+        </CardContent>
+      </Card>
+
+      <Card id="partager" className="scroll-mt-6">
+        <CardHeader>
+          <CardTitle>{t.share.title}</CardTitle>
+          <CardDescription>{t.share.subtitle}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ShareBooking slug={user.organization.slug} />
         </CardContent>
       </Card>
 
@@ -67,9 +68,12 @@ async function SettingsContent() {
           <ul className="divide-y" data-testid="members">
             {members.map((m) => (
               <li key={m.membershipId} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div className="grid text-sm">
-                  <span className="font-medium">{m.name}</span>
-                  <span className="text-muted-foreground">{m.email}</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <PersonAvatar name={m.name} />
+                  <div className="grid min-w-0 text-sm">
+                    <span className="truncate font-medium">{m.name}</span>
+                    <span className="text-muted-foreground truncate">{m.email}</span>
+                  </div>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
                   <span className="text-muted-foreground hidden sm:inline">

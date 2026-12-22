@@ -37,87 +37,299 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-raised: var(--ink-raised);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --shadow-surface: var(--surface-shadow);
+  --shadow-raised: var(--raised-shadow);
+  --font-display: var(--font-manrope);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
 }
 
-/* shadcn/ui neutral theme with a teal primary for DentalFlow. */
+/*
+ * DentalFlow theme: porcelain surfaces, a deep green "ink" for the sidebar and
+ * brand fields, vivid green for actions and one clear blue highlight (now line, key accents).
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --radius: 0.75rem;
+  --background: oklch(0.983 0.004 175);
+  --foreground: oklch(0.23 0.025 215);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.23 0.025 215);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.52 0.1 195);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.96 0.015 195);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.52 0.1 195);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.52 0.1 195);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.96 0.015 195);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.52 0.1 195);
+  --popover-foreground: oklch(0.23 0.025 215);
+  --primary: oklch(0.54 0.115 166);
+  --primary-foreground: oklch(0.99 0.004 170);
+  --secondary: oklch(0.955 0.012 172);
+  --secondary-foreground: oklch(0.32 0.03 212);
+  --muted: oklch(0.967 0.007 175);
+  --muted-foreground: oklch(0.5 0.022 215);
+  --accent: oklch(0.95 0.035 168);
+  --accent-foreground: oklch(0.3 0.055 170);
+  --destructive: oklch(0.55 0.2 26);
+  --border: oklch(0.915 0.008 210);
+  --input: oklch(0.875 0.012 210);
+  --ring: oklch(0.6 0.12 168);
+  --chart-1: oklch(0.54 0.115 166);
+  --chart-2: oklch(0.56 0.2 257);
+  --chart-3: oklch(0.62 0.1 240);
+  --chart-4: oklch(0.78 0.13 85);
+  --chart-5: oklch(0.58 0.13 300);
+  --ink: oklch(0.32 0.066 169);
+  --ink-raised: oklch(0.4 0.08 168);
+  --ink-foreground: oklch(0.98 0.01 168);
+  --ink-muted: oklch(0.82 0.04 170);
+  --highlight: oklch(0.56 0.2 257);
+  --highlight-foreground: oklch(1 0 0);
+  /* Gums and cheeks of the drawings. */
+  --gum: oklch(0.79 0.105 8);
+  --sidebar: var(--ink);
+  --sidebar-foreground: oklch(0.88 0.03 170);
+  --sidebar-primary: oklch(0.76 0.12 245);
+  --sidebar-primary-foreground: oklch(0.23 0.04 250);
+  --sidebar-accent: var(--ink-raised);
+  --sidebar-accent-foreground: oklch(0.99 0.006 170);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.8 0.12 168);
+  --surface-shadow: 0 1px 2px oklch(0.3 0.04 210 / 5%), 0 6px 20px -8px oklch(0.3 0.04 210 / 10%);
+  --raised-shadow: 0 2px 6px oklch(0.25 0.04 210 / 8%), 0 28px 60px -18px oklch(0.25 0.04 210 / 32%);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.7 0.11 195);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.7 0.11 195);
-  --sidebar-primary-foreground: oklch(0.205 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.185 0.018 212);
+  --foreground: oklch(0.96 0.006 200);
+  --card: oklch(0.225 0.022 210);
+  --card-foreground: oklch(0.96 0.006 200);
+  --popover: oklch(0.245 0.024 210);
+  --popover-foreground: oklch(0.96 0.006 200);
+  --primary: oklch(0.77 0.13 168);
+  --primary-foreground: oklch(0.2 0.035 172);
+  --secondary: oklch(0.29 0.025 208);
+  --secondary-foreground: oklch(0.96 0.006 200);
+  --muted: oklch(0.27 0.022 210);
+  --muted-foreground: oklch(0.73 0.02 205);
+  --accent: oklch(0.31 0.05 171);
+  --accent-foreground: oklch(0.97 0.006 200);
+  --destructive: oklch(0.7 0.18 24);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.7 0.12 168);
+  --ink: oklch(0.225 0.042 172);
+  --ink-raised: oklch(0.3 0.055 171);
+  --surface-shadow: 0 1px 2px oklch(0 0 0 / 30%);
+  --raised-shadow: 0 28px 60px -18px oklch(0 0 0 / 60%);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground;
   }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The open list of a select, in our look. Phones keep their own picker, made for thumbs,
+   and so do browsers that can't style it yet. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .native-select,
+    .native-select::picker(select) {
+      appearance: base-select;
+    }
+    .native-select {
+      display: flex;
+      align-items: center;
+    }
+    .native-select::picker-icon {
+      display: none;
+    }
+    .native-select::picker(select) {
+      margin-block: 0.375rem;
+      max-height: 18rem;
+      padding: 0.375rem;
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      background: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow: var(--raised-shadow);
+      animation: rise 0.15s ease-out;
+    }
+    .native-select option {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 2.25rem;
+      align-items: center;
+      padding: 0.375rem 0.625rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+      outline: none;
+    }
+    .native-select option:is(:hover, :focus-visible) {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
+    .native-select option:checked {
+      font-weight: 600;
+    }
+    .native-select option::checkmark {
+      order: 1;
+      color: var(--primary);
+    }
+    .native-select option:disabled {
+      opacity: 0.5;
+    }
+    /* "Choose…" is only the closed text. */
+    .native-select option[value=""]:disabled {
+      display: none;
+    }
+  }
+}
+
+/* Charts draw themselves once, when they appear. */
+@layer components {
+  .grow-up {
+    transform-origin: bottom;
+    animation: grow-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .grow-along {
+    animation: grow-along 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .draw-in {
+    animation: draw-in 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .gauge-fill {
+    animation: gauge-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .rise {
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-along {
+  from {
+    width: 0;
+  }
+}
+@keyframes draw-in {
+  from {
+    clip-path: inset(-10px 100% -10px -10px);
+  }
+  to {
+    clip-path: inset(-10px);
+  }
+}
+@keyframes gauge-fill {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Where a wide table does not fit it becomes a list: one block per row, no sideways scroll.
+   Unlayered, so it wins over the cells' padding utilities. */
+@container (width < 52rem) {
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack,
+  .table-stack tbody {
+    display: block;
+  }
+  .table-stack tr {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.875rem 1rem;
+  }
+  .table-stack td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    white-space: normal;
+  }
+  .table-stack td:empty {
+    display: none;
+  }
+}
+
+/* FullCalendar (week view) in the app's colors. */
+[data-testid="week-view"] {
+  --fc-classic-primary: var(--primary);
+  --fc-classic-background: var(--card);
+  --fc-classic-foreground: var(--foreground);
+  --fc-classic-muted-foreground: var(--muted-foreground);
+  --fc-classic-faint-foreground: var(--muted-foreground);
+  --fc-classic-border: var(--border);
+  --fc-classic-strong-border: var(--input);
+  --fc-classic-today: transparent;
+  --fc-classic-highlight: color-mix(in oklab, var(--primary) 14%, transparent);
+  --fc-classic-now: var(--highlight);
+  --fc-classic-now-line-width: 2px;
+  --fc-classic-event-radius: 0.75rem;
+  --fc-classic-event-padding: 0;
+  --fc-classic-event-margin-inline: 4px;
+  --fc-classic-event-margin-bottom: 2px;
+  --fc-classic-slot-header-font-size: 0.8125rem;
+}
+/* Only the hours keep a line; closed time is a quiet ground. */
+[data-testid="week-view"] .week-quarter {
+  border-color: transparent;
+}
+[data-testid="week-view"] .week-closed {
+  background: var(--muted);
+}
+[data-testid="week-view"] .week-today {
+  background: linear-gradient(var(--card), var(--accent));
+  box-shadow: inset 0 -2px var(--primary);
+}
+[data-testid="week-view"] .week-now::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--highlight);
 }

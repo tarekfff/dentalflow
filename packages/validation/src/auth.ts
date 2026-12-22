@@ -8,7 +8,7 @@ export const invitableRoleSchema = z.enum(['DENTIST', 'RECEPTIONIST']);
 
 // No custom messages here: the API returns Zod's defaults, and the web app
 // passes its own French error map when it validates a form.
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const passwordSchema = z.string().min(8).max(128);
 const nameSchema = z.string().trim().min(1).max(120);
 
@@ -83,6 +83,8 @@ export interface InvitationDto {
 /** Returned once, when an invitation is created. */
 export interface CreatedInvitationDto extends InvitationDto {
   token: string;
+  /** What to send to the person: APP_URL and the token. */
+  link: string;
 }
 
 /** What the invite page shows before the person accepts. */
@@ -91,4 +93,6 @@ export interface InvitationPreviewDto {
   role: Role;
   organizationName: string;
   hasAccount: boolean;
+  /** Name of the dentist profile that waits for this person, if any. */
+  dentistName: string | null;
 }

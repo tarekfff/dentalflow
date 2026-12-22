@@ -13,7 +13,9 @@ import {
   type PatientDto,
   type ServiceDto,
 } from "@dentalflow/validation";
+import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,9 +35,9 @@ export const metadata: Metadata = { title: t.patients.title };
 export default function PatientPage({ params }: PageProps<"/patients/[id]">) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="w-fit">
+      <Button asChild variant="ghost" size="sm" className="text-muted-foreground -ms-2 w-fit">
         <Link href="/patients">
-          <ArrowLeft />
+          <ArrowLeft className="rtl:rotate-180" />
           {t.patients.back}
         </Link>
       </Button>
@@ -84,16 +86,22 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
-            {patient.firstName} {patient.lastName}
-            {patient.archived ? <Badge variant="outline">{t.patients.archivedBadge}</Badge> : null}
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {t.patients.since} {formatDate(patient.createdAt, tz)}
-          </p>
+        <div className="flex min-w-0 items-center gap-4">
+          <PersonAvatar
+            name={`${patient.firstName} ${patient.lastName}`}
+            className="font-display size-14 text-lg md:size-16 md:text-xl"
+          />
+          <div className="grid min-w-0 gap-1">
+            <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl leading-tight font-bold tracking-tight md:text-[1.75rem]">
+              {patient.firstName} {patient.lastName}
+              {patient.archived ? <Badge variant="outline">{t.patients.archivedBadge}</Badge> : null}
+            </h1>
+            <p className="text-muted-foreground text-sm">
+              {t.patients.since} {formatDate(patient.createdAt, tz)}
+            </p>
+          </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {patient.archived ? null : (
             <FollowUpDialog
               patient={patient}
@@ -127,7 +135,7 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle>{t.patients.contact}</CardTitle>
@@ -137,8 +145,11 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
               <div className="grid gap-0.5">
                 <dt className="text-muted-foreground">{t.patients.phone}</dt>
                 <dd>
-                  <a href={`tel:${patient.phone}`} className="inline-flex items-center gap-2 tabular-nums hover:underline">
-                    <Phone className="size-4" />
+                  <a
+                    href={`tel:${patient.phone}`}
+                    className="inline-flex items-center gap-2 tabular-nums hover:underline"
+                  >
+                    <Phone className="text-primary size-4" />
                     {formatPhone(patient.phone)}
                   </a>
                 </dd>
@@ -148,7 +159,7 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
                 <dd>
                   {patient.email ? (
                     <a href={`mailto:${patient.email}`} className="inline-flex items-center gap-2 hover:underline">
-                      <Mail className="size-4" />
+                      <Mail className="text-primary size-4" />
                       {patient.email}
                     </a>
                   ) : (
@@ -172,7 +183,7 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
           </CardContent>
         </Card>
 
-        <div className="grid gap-6 lg:col-span-2">
+        <div className="grid gap-4 md:gap-6 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle>{t.patients.notes}</CardTitle>
@@ -195,16 +206,16 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
                     <li key={a.id}>
                       <Link
                         href={`/appointments?view=day&date=${zonedDate(new Date(a.startsAt), tz)}`}
-                        className="hover:bg-accent -mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-2 py-2"
+                        className="hover:bg-accent -mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-3"
                       >
                         <span className="font-medium tabular-nums">
                           {formatDate(a.startsAt, tz)} · {formatTime(a.startsAt, tz)}
                         </span>
                         <span>{a.service.name}</span>
                         <span className="text-muted-foreground">{a.dentist.displayName}</span>
-                        <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", STATUS_BADGE[a.status])}>
+                        <StatusPill className={cn("ms-auto", STATUS_BADGE[a.status])}>
                           {t.calendar.statuses[a.status]}
-                        </span>
+                        </StatusPill>
                       </Link>
                     </li>
                   ))}
@@ -221,17 +232,19 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
               <CardContent>
                 <ul className="divide-y text-sm" data-testid="patient-follow-ups">
                   {followUps.map((f) => (
-                    <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                    <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                       <span className="font-medium tabular-nums">
-                        {f.dueTo ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo)) : formatDay(f.dueFrom)}
+                        {f.dueTo
+                          ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo))
+                          : formatDay(f.dueFrom)}
                       </span>
                       <span>{f.reason}</span>
                       <span className="text-muted-foreground">
                         {[t.followUps.kinds[f.kind], f.dentist?.displayName].filter(Boolean).join(" · ")}
                       </span>
-                      <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", FOLLOW_UP_BADGE[f.status])}>
+                      <StatusPill className={cn("ms-auto", FOLLOW_UP_BADGE[f.status])}>
                         {t.followUps.statuses[f.status]}
-                      </span>
+                      </StatusPill>
                     </li>
                   ))}
                 </ul>

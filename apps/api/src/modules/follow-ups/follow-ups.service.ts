@@ -22,7 +22,9 @@ export const followUpInclude = {
     select: { id: true, firstName: true, lastName: true, phone: true },
   },
   dentist: { select: { id: true, displayName: true, color: true } },
-  service: { select: { id: true, name: true, durationMinutes: true } },
+  service: {
+    select: { id: true, name: true, durationMinutes: true, icon: true },
+  },
   assignedTo: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true } },
   appointment: { select: { id: true, startsAt: true, status: true } },

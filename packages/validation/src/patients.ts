@@ -33,16 +33,19 @@ const optionalText = (max: number) =>
     .transform((v) => (v === '' ? null : v))
     .nullish();
 
+/** A phone number as people type it, normalized. */
+export const phoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(30)
+  .transform(normalizePhone)
+  .pipe(z.string().regex(/^\+?\d{6,15}$/));
+
 export const patientSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().min(1).max(80),
-  phone: z
-    .string()
-    .trim()
-    .min(1)
-    .max(30)
-    .transform(normalizePhone)
-    .pipe(z.string().regex(/^\+?\d{6,15}$/)),
+  phone: phoneSchema,
   email: z
     .string()
     .trim()

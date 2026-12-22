@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emailSchema, type CreatedInvitationDto } from './auth';
 
 // ---------- Dentists ----------
 
@@ -13,6 +14,8 @@ export const createDentistSchema = z.object({
   color: colorSchema,
   /** Links the profile to a member of the clinic (optional). */
   userId: z.uuid().nullish(),
+  /** Or invites this person to open the dentist's account. */
+  inviteEmail: emailSchema.optional(),
 });
 export type CreateDentistInput = z.infer<typeof createDentistSchema>;
 
@@ -26,9 +29,18 @@ export interface DentistDto {
   displayName: string;
   color: string;
   active: boolean;
+  /** False when they follow the clinic's hours. */
+  customHours: boolean;
   userId: string | null;
   /** Name of the linked member, if any. */
   userName: string | null;
+  /** Invited, but the account is not open yet. Only the owner sees it. */
+  invited: { email: string; expiresAt: string } | null;
+}
+
+/** Answer to a change; the invitation's token is returned this one time. */
+export interface SavedDentistDto extends DentistDto {
+  invitation: CreatedInvitationDto | null;
 }
 
 /** Calendar colors offered in the UI. */
@@ -45,10 +57,39 @@ export const DENTIST_COLORS = [
 
 // ---------- Services ----------
 
+/** Icons a clinic can give a treatment. The web app draws them. */
+export const SERVICE_ICONS = [
+  'exam',
+  'control',
+  'scaling',
+  'cleaning',
+  'whitening',
+  'filling',
+  'rootCanal',
+  'extraction',
+  'crown',
+  'bridge',
+  'denture',
+  'implant',
+  'braces',
+  'gums',
+  'child',
+  'xray',
+  'emergency',
+  'tooth',
+] as const;
+export type ServiceIconKey = (typeof SERVICE_ICONS)[number];
+
 export const createServiceSchema = z.object({
   name: z.string().trim().min(1).max(120),
   durationMinutes: z.coerce.number().int().min(5).max(480).multipleOf(5),
   bufferMinutes: z.coerce.number().int().min(0).max(120).multipleOf(5).default(0),
+  /** Null: the web app picks one from the name. */
+  icon: z.enum(SERVICE_ICONS).nullish(),
+  /** Whole dinars. An empty field means no price. */
+  price: z
+    .union([z.literal('').transform(() => null), z.coerce.number().int().min(0).max(10_000_000)])
+    .nullish(),
 });
 export type CreateServiceInput = z.infer<typeof createServiceSchema>;
 
@@ -56,6 +97,8 @@ export const updateServiceSchema = z.object({
   name: createServiceSchema.shape.name.optional(),
   durationMinutes: createServiceSchema.shape.durationMinutes.optional(),
   bufferMinutes: z.coerce.number().int().min(0).max(120).multipleOf(5).optional(),
+  icon: createServiceSchema.shape.icon,
+  price: createServiceSchema.shape.price,
   active: z.boolean().optional(),
 });
 export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;
@@ -65,6 +108,10 @@ export interface ServiceDto {
   name: string;
   durationMinutes: number;
   bufferMinutes: number;
+  /** A key of SERVICE_ICONS, or null to pick one from the name. */
+  icon: string | null;
+  /** Whole dinars, or null when the clinic gave no price. */
+  price: number | null;
   active: boolean;
 }
 

@@ -1,15 +1,8 @@
 "use client";
 
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  CalendarDays,
-  ClipboardList,
-  LayoutDashboard,
-  Settings,
-  Users,
-} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -22,28 +15,15 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { t } from "@/i18n/fr";
+import { isActive, navItems } from "./nav-items";
 
-export const NAV_ITEMS = [
-  { href: "/overview", label: t.nav.overview, icon: LayoutDashboard },
-  { href: "/appointments", label: t.nav.appointments, icon: CalendarDays },
-  { href: "/patients", label: t.nav.patients, icon: Users },
-  { href: "/follow-ups", label: t.nav.followUps, icon: ClipboardList },
-  { href: "/settings", label: t.nav.settings, icon: Settings },
-] as const;
-
-export function AppSidebar({ header, footer }: { header: ReactNode; footer: ReactNode }) {
+export function AppSidebar({ header, nav, footer }: { header: ReactNode; nav: ReactNode; footer: ReactNode }) {
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader>{header}</SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupContent>
-            {/* The current path is only known at request time. */}
-            <Suspense fallback={<NavMenu pathname={null} />}>
-              <CurrentNavMenu />
-            </Suspense>
-          </SidebarGroupContent>
+          <SidebarGroupContent>{nav}</SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>{footer}</SidebarFooter>
@@ -52,18 +32,19 @@ export function AppSidebar({ header, footer }: { header: ReactNode; footer: Reac
   );
 }
 
-function CurrentNavMenu() {
-  return <NavMenu pathname={usePathname()} />;
+export function CurrentNavMenu({ owner }: { owner: boolean }) {
+  return <NavMenu pathname={usePathname()} owner={owner} />;
 }
 
-function NavMenu({ pathname }: { pathname: string | null }) {
+export function NavMenu({ pathname, owner = false }: { pathname: string | null; owner?: boolean }) {
   return (
-    <SidebarMenu>
-      {NAV_ITEMS.map((item) => (
+    <SidebarMenu className="gap-1">
+      {navItems(owner).map((item) => (
         <SidebarMenuItem key={item.href}>
           <SidebarMenuButton
             asChild
-            isActive={!!pathname && (pathname === item.href || pathname.startsWith(`${item.href}/`))}
+            isActive={isActive(item.href, pathname)}
+            className="data-[active=true]:[&>svg]:text-sidebar-primary h-10 gap-3 rounded-lg px-3"
             tooltip={item.label}
           >
             <Link href={item.href}>

@@ -50,6 +50,8 @@ function toDto(service: Service): ServiceDto {
     name: service.name,
     durationMinutes: service.durationMinutes,
     bufferMinutes: service.bufferMinutes,
+    icon: service.icon,
+    price: service.price,
     active: service.active,
   };
 }

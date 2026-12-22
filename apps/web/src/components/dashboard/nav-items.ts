@@ -1,0 +1,36 @@
+import { CalendarDays, ClipboardList, LayoutDashboard, Settings, Users, Wallet } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { t } from "@/i18n/fr";
+
+interface NavItem {
+  href: string;
+  label: string;
+  /** Under the icon on phones. */
+  shortLabel: string;
+  icon: LucideIcon;
+  ownerOnly?: boolean;
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { href: "/overview", label: t.nav.overview, shortLabel: t.nav.overviewShort, icon: LayoutDashboard },
+  { href: "/appointments", label: t.nav.appointments, shortLabel: t.nav.appointmentsShort, icon: CalendarDays },
+  { href: "/patients", label: t.nav.patients, shortLabel: t.nav.patients, icon: Users },
+  { href: "/follow-ups", label: t.nav.followUps, shortLabel: t.nav.followUps, icon: ClipboardList },
+  {
+    href: "/finances",
+    label: t.nav.finances,
+    shortLabel: t.nav.finances,
+    icon: Wallet,
+    ownerOnly: true,
+  },
+  { href: "/settings", label: t.nav.settings, shortLabel: t.nav.settingsShort, icon: Settings },
+];
+
+/** What someone sees in the menus. The pages and the API check the role too. */
+export function navItems(owner: boolean): NavItem[] {
+  return NAV_ITEMS.filter((item) => owner || !item.ownerOnly);
+}
+
+export function isActive(href: string, pathname: string | null): boolean {
+  return !!pathname && (pathname === href || pathname.startsWith(`${href}/`));
+}

@@ -1,33 +1,51 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ClipboardList, Clock, UserX } from "lucide-react";
-import { addDays, zonedDate, zonedTimeToUtc, type AppointmentDto, type FollowUpDto } from "@dentalflow/validation";
+import { ArrowRight, CalendarCheck, CalendarDays, PhoneCall } from "lucide-react";
+import {
+  addDays,
+  formatPhone,
+  zonedDate,
+  zonedTimeToUtc,
+  type AppointmentDto,
+  type FollowUpDto,
+  type OverviewReportDto,
+} from "@dentalflow/validation";
+import { STATUS_DOT } from "@/components/calendar/visit-card";
+import { parsePeriod } from "@/components/charts/period";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/empty-state";
+import { ServiceIcon } from "@/components/booking/parts";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
-import { formatTime } from "@/lib/dates";
+import { formatDay, formatTime } from "@/lib/dates";
 import { requireSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
-import { STATUS_BADGE } from "../appointments/status-style";
+import { Activity } from "./activity";
+import { TodayCard } from "./today";
 
 export const metadata: Metadata = { title: t.nav.overview };
 
-export default function OverviewPage() {
+const UPCOMING_LENGTH = 5;
+const CALL_LIST_LENGTH = 4;
+
+export default function OverviewPage({ searchParams }: PageProps<"/overview">) {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <Today />
+      <Overview searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Today() {
+async function Overview({ searchParams }: Pick<PageProps<"/overview">, "searchParams">) {
   const { token, user } = await requireSession();
+  const period = parsePeriod((await searchParams).period);
   const tz = user.organization.timezone;
   const today = zonedDate(new Date(), tz);
-  const [appointments, followUpsDue] = await Promise.all([
+  const [appointments, followUpsDue, report] = await Promise.all([
     apiFetch<AppointmentDto[]>(
       `/appointments?${new URLSearchParams({
         from: zonedTimeToUtc(today, 0, tz).toISOString(),
@@ -37,72 +55,157 @@ async function Today() {
       { token },
     ),
     apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ dueBefore: today })}`, { token }),
+    apiFetch<OverviewReportDto>(`/reports/overview?period=${period}`, { token }),
   ]);
   const active = appointments.filter((a) => a.status !== "CANCELLED");
   const now = new Date().getTime();
   const upcoming = active.filter(
     (a) => new Date(a.endsAt).getTime() > now && a.status !== "COMPLETED" && a.status !== "NO_SHOW",
   );
-
-  const stats = [
-    { label: t.overview.todayAppointments, icon: CalendarDays, value: active.length },
-    { label: t.overview.waiting, icon: Clock, value: active.filter((a) => a.status === "ARRIVED").length },
-    { label: t.overview.followUpsDue, icon: ClipboardList, value: followUpsDue.length },
-    { label: t.overview.noShows, icon: UserX, value: active.filter((a) => a.status === "NO_SHOW").length },
-  ];
+  const next = upcoming.find((a) => new Date(a.startsAt).getTime() > now);
 
   return (
     <>
-      <div className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t.overview.greeting(user.name)}</h1>
-        <p className="text-muted-foreground">{t.overview.subtitle}</p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="gap-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardDescription>{stat.label}</CardDescription>
-              <stat.icon className="text-muted-foreground size-4" />
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-semibold tabular-nums">{stat.value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div className="grid gap-1.5">
-            <CardTitle>{t.overview.upcoming}</CardTitle>
-            {upcoming.length === 0 ? (
-              <CardDescription>{active.length === 0 ? t.overview.nothingYet : t.overview.nothingLeft}</CardDescription>
-            ) : null}
-          </div>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/appointments">{t.overview.seeCalendar}</Link>
+      <PageHeader
+        title={t.overview.greeting(user.name)}
+        description={
+          <>
+            <span className="inline-block first-letter:uppercase">
+              {formatDay(today, { weekday: "long", month: "long", year: undefined })}
+            </span>
+            . {t.overview.subtitle}
+          </>
+        }
+        actions={
+          <Button asChild>
+            <Link href="/appointments">
+              <CalendarDays />
+              {t.overview.seeCalendar}
+            </Link>
           </Button>
-        </CardHeader>
-        {upcoming.length > 0 ? (
-          <CardContent>
-            <ul className="divide-y text-sm" data-testid="today-appointments">
-              {upcoming.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                  <span className="w-12 font-medium tabular-nums">{formatTime(a.startsAt, tz)}</span>
-                  <span className="font-medium">
+        }
+      />
+      {/* Phones read the day first, then who comes, then who to call. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
+        <TodayCard visits={active} next={next} calls={followUpsDue.length} timeZone={tz} />
+        <Upcoming visits={upcoming} total={active.length} nextId={next?.id} timeZone={tz} />
+        <CallList followUps={followUpsDue} />
+      </div>
+      <Activity report={report} />
+    </>
+  );
+}
+
+function Upcoming({
+  visits,
+  total,
+  nextId,
+  timeZone,
+}: {
+  visits: AppointmentDto[];
+  total: number;
+  nextId: string | undefined;
+  timeZone: string;
+}) {
+  const hidden = visits.length - UPCOMING_LENGTH;
+  return (
+    <Card className="gap-3 xl:row-span-2">
+      <CardHeader>
+        <CardTitle>{t.overview.upcoming}</CardTitle>
+        {visits.length > 0 ? <CardDescription>{t.overview.remaining(visits.length)}</CardDescription> : null}
+      </CardHeader>
+      {visits.length === 0 ? (
+        <EmptyState icon={CalendarCheck}>{total === 0 ? t.overview.nothingYet : t.overview.nothingLeft}</EmptyState>
+      ) : (
+        <CardContent className="grid gap-2 px-3 sm:px-3">
+          <ul className="grid gap-0.5" data-testid="today-appointments">
+            {visits.slice(0, UPCOMING_LENGTH).map((a) => (
+              <li
+                key={a.id}
+                className={cn(
+                  "grid grid-cols-[2.75rem_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 text-sm",
+                  a.id === nextId && "bg-accent",
+                )}
+              >
+                <span className="font-semibold tabular-nums">{formatTime(a.startsAt, timeZone)}</span>
+                <ServiceIcon service={a.service} />
+                <span className="grid min-w-0">
+                  <Link href={`/patients/${a.patient.id}`} className="truncate font-medium hover:underline">
                     {a.patient.firstName} {a.patient.lastName}
-                  </span>
-                  <span className="text-muted-foreground">
+                  </Link>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {a.id === nextId ? (
+                      <span className="text-primary font-semibold">{t.overview.nextUp} · </span>
+                    ) : null}
                     {a.service.name} · {a.dentist.displayName}
                   </span>
-                  <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-medium", STATUS_BADGE[a.status])}>
-                    {t.calendar.statuses[a.status]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
+                </span>
+                <span
+                  title={t.calendar.statuses[a.status]}
+                  className={cn("size-2.5 rounded-full", STATUS_DOT[a.status])}
+                >
+                  <span className="sr-only">{t.calendar.statuses[a.status]}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {hidden > 0 ? (
+            <Button asChild variant="ghost" size="sm" className="w-full">
+              <Link href="/appointments">
+                {t.overview.others(hidden)}
+                <ArrowRight className="rtl:rotate-180" />
+              </Link>
+            </Button>
+          ) : null}
+        </CardContent>
+      )}
+    </Card>
+  );
+}
+
+function CallList({ followUps }: { followUps: FollowUpDto[] }) {
+  return (
+    <Card className="gap-3">
+      <CardHeader>
+        <CardTitle>{t.overview.callList}</CardTitle>
+        {followUps.length > 0 ? (
+          <CardAction>
+            <Button asChild variant="ghost" size="sm" className="-me-2 -mt-1">
+              <Link href="/follow-ups">
+                {t.overview.openCallList}
+                <ArrowRight className="rtl:rotate-180" />
+              </Link>
+            </Button>
+          </CardAction>
         ) : null}
-      </Card>
-    </>
+      </CardHeader>
+      {followUps.length === 0 ? (
+        <CardContent>
+          <p className="text-muted-foreground text-sm">{t.overview.callListEmpty}</p>
+        </CardContent>
+      ) : (
+        <CardContent>
+          <ul className="grid gap-x-10 text-sm lg:grid-cols-2">
+            {followUps.slice(0, CALL_LIST_LENGTH).map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-3 border-t py-2.5">
+                <span className="grid min-w-0">
+                  <span className="truncate font-medium">
+                    {f.patient.firstName} {f.patient.lastName}
+                  </span>
+                  <span className="text-muted-foreground truncate text-xs">{f.reason}</span>
+                </span>
+                <a
+                  href={`tel:${f.patient.phone}`}
+                  className="text-primary flex shrink-0 items-center gap-1.5 font-medium tabular-nums hover:underline"
+                >
+                  <PhoneCall aria-hidden className="size-3.5" />
+                  {formatPhone(f.patient.phone)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      )}
+    </Card>
   );
 }

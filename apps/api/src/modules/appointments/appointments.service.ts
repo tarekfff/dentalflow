@@ -55,7 +55,9 @@ const include = {
     select: { id: true, firstName: true, lastName: true, phone: true },
   },
   dentist: { select: { id: true, displayName: true, color: true } },
-  service: { select: { id: true, name: true, durationMinutes: true } },
+  service: {
+    select: { id: true, name: true, durationMinutes: true, icon: true },
+  },
 } satisfies Prisma.AppointmentInclude;
 
 type AppointmentRow = Prisma.AppointmentGetPayload<{ include: typeof include }>;
@@ -209,7 +211,11 @@ export class AppointmentsService {
   async create(
     auth: ClinicScope,
     input: CreateAppointmentValues,
-    extra: { source?: 'STAFF' | 'ONLINE'; manageToken?: string } = {},
+    extra: {
+      source?: 'STAFF' | 'ONLINE';
+      manageToken?: string;
+      whatsappPhone?: string | null;
+    } = {},
   ): Promise<AppointmentDto> {
     const [org, service] = await Promise.all([
       this.org(auth),
@@ -242,12 +248,14 @@ export class AppointmentsService {
             startsAt: input.startsAt,
             endsAt,
             bufferMinutes: service.bufferMinutes,
+            price: service.price,
             notes: input.notes || null,
             createdById: auth.userId ?? null,
             source: extra.source ?? 'STAFF',
             manageTokenHash: extra.manageToken
               ? hashManageToken(extra.manageToken)
               : null,
+            whatsappPhone: extra.whatsappPhone ?? null,
           },
           include,
         });
@@ -529,6 +537,7 @@ function toDto(row: AppointmentRow): AppointmentDto {
     notes: row.notes,
     cancelledAt: row.cancelledAt?.toISOString() ?? null,
     cancellationReason: row.cancellationReason,
+    whatsappPhone: row.whatsappPhone,
     patient: row.patient,
     dentist: row.dentist,
     service: row.service,

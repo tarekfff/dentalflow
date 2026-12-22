@@ -11,9 +11,9 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = request.cookies.has(SESSION_COOKIE);
 
-  if (!hasSession && !AUTH_PAGES.includes(pathname)) {
+  if (!hasSession && pathname !== "/" && !AUTH_PAGES.includes(pathname)) {
     const url = new URL("/login", request.url);
-    if (pathname !== "/") url.searchParams.set("next", pathname);
+    url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
   if (hasSession && (AUTH_PAGES.includes(pathname) || pathname === "/")) {

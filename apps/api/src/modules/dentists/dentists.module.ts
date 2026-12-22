@@ -1,9 +1,14 @@
 import { Module } from '@nestjs/common';
-import { DentistsController } from './dentists.controller';
+import { InvitationsModule } from '../invitations/invitations.module';
+import {
+  ClinicHoursController,
+  DentistsController,
+} from './dentists.controller';
 import { DentistsService } from './dentists.service';
 
 @Module({
-  controllers: [DentistsController],
+  imports: [InvitationsModule],
+  controllers: [DentistsController, ClinicHoursController],
   providers: [DentistsService],
   exports: [DentistsService],
 })

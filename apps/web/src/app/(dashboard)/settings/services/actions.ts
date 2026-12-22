@@ -22,12 +22,14 @@ export async function saveServiceAction(id: string | null, input: unknown): Prom
     console.error(error);
     return { error: t.errors.generic };
   }
-  revalidatePath("/settings/services");
+  // Names and icons of treatments show on every page.
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
 export async function setServiceActiveAction(id: string, active: boolean): Promise<void> {
   const { token } = await requireSession(["OWNER"]);
   await apiFetch(`/services/${encodeURIComponent(id)}`, { method: "PATCH", token, body: { active } });
-  revalidatePath("/settings/services");
+  // Names and icons of treatments show on every page.
+  revalidatePath("/", "layout");
 }

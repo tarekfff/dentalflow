@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -15,6 +16,7 @@ import {
   type AvailabilitySlot,
   type CreateDentistInput,
   type DentistDto,
+  type SavedDentistDto,
   type UpdateDentistInput,
   type WeeklyAvailabilityInput,
 } from '@dentalflow/validation';
@@ -24,6 +26,27 @@ import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { DentistsService } from './dentists.service';
 
 const uuid = new ParseUUIDPipe();
+
+/** The clinic's normal week. */
+@Controller('organization/hours')
+export class ClinicHoursController {
+  constructor(private readonly dentists: DentistsService) {}
+
+  @Get()
+  get(@CurrentUser() user: AuthUser): Promise<AvailabilitySlot[]> {
+    return this.dentists.getClinicHours(user);
+  }
+
+  @Roles('OWNER')
+  @Put()
+  set(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(weeklyAvailabilitySchema))
+    body: WeeklyAvailabilityInput,
+  ): Promise<AvailabilitySlot[]> {
+    return this.dentists.setClinicHours(user, body);
+  }
+}
 
 @Controller('dentists')
 export class DentistsController {
@@ -47,7 +70,7 @@ export class DentistsController {
   create(
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(createDentistSchema)) body: CreateDentistInput,
-  ): Promise<DentistDto> {
+  ): Promise<SavedDentistDto> {
     return this.dentists.create(user, body);
   }
 
@@ -57,7 +80,7 @@ export class DentistsController {
     @CurrentUser() user: AuthUser,
     @Param('id', uuid) id: string,
     @Body(new ZodValidationPipe(updateDentistSchema)) body: UpdateDentistInput,
-  ): Promise<DentistDto> {
+  ): Promise<SavedDentistDto> {
     return this.dentists.update(user, id, body);
   }
 
@@ -69,7 +92,8 @@ export class DentistsController {
     return this.dentists.getAvailability(user, id);
   }
 
-  @Roles('OWNER')
+  /** A dentist only changes their own; the service checks it. */
+  @Roles('OWNER', 'DENTIST')
   @Put(':id/availability')
   setAvailability(
     @CurrentUser() user: AuthUser,
@@ -78,5 +102,14 @@ export class DentistsController {
     body: WeeklyAvailabilityInput,
   ): Promise<AvailabilitySlot[]> {
     return this.dentists.setAvailability(user, id, body);
+  }
+
+  @Roles('OWNER', 'DENTIST')
+  @Delete(':id/availability')
+  followClinicHours(
+    @CurrentUser() user: AuthUser,
+    @Param('id', uuid) id: string,
+  ): Promise<AvailabilitySlot[]> {
+    return this.dentists.followClinicHours(user, id);
   }
 }

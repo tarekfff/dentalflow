@@ -8,9 +8,11 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  bookingWhatsappSchema,
   publicBookingSchema,
   publicFreeSlotsQuerySchema,
   rescheduleBookingSchema,
+  type BookingWhatsappValues,
   type FreeSlotDto,
   type FreeSlotsQuery,
   type PublicBookingCreatedDto,
@@ -70,5 +72,15 @@ export class PublicBookingController {
     body: RescheduleBookingValues,
   ): Promise<PublicBookingDto> {
     return this.booking.reschedule(token, body);
+  }
+
+  @Post('bookings/:token/whatsapp')
+  @HttpCode(200)
+  whatsapp(
+    @Param('token') token: string,
+    @Body(new ZodValidationPipe(bookingWhatsappSchema))
+    body: BookingWhatsappValues,
+  ): Promise<PublicBookingDto> {
+    return this.booking.setWhatsapp(token, body);
   }
 }

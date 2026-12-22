@@ -2,17 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { Copy, Plus, Trash2 } from "lucide-react";
-import {
-  minutesToTime,
-  timeToMinutes,
-  weeklyAvailabilitySchema,
-  type AvailabilitySlot,
-} from "@dentalflow/validation";
+import { minutesToTime, timeToMinutes, weeklyAvailabilitySchema, type AvailabilitySlot } from "@dentalflow/validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormError } from "@/components/form-field";
 import { t } from "@/i18n/fr";
-import { saveAvailabilityAction } from "../actions";
+import type { ActionResult } from "./dentists/actions";
 
 /** Algeria's week starts on Sunday; Friday and Saturday are the weekend. */
 export const WEEK_ORDER = [7, 1, 2, 3, 4, 5, 6];
@@ -46,11 +41,11 @@ function translate(message: string): string {
 }
 
 export function WeeklyHoursEditor({
-  dentistId,
+  save: saveSlots,
   initial,
   readOnly,
 }: {
-  dentistId: string;
+  save: (input: { slots: AvailabilitySlot[] }) => Promise<ActionResult>;
   initial: AvailabilitySlot[];
   readOnly: boolean;
 }) {
@@ -82,54 +77,54 @@ export function WeeklyHoursEditor({
     }
     setError(undefined);
     startTransition(async () => {
-      const result = await saveAvailabilityAction(dentistId, parsed.data);
+      const result = await saveSlots(parsed.data);
       if (result.ok) setSaved(true);
       else setError(result.error);
     });
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <FormError message={error} />
-      <ul className="divide-y rounded-lg border" data-testid="weekly-hours">
+      <ul className="divide-y rounded-xl border" data-testid="weekly-hours">
         {WEEK_ORDER.map((weekday) => {
           const ranges = week[weekday];
           return (
             <li
               key={weekday}
-              className="grid gap-3 p-3 sm:grid-cols-[8rem_1fr_auto] sm:items-start"
+              className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-[6rem_1fr_auto] sm:items-start"
               data-weekday={weekday}
             >
               <span className="pt-2 text-sm font-medium">{t.weekdays[weekday]}</span>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {ranges.length === 0 ? (
                   <span className="text-muted-foreground pt-2 text-sm">{t.setup.hours.closed}</span>
                 ) : (
-                  ranges.map((range, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm">
-                      <span className="text-muted-foreground sr-only sm:not-sr-only">
-                        {t.setup.hours.from}
+                  ranges.map((range, i) =>
+                    readOnly ? (
+                      <span key={i} className="text-sm leading-6 tabular-nums">
+                        {range.start} – {range.end}
                       </span>
-                      <Input
-                        type="time"
-                        step={300}
-                        value={range.start}
-                        disabled={readOnly}
-                        aria-label={`${t.weekdays[weekday]} ${t.setup.hours.from}`}
-                        className="w-32"
-                        onChange={(e) => update((d) => void (d[weekday][i].start = e.target.value))}
-                      />
-                      <span className="text-muted-foreground">{t.setup.hours.to}</span>
-                      <Input
-                        type="time"
-                        step={300}
-                        value={range.end}
-                        disabled={readOnly}
-                        aria-label={`${t.weekdays[weekday]} ${t.setup.hours.to}`}
-                        className="w-32"
-                        onChange={(e) => update((d) => void (d[weekday][i].end = e.target.value))}
-                      />
-                      {readOnly ? null : (
+                    ) : (
+                      <div key={i} className="flex items-center gap-2 text-sm">
+                        <span className="text-muted-foreground sr-only">{t.setup.hours.from}</span>
+                        <Input
+                          type="time"
+                          step={300}
+                          value={range.start}
+                          aria-label={`${t.weekdays[weekday]} ${t.setup.hours.from}`}
+                          className="w-full min-w-0 max-sm:px-2 sm:w-28 sm:shrink-0 [&::-webkit-calendar-picker-indicator]:hidden"
+                          onChange={(e) => update((d) => void (d[weekday][i].start = e.target.value))}
+                        />
+                        <span className="text-muted-foreground">{t.setup.hours.to}</span>
+                        <Input
+                          type="time"
+                          step={300}
+                          value={range.end}
+                          aria-label={`${t.weekdays[weekday]} ${t.setup.hours.to}`}
+                          className="w-full min-w-0 max-sm:px-2 sm:w-28 sm:shrink-0 [&::-webkit-calendar-picker-indicator]:hidden"
+                          onChange={(e) => update((d) => void (d[weekday][i].end = e.target.value))}
+                        />
                         <Button
                           type="button"
                           variant="ghost"
@@ -139,9 +134,9 @@ export function WeeklyHoursEditor({
                         >
                           <Trash2 />
                         </Button>
-                      )}
-                    </div>
-                  ))
+                      </div>
+                    ),
+                  )
                 )}
               </div>
               {readOnly ? null : (
@@ -152,9 +147,7 @@ export function WeeklyHoursEditor({
                   onClick={() =>
                     update((d) => {
                       const last = d[weekday].at(-1);
-                      d[weekday].push(
-                        last ? { start: "14:00", end: "18:00" } : { start: "09:00", end: "12:00" },
-                      );
+                      d[weekday].push(last ? { start: "14:00", end: "18:00" } : { start: "09:00", end: "12:00" });
                     })
                   }
                 >

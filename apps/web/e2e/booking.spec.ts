@@ -17,6 +17,8 @@ test("a patient books online on a phone, then reschedules and cancels with the l
   const slots = page.getByTestId("public-slots");
   await slots.getByRole("button", { name: "09:00" }).click();
 
+  await page.getByRole("button", { name: /^Continuer/ }).click();
+
   await expect(page.getByText("Étape 4 sur 4")).toBeVisible();
   await expect(page.getByTestId("booking-summary")).toContainText("09:00");
   await page.getByRole("button", { name: "Confirmer le rendez-vous" }).click();
@@ -24,6 +26,14 @@ test("a patient books online on a phone, then reschedules and cancels with the l
   await page.getByLabel("Prénom").fill("Nadia");
   await page.getByLabel("Nom", { exact: true }).fill("Cherif");
   await page.getByLabel("Téléphone").fill("0555 66 77 88");
+  // WhatsApp is off until the patient asks for it, and starts from the phone number.
+  const whatsapp = page.getByRole("switch", { name: /WhatsApp/ });
+  // The step left behind stays in the page, hidden.
+  const number = page.getByLabel("Numéro WhatsApp").filter({ visible: true });
+  await expect(whatsapp).not.toBeChecked();
+  await whatsapp.click();
+  await expect(number).toHaveValue("0555 66 77 88");
+  await number.fill("0770 11 22 33");
   await page.getByRole("button", { name: "Confirmer le rendez-vous" }).click();
 
   // The confirmation is the manage page.
@@ -33,6 +43,18 @@ test("a patient books online on a phone, then reschedules and cancels with the l
   await expect(details).toContainText("09:00");
   await expect(details).toContainText("Détartrage");
   await expect(details).toContainText("En attente");
+
+  // The choice was kept, and can be changed or turned off here.
+  await expect(whatsapp).toBeChecked();
+  await expect(number).toHaveValue("0770 11 22 33");
+  await number.fill("0661000001");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Choix WhatsApp enregistré.")).toBeVisible();
+  await expect(number).toHaveValue("0661 00 00 01");
+  await whatsapp.click();
+  await expect(page.getByText("Notifications WhatsApp désactivées.")).toBeVisible();
+  await page.reload();
+  await expect(whatsapp).not.toBeChecked();
 
   // Reschedule to 10:30 the same day.
   await page.getByRole("button", { name: "Déplacer" }).click();

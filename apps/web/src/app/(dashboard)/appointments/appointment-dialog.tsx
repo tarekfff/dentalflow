@@ -2,12 +2,8 @@
 
 import { useId, useState, useTransition } from "react";
 import Link from "next/link";
-import {
-  formatPhone,
-  OPEN_STATUSES,
-  STATUS_TRANSITIONS,
-  type AppointmentDto,
-} from "@dentalflow/validation";
+import { formatPhone, OPEN_STATUSES, STATUS_TRANSITIONS, type AppointmentDto } from "@dentalflow/validation";
+import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +16,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormError } from "@/components/form-field";
-import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import { cancelAppointmentAction, setAppointmentStatusAction } from "./actions";
 import { formatTime } from "@/lib/dates";
@@ -78,12 +73,12 @@ export function AppointmentDialog({
           </DialogDescription>
         </DialogHeader>
         <FormError message={error} />
-        <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="grid grid-cols-[8rem_1fr] bg-muted items-center gap-x-4 gap-y-2.5 rounded-xl p-4 text-sm">
           <dt className="text-muted-foreground">{t.calendar.statusLabel}</dt>
           <dd>
-            <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_BADGE[a.status])} data-testid="appointment-status">
+            <StatusPill className={STATUS_BADGE[a.status]} data-testid="appointment-status">
               {t.calendar.statuses[a.status]}
-            </span>
+            </StatusPill>
           </dd>
           <dt className="text-muted-foreground">{t.calendar.service}</dt>
           <dd>{a.service.name}</dd>
@@ -98,6 +93,12 @@ export function AppointmentDialog({
               {formatPhone(a.patient.phone)}
             </a>
           </dd>
+          {a.whatsappPhone ? (
+            <>
+              <dt className="text-muted-foreground">{t.calendar.whatsapp}</dt>
+              <dd className="tabular-nums">{formatPhone(a.whatsappPhone)}</dd>
+            </>
+          ) : null}
           {a.notes ? (
             <>
               <dt className="text-muted-foreground">{t.calendar.notes}</dt>
@@ -145,7 +146,13 @@ export function AppointmentDialog({
               </Button>
             ))}
             {canCancel ? (
-              <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setCancelling(true)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-destructive"
+                onClick={() => setCancelling(true)}
+              >
                 {t.calendar.cancel}
               </Button>
             ) : null}

@@ -13,9 +13,9 @@ test("book, move, confirm and cancel an appointment on the calendar", async ({ p
   await expect(day).toContainText("Dr Benali");
   await expect(day).toContainText("Dr Saadi");
 
-  // Click 10:00 in Dr Benali's column (8:00 is the top, 1.6 px per minute).
+  // Click 10:00 in Dr Benali's column (8:00 is the top, 1.8 px per minute).
   const benali = page.getByTestId("column-Dr Benali");
-  await benali.click({ position: { x: 40, y: 120 * 1.6 + 5 } });
+  await benali.click({ position: { x: 40, y: 120 * 1.8 + 5 } });
   const booking = page.getByRole("dialog");
   await expect(booking.getByRole("heading", { name: "Nouveau rendez-vous" })).toBeVisible();
   await booking.getByRole("textbox", { name: "Patient" }).fill("Belk");
@@ -35,7 +35,7 @@ test("book, move, confirm and cancel an appointment on the calendar", async ({ p
   await page.mouse.move(from.x + 20, from.y + 10);
   await page.mouse.down();
   await page.mouse.move(to.x + 40, from.y + 30, { steps: 5 });
-  await page.mouse.move(to.x + 40, from.y + 10 + 60 * 1.6, { steps: 5 });
+  await page.mouse.move(to.x + 40, from.y + 10 + 60 * 1.8, { steps: 5 });
   await page.mouse.up();
   await expect(page.getByText("Rendez-vous déplacé.")).toBeVisible();
   const moved = saadi.getByTestId("appointment");
@@ -72,4 +72,23 @@ test("book, move, confirm and cancel an appointment on the calendar", async ({ p
   await page.getByRole("dialog").getByLabel("Motif (facultatif)").fill("Le patient a appelé");
   await page.getByRole("dialog").getByRole("button", { name: "Confirmer l'annulation" }).click();
   await expect(saadi.getByTestId("appointment")).toHaveCount(0);
+});
+
+test("the week strip leads to another day, and the week starts on Sunday", async ({ page, request, context }) => {
+  const { token } = await seedClinic(request);
+  await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
+
+  // Tuesday 15 January 2030.
+  await page.goto("/appointments?view=day&date=2030-01-15");
+  const strip = page.getByRole("navigation", { name: "Semaine" });
+  await expect(strip.getByRole("link")).toHaveCount(7);
+  await expect(strip.getByRole("link").first()).toContainText("13");
+  await expect(strip.locator("[aria-current=date]")).toContainText("15");
+  await strip.getByRole("link", { name: /17 janvier 2030/ }).click();
+  await expect(page).toHaveURL(/date=2030-01-17/);
+  await expect(page.getByTestId("calendar-title")).toContainText("17 janvier 2030");
+
+  await page.getByRole("link", { name: "Semaine", exact: true }).click();
+  await expect(page.getByTestId("calendar-title")).toHaveText("13 – 19 janvier 2030");
+  await expect(page.getByTestId("week-view")).toContainText(/13\s*Dim\./);
 });

@@ -12,6 +12,7 @@ test("owner sets up dentists, working hours and services", async ({ page }) => {
   await dialog.getByLabel("Nom affiché").fill("Dr Benali");
   await dialog.locator("label", { has: page.getByLabel("#7c3aed") }).click();
   await expect(dialog.getByLabel("#7c3aed")).toBeChecked();
+  await dialog.getByRole("radio", { name: "Utiliser un compte du cabinet" }).check();
   await dialog.getByLabel("Compte lié").selectOption({ label: "Yasmine Haddad" });
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
@@ -22,6 +23,7 @@ test("owner sets up dentists, working hours and services", async ({ page }) => {
   // Working hours
   await dentists.getByRole("link", { name: "Horaires" }).click();
   await expect(page.getByText("Horaires de Dr Benali")).toBeVisible();
+  await page.getByRole("switch", { name: "Suivre les horaires du cabinet" }).click();
   const sunday = page.locator('[data-weekday="7"]');
   await sunday.getByRole("button", { name: "Ajouter une plage" }).click();
   await sunday.getByRole("button", { name: "Ajouter une plage" }).click();
@@ -59,6 +61,25 @@ test("owner sets up dentists, working hours and services", async ({ page }) => {
   await expect(services).toContainText("Détartrage");
   await expect(services).toContainText("30 min");
   await expect(services).toContainText("10 min");
+
+  // Its icon comes from its name, until the owner picks another: then every page shows that one.
+  const icon = (key: string) => services.locator(`[data-service-icon="${key}"]`);
+  await expect(icon("scaling")).toBeVisible();
+  await services.getByRole("button", { name: "Modifier Détartrage" }).click();
+  const automatic = serviceDialog.getByRole("switch", { name: "Automatique, selon le nom" });
+  await expect(automatic).toBeChecked();
+  await expect(serviceDialog.getByRole("radio", { name: "Détartrage" })).toBeChecked();
+  await serviceDialog.getByText("Gencives").click();
+  await expect(automatic).not.toBeChecked();
+  await serviceDialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(icon("gums")).toBeVisible();
+  const slug = await page.getByRole("link", { name: "Réservation en ligne" }).getAttribute("href");
+  const booking = await page.context().newPage();
+  await booking.goto(slug!);
+  await expect(
+    booking.getByRole("button", { name: /Détartrage/ }).locator('[data-service-icon="gums"]'),
+  ).toBeVisible();
+  await booking.close();
 
   // Archive it.
   await services.getByRole("button", { name: "Archiver" }).click();

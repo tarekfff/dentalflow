@@ -32,7 +32,7 @@ test("a follow-up is created on the profile, worked by reception and booked", as
   await page.goto("/follow-ups");
   const row = page.locator('[data-follow-up="Belkacem"]');
   await expect(row).toContainText("Contrôle après détartrage");
-  await expect(row).toContainText("Aujourd'hui");
+  await expect(page.getByTestId("follow-ups")).toContainText("Aujourd'hui1");
   await row.getByRole("button", { name: "Plus d'actions" }).click();
   await page.getByRole("menuitem", { name: "Injoignable" }).click();
   const action = page.getByRole("dialog");

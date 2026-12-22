@@ -50,6 +50,7 @@ model Organization {
   invitations    Invitation[]
   dentists       Dentist[]
   services       Service[]
+  clinicHours    ClinicHours[]
   availabilities Availability[]
   patients       Patient[]
   appointments   Appointment[]
@@ -102,6 +103,8 @@ model Invitation {
   /// SHA-256 of the token sent by email; the token itself is never stored.
   tokenHash      String    @unique
   invitedById    String?   @db.Uuid
+  /// The dentist profile that the new account is linked to, when it exists already.
+  dentistId      String?   @db.Uuid
   expiresAt      DateTime
   acceptedAt     DateTime?
   revokedAt      DateTime?
@@ -109,7 +112,9 @@ model Invitation {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   invitedBy    User?        @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+  dentist      Dentist?     @relation(fields: [dentistId], references: [id], onDelete: SetNull)
 
+  @@index([dentistId])
   @@index([organizationId])
   @@index([email])
 }
@@ -123,6 +128,8 @@ model Dentist {
   /// Calendar color, "#rrggbb".
   color          String
   active         Boolean  @default(true)
+  /// True: keeps its own hours. False: its hours are a copy of the clinic's, renewed when those change.
+  customHours    Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -131,6 +138,7 @@ model Dentist {
   availabilities Availability[]
   appointments   Appointment[]
   followUpTasks  FollowUpTask[]
+  invitations    Invitation[]
 
   @@unique([organizationId, userId])
   @@index([organizationId])
@@ -144,6 +152,10 @@ model Service {
   durationMinutes Int
   /// Free time kept after the appointment (cleaning, notes).
   bufferMinutes   Int      @default(0)
+  /// Icon picked by the clinic (SERVICE_ICONS in packages/validation). Null: found from the name.
+  icon            String?
+  /// Whole dinars. Null: the clinic gave no price.
+  price           Int?
   active          Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -173,6 +185,21 @@ model Availability {
 
   @@index([organizationId])
   @@index([dentistId, weekday])
+}
+
+/// The clinic's normal week, for every dentist without hours of their own.
+model ClinicHours {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @db.Uuid
+  /// ISO weekday: 1 = Monday ... 7 = Sunday.
+  weekday        Int
+  /// Minutes from midnight, e.g. 540 = 09:00.
+  startMinute    Int
+  endMinute      Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, weekday])
 }
 
 /// A patient of the clinic. Admin data only: no medical records in v1.
@@ -218,6 +245,8 @@ model Appointment {
   /// The service's buffer at booking time; the dentist is busy until endsAt + buffer.
   bufferMinutes      Int               @default(0)
   status             AppointmentStatus @default(PENDING)
+  /// The service's price at booking time, in whole dinars. Null when it had none.
+  price              Int?
   /// Admin note for this visit.
   notes              String?
   cancelledAt        DateTime?
@@ -226,6 +255,8 @@ model Appointment {
   source             AppointmentSource @default(STAFF)
   /// SHA-256 of the patient's manage link token (online bookings).
   manageTokenHash    String?           @unique
+  /// Set when the patient asked for WhatsApp messages about this visit. Null: they did not.
+  whatsappPhone      String?
   createdById        String?           @db.Uuid
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt

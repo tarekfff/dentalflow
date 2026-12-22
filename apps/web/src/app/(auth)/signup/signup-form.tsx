@@ -8,6 +8,7 @@ import { signUpSchema } from "@dentalflow/validation";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { FormError, FormField } from "@/components/form-field";
+import { PasswordField } from "@/components/password-field";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
 import { signUpAction } from "../actions";
@@ -31,7 +32,7 @@ export function SignUpForm() {
   );
 
   return (
-    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-5">
       <FormError message={error} />
       <FormField
         id="clinicName"
@@ -40,13 +41,7 @@ export function SignUpForm() {
         error={errors.clinicName}
         {...form.register("clinicName")}
       />
-      <FormField
-        id="name"
-        autoComplete="name"
-        label={t.auth.name}
-        error={errors.name}
-        {...form.register("name")}
-      />
+      <FormField id="name" autoComplete="name" label={t.auth.name} error={errors.name} {...form.register("name")} />
       <FormField
         id="email"
         type="email"
@@ -55,21 +50,20 @@ export function SignUpForm() {
         error={errors.email}
         {...form.register("email")}
       />
-      <FormField
+      <PasswordField
         id="password"
-        type="password"
         autoComplete="new-password"
         label={t.auth.password}
         hint={t.auth.passwordHint}
         error={errors.password}
         {...form.register("password")}
       />
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
         {t.auth.signup}
       </Button>
       <p className="text-muted-foreground text-center text-sm">
         {t.auth.haveAccount}{" "}
-        <Link href="/login" className="text-foreground underline underline-offset-4">
+        <Link href="/login" className="text-primary font-medium underline-offset-4 hover:underline">
           {t.auth.login}
         </Link>
       </p>

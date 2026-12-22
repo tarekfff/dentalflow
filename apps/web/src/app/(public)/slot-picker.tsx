@@ -56,8 +56,12 @@ export function SlotPicker({
   ];
 
   return (
-    <div className="grid gap-4">
-      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1" role="listbox" aria-label={t.booking.when}>
+    <div className="grid gap-5">
+      <div
+        className="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-1 pb-3"
+        role="listbox"
+        aria-label={t.booking.when}
+      >
         {days.map((day) => {
           const noon = new Date(`${day}T12:00:00Z`);
           const weekday = noon.toLocaleDateString("fr-DZ", { timeZone: "UTC", weekday: "short" });
@@ -69,17 +73,22 @@ export function SlotPicker({
               type="button"
               role="option"
               aria-selected={active}
-              aria-label={noon.toLocaleDateString("fr-DZ", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })}
+              aria-label={noon.toLocaleDateString("fr-DZ", {
+                timeZone: "UTC",
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
               data-date={day}
               onClick={() => setDate(day)}
               className={cn(
-                "bg-background flex w-16 shrink-0 snap-start flex-col items-center rounded-lg border py-2 text-sm",
-                active ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
+                "bg-card shadow-surface focus-visible:ring-ring/50 flex w-15 shrink-0 snap-start flex-col items-center rounded-2xl py-2.5 text-sm transition-colors outline-none focus-visible:ring-[3px]",
+                active ? "bg-primary text-primary-foreground" : "hover:bg-accent",
                 isoWeekday(day) === 5 && !active && "text-muted-foreground",
               )}
             >
               <span className="text-xs capitalize">{weekday.replace(".", "")}</span>
-              <span className="text-lg font-semibold tabular-nums">{Number(day.slice(8))}</span>
+              <span className="font-display text-lg font-bold tabular-nums">{Number(day.slice(8))}</span>
               <span className="text-xs">{month.replace(".", "")}</span>
             </button>
           );
@@ -96,8 +105,8 @@ export function SlotPicker({
             .filter((g) => g.items.length > 0)
             .map((group) => (
               <div key={group.label} className="grid gap-2">
-                <p className="text-muted-foreground text-xs font-medium uppercase">{group.label}</p>
-                <div className="grid grid-cols-4 gap-2">
+                <p className="text-sm font-semibold">{group.label}</p>
+                <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4">
                   {group.items.map((slot) => (
                     <button
                       key={slot.startsAt}
@@ -105,10 +114,8 @@ export function SlotPicker({
                       aria-pressed={selected?.startsAt === slot.startsAt}
                       onClick={() => onSelect(slot)}
                       className={cn(
-                        "bg-background rounded-md border py-2 text-sm font-medium tabular-nums",
-                        selected?.startsAt === slot.startsAt
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "hover:bg-accent",
+                        "bg-card shadow-surface focus-visible:ring-ring/50 h-11 rounded-full text-sm font-semibold tabular-nums transition-colors outline-none focus-visible:ring-[3px]",
+                        selected?.startsAt === slot.startsAt ? "bg-primary text-primary-foreground" : "hover:bg-accent",
                       )}
                     >
                       {formatTime(slot.startsAt, timeZone)}
