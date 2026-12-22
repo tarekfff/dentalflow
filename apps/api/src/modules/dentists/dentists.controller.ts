@@ -15,6 +15,7 @@ import {
   type AvailabilitySlot,
   type CreateDentistInput,
   type DentistDto,
+  type SavedDentistDto,
   type UpdateDentistInput,
   type WeeklyAvailabilityInput,
 } from '@dentalflow/validation';
@@ -47,7 +48,7 @@ export class DentistsController {
   create(
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(createDentistSchema)) body: CreateDentistInput,
-  ): Promise<DentistDto> {
+  ): Promise<SavedDentistDto> {
     return this.dentists.create(user, body);
   }
 
@@ -57,7 +58,7 @@ export class DentistsController {
     @CurrentUser() user: AuthUser,
     @Param('id', uuid) id: string,
     @Body(new ZodValidationPipe(updateDentistSchema)) body: UpdateDentistInput,
-  ): Promise<DentistDto> {
+  ): Promise<SavedDentistDto> {
     return this.dentists.update(user, id, body);
   }
 

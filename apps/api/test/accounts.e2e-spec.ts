@@ -146,7 +146,10 @@ describe('Accounts (e2e)', () => {
       });
       expect(t.mail.sent).toHaveLength(1);
       expect(t.mail.sent[0].to).toBe('reception@a.dz');
-      expect(t.mail.sent[0].text).toContain(`/invite/${inv.token}`);
+      // The link comes from APP_URL, the same one in the email and on screen.
+      const appUrl = process.env.APP_URL ?? 'http://localhost:3000';
+      expect(inv.link).toBe(`${appUrl}/invite/${inv.token}`);
+      expect(t.mail.sent[0].text).toContain(inv.link);
 
       const preview = await http()
         .get('/invitations/preview')
@@ -157,6 +160,7 @@ describe('Accounts (e2e)', () => {
         role: 'RECEPTIONIST',
         organizationName: 'Clinic A',
         hasAccount: false,
+        dentistName: null,
       });
 
       const accepted = await http()

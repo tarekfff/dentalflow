@@ -159,6 +159,65 @@
   }
 }
 
+/* The open list of a select, in our look. Phones keep their own picker, made for thumbs,
+   and so do browsers that can't style it yet. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .native-select,
+    .native-select::picker(select) {
+      appearance: base-select;
+    }
+    .native-select {
+      display: flex;
+      align-items: center;
+    }
+    .native-select::picker-icon {
+      display: none;
+    }
+    .native-select::picker(select) {
+      margin-block: 0.375rem;
+      max-height: 18rem;
+      padding: 0.375rem;
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      background: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow: var(--raised-shadow);
+      animation: rise 0.15s ease-out;
+    }
+    .native-select option {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 2.25rem;
+      align-items: center;
+      padding: 0.375rem 0.625rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+      outline: none;
+    }
+    .native-select option:is(:hover, :focus-visible) {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
+    .native-select option:checked {
+      font-weight: 600;
+    }
+    .native-select option::checkmark {
+      order: 1;
+      color: var(--primary);
+    }
+    .native-select option:disabled {
+      opacity: 0.5;
+    }
+    /* "Choose…" is only the closed text. */
+    .native-select option[value=""]:disabled {
+      display: none;
+    }
+  }
+}
+
 /* Charts draw themselves once, when they appear. */
 @layer components {
   .grow-up {

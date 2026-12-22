@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock, Pencil, Plus } from "lucide-react";
+import { Clock, KeyRound, Pencil, Plus } from "lucide-react";
 import type { DentistDto, MemberDto } from "@dentalflow/validation";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StatusPill } from "@/components/status-pill";
@@ -45,6 +45,8 @@ async function Dentists() {
         </div>
         {isOwner ? (
           <DentistDialog
+            clinic={user.organization.name}
+            timeZone={user.organization.timezone}
             members={linkable()}
             trigger={
               <Button>
@@ -78,7 +80,17 @@ async function Dentists() {
                         {d.displayName}
                       </span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{d.userName ?? "—"}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {d.userName ??
+                        (d.invited ? (
+                          <span className="grid">
+                            <span className="text-foreground truncate">{d.invited.email}</span>
+                            <span className="text-xs">{t.setup.dentists.waiting}</span>
+                          </span>
+                        ) : (
+                          t.setup.dentists.noAccount
+                        ))}
+                    </TableCell>
                     <TableCell>
                       <StatusPill
                         className={
@@ -91,7 +103,7 @@ async function Dentists() {
                       </StatusPill>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1 @max-[52rem]:-ms-2 @[52rem]:justify-end">
+                      <div className="flex flex-wrap gap-1 @max-[52rem]:-ms-2 @[52rem]:flex-nowrap @[52rem]:justify-end">
                         <Button asChild variant="ghost" size="sm">
                           <Link href={`/settings/dentists/${d.id}`}>
                             <Clock />
@@ -100,8 +112,25 @@ async function Dentists() {
                         </Button>
                         {isOwner ? (
                           <>
+                            {d.userId || !d.active ? null : (
+                              <DentistDialog
+                                dentist={d}
+                                account
+                                clinic={user.organization.name}
+                                timeZone={user.organization.timezone}
+                                members={linkable(d)}
+                                trigger={
+                                  <Button variant="ghost" size="sm" className="text-primary">
+                                    <KeyRound />
+                                    {d.invited ? t.setup.dentists.newLink : t.setup.dentists.createAccount}
+                                  </Button>
+                                }
+                              />
+                            )}
                             <DentistDialog
                               dentist={d}
+                              clinic={user.organization.name}
+                              timeZone={user.organization.timezone}
                               members={linkable(d)}
                               trigger={
                                 <Button variant="ghost" size="sm" aria-label={`${t.setup.edit} ${d.displayName}`}>

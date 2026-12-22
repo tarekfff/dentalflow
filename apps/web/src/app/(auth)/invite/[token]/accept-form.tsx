@@ -19,12 +19,21 @@ const newAccountSchema = acceptInvitationSchema.extend({
 
 type AcceptValues = z.input<typeof acceptInvitationSchema>;
 
-export function AcceptInvitationForm({ token, hasAccount }: { token: string; hasAccount: boolean }) {
+export function AcceptInvitationForm({
+  token,
+  hasAccount,
+  name,
+}: {
+  token: string;
+  hasAccount: boolean;
+  /** Filled in when the clinic already made their dentist profile. */
+  name: string;
+}) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
   const form = useForm<AcceptValues>({
     resolver: zodResolver(hasAccount ? acceptInvitationSchema : newAccountSchema, zodFormOptions),
-    defaultValues: { token, password: "", ...(hasAccount ? {} : { name: "" }) },
+    defaultValues: { token, password: "", ...(hasAccount ? {} : { name }) },
   });
   const { errors } = form.formState;
 

@@ -37,7 +37,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
         {t.auth.inviteSubtitle(t.roles[preview.role], preview.email)}
       </AuthHeading>
 
-      <AcceptInvitationForm token={token} hasAccount={preview.hasAccount} />
+      <AcceptInvitationForm token={token} hasAccount={preview.hasAccount} name={preview.dentistName ?? ""} />
     </>
   );
 }

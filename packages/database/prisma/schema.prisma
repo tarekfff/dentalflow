@@ -102,6 +102,8 @@ model Invitation {
   /// SHA-256 of the token sent by email; the token itself is never stored.
   tokenHash      String    @unique
   invitedById    String?   @db.Uuid
+  /// The dentist profile that the new account is linked to, when it exists already.
+  dentistId      String?   @db.Uuid
   expiresAt      DateTime
   acceptedAt     DateTime?
   revokedAt      DateTime?
@@ -109,7 +111,9 @@ model Invitation {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   invitedBy    User?        @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+  dentist      Dentist?     @relation(fields: [dentistId], references: [id], onDelete: SetNull)
 
+  @@index([dentistId])
   @@index([organizationId])
   @@index([email])
 }
@@ -131,6 +135,7 @@ model Dentist {
   availabilities Availability[]
   appointments   Appointment[]
   followUpTasks  FollowUpTask[]
+  invitations    Invitation[]
 
   @@unique([organizationId, userId])
   @@index([organizationId])

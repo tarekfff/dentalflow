@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emailSchema, type CreatedInvitationDto } from './auth';
 
 // ---------- Dentists ----------
 
@@ -13,6 +14,8 @@ export const createDentistSchema = z.object({
   color: colorSchema,
   /** Links the profile to a member of the clinic (optional). */
   userId: z.uuid().nullish(),
+  /** Or invites this person to open the dentist's account. */
+  inviteEmail: emailSchema.optional(),
 });
 export type CreateDentistInput = z.infer<typeof createDentistSchema>;
 
@@ -29,6 +32,13 @@ export interface DentistDto {
   userId: string | null;
   /** Name of the linked member, if any. */
   userName: string | null;
+  /** Invited, but the account is not open yet. Only the owner sees it. */
+  invited: { email: string; expiresAt: string } | null;
+}
+
+/** Answer to a change; the invitation's token is returned this one time. */
+export interface SavedDentistDto extends DentistDto {
+  invitation: CreatedInvitationDto | null;
 }
 
 /** Calendar colors offered in the UI. */

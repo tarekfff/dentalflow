@@ -12,6 +12,7 @@ test("owner sets up dentists, working hours and services", async ({ page }) => {
   await dialog.getByLabel("Nom affiché").fill("Dr Benali");
   await dialog.locator("label", { has: page.getByLabel("#7c3aed") }).click();
   await expect(dialog.getByLabel("#7c3aed")).toBeChecked();
+  await dialog.getByRole("radio", { name: "Utiliser un compte du cabinet" }).check();
   await dialog.getByLabel("Compte lié").selectOption({ label: "Yasmine Haddad" });
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
