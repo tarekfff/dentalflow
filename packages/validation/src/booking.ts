@@ -35,6 +35,8 @@ export const publicFreeSlotsQuerySchema = z.object({
 });
 
 export interface PublicClinicDto {
+  /** False: the clinic's plan has no online booking, or it ended. */
+  bookingOpen: boolean;
   name: string;
   slug: string;
   timezone: string;

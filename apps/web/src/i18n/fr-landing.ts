@@ -3,7 +3,7 @@ export const landing = {
   metaTitle: "DentalFlow, l'agenda des cabinets dentaires",
   metaDescription:
     "Rendez-vous, réservation en ligne, rappels par e-mail et suivi des patients à rappeler, pour les cabinets dentaires.",
-  nav: { agenda: "Agenda", booking: "Réservation en ligne", followUps: "Suivis", questions: "Questions" },
+  nav: { agenda: "Agenda", booking: "Réservation en ligne", followUps: "Suivis", pricing: "Tarifs", questions: "Questions" },
   login: "Se connecter",
   signup: "Créer mon cabinet",
   hero: {
@@ -136,6 +136,31 @@ export const landing = {
       arrives: "Le rendez-vous arrive dans votre agenda.",
       visit: { patient: "Lina Meziane", service: "Détartrage", time: "09:30 - 10:15" },
     },
+  },
+  /** The plans themselves come from the API; their texts are in fr-plans.ts. */
+  pricing: {
+    title: "Un prix selon votre nombre de dentistes",
+    text: "L'accueil ne compte pas\u00a0: ajoutez autant de réceptionnistes que vous voulez, dans tous les plans.",
+    textLimited: "Dites-nous combien vous êtes, et voyez tout de suite le plan qu'il vous faut.",
+    unavailable: "Les tarifs ne s'affichent pas pour le moment. Rechargez la page dans un instant.",
+    count: "Combien de dentistes dans votre cabinet\u00a0?",
+    dentists: (count: number, orMore: boolean) =>
+      `${count} dentiste${count > 1 ? "s" : ""}${orMore ? " ou plus" : ""}`,
+    match: (count: number, orMore: boolean, plan: string) =>
+      `${count} dentiste${count > 1 ? "s" : ""}${orMore ? " ou plus" : ""}\u00a0: le plan ${plan} vous suffit.`,
+    noMatch: "Aucun plan ne couvre autant de dentistes pour l'instant.",
+    billing: "Paiement",
+    monthly: "Par mois",
+    yearly: "Par an",
+    yearlyFree: (months: number) => `Par an, ${months} mois offert${months > 1 ? "s" : ""}`,
+    orYearly: (price: string) => `ou ${price} par an`,
+    insteadOf: (price: string) => `au lieu de ${price}`,
+    try: (days: number) => `Essayer ${days} jour${days > 1 ? "s" : ""}`,
+    tryPlan: (days: number, plan: string) => `Essayer ${days} jour${days > 1 ? "s" : ""} le plan ${plan}`,
+    choose: "Choisir ce plan",
+    choosePlan: (plan: string) => `Choisir le plan ${plan}`,
+    see: "Voir ce plan",
+    seePlan: (plan: string) => `Voir le plan ${plan}`,
   },
   questions: {
     title: "Questions fréquentes",

@@ -33,7 +33,8 @@ export function TodayCard({
   /** Without the cancelled ones. */
   visits: AppointmentDto[];
   next: AppointmentDto | undefined;
-  calls: number;
+  /** Null when the plan has no call list. */
+  calls: number | null;
   timeZone: string;
 }) {
   const states = [...visits]
@@ -103,11 +104,13 @@ export function TodayCard({
         <Fact icon={Armchair} label={t.overview.waiting} className="sm:border-s">
           {visits.filter((a) => a.status === "ARRIVED").length}
         </Fact>
-        <Fact icon={PhoneCall} label={t.overview.followUpsDue} className="border-s">
-          <Link href="/follow-ups" className="hover:underline">
-            {calls}
-          </Link>
-        </Fact>
+        {calls === null ? null : (
+          <Fact icon={PhoneCall} label={t.overview.followUpsDue} className="border-s">
+            <Link href="/follow-ups" className="hover:underline">
+              {calls}
+            </Link>
+          </Fact>
+        )}
       </dl>
     </Card>
   );

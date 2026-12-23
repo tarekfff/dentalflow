@@ -1,12 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { Membership, Organization, User } from '@dentalflow/database';
+import type {
+  Membership,
+  Organization,
+  Plan,
+  User,
+} from '@dentalflow/database';
 import type { AuthResponse, SessionUserDto } from '@dentalflow/validation';
+import { toClinicPlan } from '../../common/plan/clinic-plan';
 import type { AccessTokenPayload } from '../../common/auth/auth-user';
 
 type MembershipWithRelations = Membership & {
   user: User;
-  organization: Organization;
+  organization: Organization & { plan: Plan };
 };
 
 /** Issues access tokens scoped to one clinic membership. */
@@ -35,6 +41,8 @@ export function toSessionUser(
     email: user.email,
     name: user.name,
     role: membership.role,
+    platformAdmin: user.platformAdmin,
+    plan: toClinicPlan(organization),
     organization: {
       id: organization.id,
       name: organization.name,

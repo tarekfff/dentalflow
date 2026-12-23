@@ -13,6 +13,7 @@ import { HealthModule } from './modules/health/health.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { PatientsModule } from './modules/patients/patients.module';
+import { PlansModule } from './modules/plans/plans.module';
 import { PublicBookingModule } from './modules/public-booking/public-booking.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ServicesModule } from './modules/services/services.module';
@@ -29,6 +30,7 @@ import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
     RedisModule,
     MailModule,
     AuditModule,
+    PlansModule,
     NotificationsModule,
     AuthModule,
     HealthModule,

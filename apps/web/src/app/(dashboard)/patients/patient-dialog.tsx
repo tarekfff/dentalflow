@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
+import { useUpgrade } from "@/components/plans/upgrade";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
 import { savePatientAction } from "./actions";
@@ -35,6 +36,7 @@ export function PatientDialog({ patient, trigger }: { patient?: PatientDto; trig
   const router = useRouter();
   // Unique ids: a closed dialog can stay mounted in a hidden earlier page.
   const uid = useId();
+  const upgrade = useUpgrade();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -66,6 +68,7 @@ export function PatientDialog({ patient, trigger }: { patient?: PatientDto; trig
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (next && upgrade.blocked()) return;
         setOpen(next);
         setError(undefined);
         if (next) form.reset(defaults);

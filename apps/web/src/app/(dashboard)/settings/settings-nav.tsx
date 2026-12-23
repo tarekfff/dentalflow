@@ -11,6 +11,7 @@ const TABS = [
   { href: "/settings/hours", label: t.setup.tabs.hours },
   { href: "/settings/services", label: t.setup.tabs.services },
   { href: "/settings/whatsapp", label: t.setup.tabs.whatsapp },
+  { href: "/settings/plan", label: t.plans.title },
 ];
 
 export function SettingsNav() {

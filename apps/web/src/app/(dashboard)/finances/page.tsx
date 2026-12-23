@@ -9,6 +9,7 @@ import { LineChart } from "@/components/charts/line-chart";
 import { LINE_COLORS } from "@/components/charts/line-colors";
 import { AmountDelta, PeriodNav, bucketLabels, parsePeriod } from "@/components/charts/period";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { LockedFeature } from "@/components/plans/upgrade";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,7 +38,15 @@ export default function FinancesPage({ searchParams }: PageProps<"/finances">) {
 }
 
 async function Finances({ searchParams }: Pick<PageProps<"/finances">, "searchParams">) {
-  const { token } = await requireSession(["OWNER"]);
+  const { token, user } = await requireSession(["OWNER"]);
+  if (!user.plan.features.includes("FINANCE")) {
+    return (
+      <>
+        <PageHeader title={t.finances.title} description={t.finances.subtitle} />
+        <LockedFeature feature="FINANCE" open />
+      </>
+    );
+  }
   const period = parsePeriod((await searchParams).period);
   const r = await apiFetch<FinanceReportDto>(`/reports/finance?period=${period}`, { token });
 

@@ -17,13 +17,15 @@ import {
   type FreeSlotDto,
   type PatientListDto,
 } from "@dentalflow/validation";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, planError } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 
 export type CalendarResult = { ok?: boolean; error?: string };
 
 function failure(error: unknown): CalendarResult {
+  const plan = planError(error);
+  if (plan) return { error: plan };
   if (error instanceof ApiError) {
     if (error.status === 409) {
       const message = (error.body as { message?: string } | undefined)?.message ?? "";

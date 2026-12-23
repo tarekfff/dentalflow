@@ -22,6 +22,7 @@ import {
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
+import { AllowExpired, RequiresFeature } from '../../common/plan/plan.guard';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { DentistsService } from './dentists.service';
 
@@ -75,6 +76,8 @@ export class DentistsController {
   }
 
   @Roles('OWNER')
+  /** Once the plan is over a dentist can still be archived, to fit a smaller plan. */
+  @AllowExpired()
   @Patch(':id')
   update(
     @CurrentUser() user: AuthUser,
@@ -94,6 +97,7 @@ export class DentistsController {
 
   /** A dentist only changes their own; the service checks it. */
   @Roles('OWNER', 'DENTIST')
+  @RequiresFeature('DENTIST_ACCOUNTS')
   @Put(':id/availability')
   setAvailability(
     @CurrentUser() user: AuthUser,

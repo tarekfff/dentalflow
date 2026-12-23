@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Pencil, Plus } from "lucide-react";
 import type { ServiceDto } from "@dentalflow/validation";
 import { ServiceIcon } from "@/components/booking/parts";
+import { PlanForm } from "@/components/plans/upgrade";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -107,11 +108,11 @@ async function Services() {
                               </Button>
                             }
                           />
-                          <form action={setServiceActiveAction.bind(null, s.id, !s.active)}>
+                          <PlanForm action={setServiceActiveAction.bind(null, s.id, !s.active)}>
                             <Button type="submit" variant="ghost" size="sm">
                               {s.active ? t.setup.archive : t.setup.restore}
                             </Button>
-                          </form>
+                          </PlanForm>
                         </div>
                       </TableCell>
                     ) : null}

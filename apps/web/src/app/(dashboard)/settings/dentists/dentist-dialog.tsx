@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
+import { useUpgrade } from "@/components/plans/upgrade";
 import { CopyLinkBox } from "@/components/share/share-link";
 import { formatDate } from "@/lib/dates";
 import { zodFormOptions } from "@/lib/form-errors";
@@ -49,6 +50,7 @@ interface FormInput {
 export function DentistDialog({
   dentist,
   account = false,
+  accounts,
   clinic,
   timeZone,
   members,
@@ -57,6 +59,8 @@ export function DentistDialog({
   dentist?: DentistDto;
   /** Opens ready to create the account of a dentist who has none. */
   account?: boolean;
+  /** The plan includes a login for each dentist. */
+  accounts: boolean;
   clinic: string;
   timeZone: string;
   /** Members who can be linked (not linked to another profile yet). */
@@ -65,6 +69,7 @@ export function DentistDialog({
 }) {
   // Unique ids: a closed dialog can stay mounted in a hidden earlier page.
   const uid = useId();
+  const upgrade = useUpgrade();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -72,7 +77,7 @@ export function DentistDialog({
   const defaults: FormInput = {
     displayName: dentist?.displayName ?? "",
     color: dentist?.color ?? DENTIST_COLORS[0],
-    account: dentist?.userId ? "member" : dentist && !account ? "none" : "create",
+    account: dentist?.userId ? "member" : (dentist && !account) || !accounts ? "none" : "create",
     email: dentist?.invited?.email ?? "",
     userId: dentist?.userId ?? "",
   };
@@ -122,10 +127,18 @@ export function DentistDialog({
       : { value: "none", label: text.accounts.none, hint: text.accounts.noneHint },
   ];
 
+  const mayOpen = () => {
+    if (upgrade.blocked()) return false;
+    if (!account || accounts) return true;
+    upgrade.show("DENTIST_ACCOUNTS");
+    return false;
+  };
+
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (next && !mayOpen()) return;
         setOpen(next);
         if (!next) return;
         setError(undefined);

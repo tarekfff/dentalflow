@@ -7,7 +7,7 @@ import {
   weeklyAvailabilitySchema,
   type SavedDentistDto,
 } from "@dentalflow/validation";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, planError } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 
@@ -16,6 +16,8 @@ export type ActionResult = { ok?: boolean; error?: string };
 export type SaveDentistResult = ActionResult & { link?: string };
 
 function failure(error: unknown): ActionResult {
+  const plan = planError(error);
+  if (plan) return { error: plan };
   if (error instanceof ApiError && error.status === 409) {
     return { error: t.setup.dentists.memberTaken };
   }
@@ -50,14 +52,21 @@ export async function saveDentistAction(
   };
 }
 
-export async function setDentistActiveAction(id: string, active: boolean): Promise<void> {
+export async function setDentistActiveAction(id: string, active: boolean): Promise<{ error?: string }> {
   const { token } = await requireSession(["OWNER"]);
-  await apiFetch(`/dentists/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    token,
-    body: { active },
-  });
+  try {
+    await apiFetch(`/dentists/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      token,
+      body: { active },
+    });
+  } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
+    throw error;
+  }
   revalidatePath("/settings/dentists");
+  return {};
 }
 
 export async function saveAvailabilityAction(

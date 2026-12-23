@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import {
   acceptInvitationSchema,
   loginSchema,
-  signUpSchema,
+  signUpWithPlanSchema,
   type AuthResponse,
 } from "@dentalflow/validation";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -52,7 +52,7 @@ export async function loginAction(input: unknown, next?: string): Promise<FormSt
 }
 
 export async function signUpAction(input: unknown): Promise<FormState> {
-  const parsed = signUpSchema.safeParse(input);
+  const parsed = signUpWithPlanSchema.safeParse(input);
   if (!parsed.success) return { error: t.errors.invalid };
   return startSession("/auth/signup", parsed.data, { 409: t.auth.emailTaken });
 }
@@ -63,6 +63,7 @@ export async function acceptInvitationAction(input: unknown): Promise<FormState>
   return startSession("/invitations/accept", parsed.data, {
     400: t.errors.required,
     401: t.auth.wrongPassword,
+    402: t.plans.inviteBlocked,
     404: t.auth.inviteInvalid,
     409: t.auth.alreadyMember,
     410: t.auth.inviteInvalid,

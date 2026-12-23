@@ -5,7 +5,7 @@ import {
   createInvitationSchema,
   type CreatedInvitationDto,
 } from "@dentalflow/validation";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, planError } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 
@@ -24,6 +24,8 @@ export async function inviteAction(input: unknown): Promise<InviteState> {
     revalidatePath("/settings");
     return { link: invitation.link };
   } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
     if (error instanceof ApiError && error.status === 409) {
       return { error: t.settings.alreadyInClinic };
     }

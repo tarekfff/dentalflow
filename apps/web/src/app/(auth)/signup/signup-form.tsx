@@ -4,23 +4,28 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { signUpSchema } from "@dentalflow/validation";
+import { DEFAULT_PLAN_ID, signUpWithPlanSchema, type PlanOfferDto } from "@dentalflow/validation";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { FormError, FormField } from "@/components/form-field";
+import { NativeSelect } from "@/components/native-select";
 import { PasswordField } from "@/components/password-field";
 import { zodFormOptions } from "@/lib/form-errors";
+import { formatMoney } from "@/lib/numbers";
 import { t } from "@/i18n/fr";
 import { signUpAction } from "../actions";
 
-type SignUpValues = z.input<typeof signUpSchema>;
+type SignUpValues = z.input<typeof signUpWithPlanSchema>;
 
-export function SignUpForm() {
+/** Without the offer (the API did not answer) the clinic gets the default plan. */
+export function SignUpForm({ offer, chosen }: { offer: PlanOfferDto | null; chosen?: string }) {
+  const plan = offer?.plans.some((p) => p.id === chosen) ? chosen : DEFAULT_PLAN_ID;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
   const form = useForm<SignUpValues>({
-    resolver: zodResolver(signUpSchema, zodFormOptions),
-    defaultValues: { clinicName: "", name: "", email: "", password: "" },
+    resolver: zodResolver(signUpWithPlanSchema, zodFormOptions),
+    defaultValues: { clinicName: "", name: "", email: "", password: "", plan },
   });
   const { errors } = form.formState;
 
@@ -58,6 +63,21 @@ export function SignUpForm() {
         error={errors.password}
         {...form.register("password")}
       />
+      {offer ? (
+        <div className="grid gap-2">
+          <Label htmlFor="plan">{t.plans.signupLabel}</Label>
+          <NativeSelect id="plan" aria-describedby="plan-hint" {...form.register("plan")}>
+            {offer.plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {t.plans.signupOption(p.name, formatMoney(p.monthlyPrice))}
+              </option>
+            ))}
+          </NativeSelect>
+          <p id="plan-hint" className="text-muted-foreground text-sm">
+            {offer.trialDays > 0 ? t.plans.trial(offer.trialDays) : t.plans.signupNoTrial}
+          </p>
+        </div>
+      ) : null}
       <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full">
         {t.auth.signup}
       </Button>

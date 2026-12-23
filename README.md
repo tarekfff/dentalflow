@@ -48,6 +48,20 @@ Set the key before the first start: OpenWA creates its admin key from it once. W
 - When a link needs its owner (the phone ended it), the dashboard says so and the owner gets one e-mail.
 - OpenWA is unofficial: WhatsApp can ban a number that uses it. Use a dedicated number per clinic. `WhatsappProvider` in `apps/api/src/modules/whatsapp` is the place for an adapter to Meta's official API.
 
+### Plans and administration
+
+Every clinic has a plan. The plans, their prices, features and limits, and the free trial are in the database: the migration adds the defaults, and `/admin` changes them for the home page and every clinic at once.
+
+Nobody has access to `/admin` at first. Sign up, then on the server:
+
+```bash
+pnpm admin:grant you@example.com            # --remove takes it back
+```
+
+- When its trial or paid time ends, a clinic can read everything and change nothing. `mayChangeData` in `apps/api/src/common/plan/clinic-plan.ts` is the one place for that rule.
+- During the trial the owner changes plan freely. After it they ask for one: admins get an e-mail, and set the plan and its end in `/admin` once paid. There is no online payment.
+- Clinics that existed before the plans keep everything, without an end.
+
 ## Workspace
 
 | Path | What it is |
@@ -68,6 +82,7 @@ Set the key before the first start: OpenWA creates its admin key from it once. W
 | `pnpm test` | Unit tests (no Docker needed) |
 | `pnpm test:e2e` | API e2e tests (Jest + supertest, on a separate `dentalflow_test` database) and web key flows (Playwright). Needs `docker compose up -d`, and `pnpm build` first for Playwright |
 | `pnpm --filter database prisma migrate dev` | Creates and applies a migration |
+| `pnpm admin:grant <email>` | Opens `/admin` for an existing account |
 | `pnpm db:seed` | Rebuilds the demo clinic: 3 dentists, 6 services, 50 patients, a week of appointments and follow-ups |
 
 Emails sent in development (invitations, booking confirmations and reminders) land in Mailpit at http://localhost:8025.

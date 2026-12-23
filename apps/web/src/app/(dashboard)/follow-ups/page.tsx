@@ -4,6 +4,7 @@ import { ClipboardCheck } from "lucide-react";
 import { zonedDate, type DentistDto, type FollowUpDto, type ServiceDto } from "@dentalflow/validation";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/empty-state";
+import { LockedFeature } from "@/components/plans/upgrade";
 import { SegmentedNav } from "@/components/segmented-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
@@ -33,6 +34,7 @@ async function FollowUps({ searchParams }: { searchParams: Promise<Record<string
   const tab: Tab = TABS.find((x) => x === params.tab) ?? "due";
   const q = typeof params.q === "string" ? params.q : "";
   const { token, user } = await requireSession();
+  if (!user.plan.features.includes("FOLLOW_UPS")) return <LockedFeature feature="FOLLOW_UPS" open />;
   const timeZone = user.organization.timezone;
   const today = zonedDate(new Date(), timeZone);
 

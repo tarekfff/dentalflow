@@ -21,6 +21,7 @@ import {
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, Public, Roles } from '../../common/auth/decorators';
+import { AllowExpired } from '../../common/plan/plan.guard';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { InvitationsService } from './invitations.service';
 
@@ -45,6 +46,7 @@ export class InvitationsController {
   }
 
   @Roles('OWNER')
+  @AllowExpired()
   @Delete(':id')
   @HttpCode(204)
   revoke(

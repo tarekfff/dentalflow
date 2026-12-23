@@ -1,5 +1,6 @@
 import "server-only";
-import { healthResponseSchema, type HealthResponse } from "@dentalflow/validation";
+import { healthResponseSchema, planErrorSchema, type HealthResponse } from "@dentalflow/validation";
+import { planMessage } from "./plan-reason";
 
 export const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
@@ -10,6 +11,18 @@ export class ApiError extends Error {
   ) {
     super(`API responded ${status}`);
   }
+}
+
+/**
+ * The clinic's plan does not allow it (402): the `error` an action returns, which
+ * opens the upgrade window. Undefined for any other error.
+ */
+export function planError(error: unknown): string | undefined {
+  if (!(error instanceof ApiError) || error.status !== 402) return undefined;
+  const { data } = planErrorSchema.safeParse(error.body);
+  if (data?.code === "PLAN_FEATURE") return planMessage(data.feature);
+  if (data?.code === "PLAN_LIMIT") return planMessage(data.limit);
+  return planMessage("expired");
 }
 
 /**

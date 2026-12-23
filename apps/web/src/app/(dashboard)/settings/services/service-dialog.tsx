@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FormError, FormField } from "@/components/form-field";
+import { useUpgrade } from "@/components/plans/upgrade";
 import { zodFormOptions } from "@/lib/form-errors";
 import { t } from "@/i18n/fr";
 import { IconPicker } from "./icon-picker";
@@ -27,6 +28,7 @@ type ServiceValues = z.output<typeof createServiceSchema>;
 export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trigger: ReactNode }) {
   // Unique ids: a closed dialog can stay mounted in a hidden earlier page.
   const uid = useId();
+  const upgrade = useUpgrade();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
@@ -58,6 +60,7 @@ export function ServiceDialog({ service, trigger }: { service?: ServiceDto; trig
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (next && upgrade.blocked()) return;
         setOpen(next);
         setError(undefined);
         if (next) form.reset(defaults);

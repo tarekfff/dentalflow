@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ import {
   type PublicClinicDto,
   type RescheduleBookingValues,
 } from '@dentalflow/validation';
+import { includes } from '../../common/plan/clinic-plan';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import {
   AppointmentsService,
@@ -54,10 +56,11 @@ export class PublicBookingService {
       }),
     ]);
     return {
+      bookingOpen: includes(org, 'ONLINE_BOOKING'),
       name: org.name,
       slug: org.slug,
       timezone: org.timezone,
-      whatsapp: Boolean(org.whatsapp?.linkedAt),
+      whatsapp: sendsWhatsapp(org),
       services,
       dentists,
     };
@@ -73,6 +76,9 @@ export class PublicBookingService {
     input: PublicBookingValues,
   ): Promise<PublicBookingCreatedDto> {
     const org = await this.org(slug);
+    if (!includes(org, 'ONLINE_BOOKING')) {
+      throw new ForbiddenException('This clinic does not take online bookings');
+    }
     const scope = { organizationId: org.id, actor: 'PATIENT' as const };
 
     // Only offered slots can be booked online (working hours, not past).
@@ -170,7 +176,7 @@ export class PublicBookingService {
   private async org(slug: string) {
     const org = await this.prisma.organization.findUnique({
       where: { slug },
-      include: { whatsapp: { select: { linkedAt: true } } },
+      include: { plan: true, whatsapp: { select: { linkedAt: true } } },
     });
     if (!org) throw new NotFoundException('Clinic not found');
     return org;
@@ -226,6 +232,10 @@ export class PublicBookingService {
             name: true,
             slug: true,
             timezone: true,
+            planId: true,
+            planStatus: true,
+            planEndsAt: true,
+            plan: true,
             whatsapp: { select: { linkedAt: true } },
           },
         },
@@ -253,6 +263,14 @@ export class PublicBookingService {
 
 type BookingRow = Awaited<ReturnType<PublicBookingService['findByToken']>>;
 
+function sendsWhatsapp(
+  org: Parameters<typeof includes>[0] & {
+    whatsapp: { linkedAt: Date | null } | null;
+  },
+): boolean {
+  return Boolean(org.whatsapp?.linkedAt) && includes(org, 'WHATSAPP');
+}
+
 function canChange(row: Pick<BookingRow, 'status' | 'startsAt'>): boolean {
   const cutoff = Date.now() + ONLINE_CHANGE_CUTOFF_HOURS * 3_600_000;
   return OPEN_STATUSES.includes(row.status) && row.startsAt.getTime() > cutoff;
@@ -264,7 +282,7 @@ function toDto(row: BookingRow): PublicBookingDto {
       name: row.organization.name,
       slug: row.organization.slug,
       timezone: row.organization.timezone,
-      whatsapp: Boolean(row.organization.whatsapp?.linkedAt),
+      whatsapp: sendsWhatsapp(row.organization),
     },
     service: row.service,
     dentist: row.dentist,

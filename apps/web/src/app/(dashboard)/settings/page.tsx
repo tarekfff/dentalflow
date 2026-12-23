@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import type { InvitationDto, MemberDto } from "@dentalflow/validation";
 import { PersonAvatar } from "@/components/person-avatar";
+import { LockedFeature } from "@/components/plans/upgrade";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,15 +50,19 @@ async function SettingsContent() {
         </CardContent>
       </Card>
 
-      <Card id="partager" className="scroll-mt-6">
-        <CardHeader>
-          <CardTitle>{t.share.title}</CardTitle>
-          <CardDescription>{t.share.subtitle}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ShareBooking slug={user.organization.slug} />
-        </CardContent>
-      </Card>
+      {user.plan.features.includes("ONLINE_BOOKING") ? (
+        <Card id="partager" className="scroll-mt-6">
+          <CardHeader>
+            <CardTitle>{t.share.title}</CardTitle>
+            <CardDescription>{t.share.subtitle}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ShareBooking slug={user.organization.slug} />
+          </CardContent>
+        </Card>
+      ) : (
+        <LockedFeature feature="ONLINE_BOOKING" />
+      )}
 
       <Card>
         <CardHeader>

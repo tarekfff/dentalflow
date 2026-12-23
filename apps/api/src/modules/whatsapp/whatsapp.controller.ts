@@ -8,6 +8,7 @@ import {
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
+import { AllowExpired, RequiresFeature } from '../../common/plan/plan.guard';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { WhatsappService } from './whatsapp.service';
 
@@ -21,12 +22,14 @@ export class WhatsappController {
     return this.whatsapp.status(user.organizationId);
   }
 
+  @RequiresFeature('WHATSAPP')
   @Get('link')
   @Roles('OWNER')
   link(@CurrentUser() user: AuthUser): Promise<WhatsappLinkDto> {
     return this.whatsapp.link(user.organizationId);
   }
 
+  @RequiresFeature('WHATSAPP')
   @Post('connect')
   @HttpCode(200)
   @Roles('OWNER')
@@ -34,6 +37,7 @@ export class WhatsappController {
     return this.whatsapp.connect(user.organizationId);
   }
 
+  @RequiresFeature('WHATSAPP')
   @Post('pairing-code')
   @HttpCode(200)
   @Roles('OWNER')
@@ -45,6 +49,7 @@ export class WhatsappController {
     return this.whatsapp.pairingCode(user.organizationId, body.phone);
   }
 
+  @AllowExpired()
   @Post('cancel')
   @HttpCode(200)
   @Roles('OWNER')
@@ -52,6 +57,7 @@ export class WhatsappController {
     return this.whatsapp.cancelLink(user.organizationId);
   }
 
+  @AllowExpired()
   @Post('disconnect')
   @HttpCode(200)
   @Roles('OWNER')

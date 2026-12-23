@@ -1,3 +1,5 @@
+import { zonedDate } from "@dentalflow/validation";
+
 /** Times are stored in UTC and shown in the clinic's timezone. */
 export function formatDate(iso: string, timeZone: string): string {
   return new Date(iso).toLocaleDateString("fr-DZ", {
@@ -31,4 +33,9 @@ export function formatDay(date: string, options: Intl.DateTimeFormatOptions = {}
     year: "numeric",
     ...options,
   });
+}
+
+/** The last day before a moment, "YYYY-MM-DD" in the clinic's timezone: plans end at midnight after it. */
+export function lastDayBefore(iso: string, timeZone: string): string {
+  return zonedDate(new Date(new Date(iso).getTime() - 1), timeZone);
 }

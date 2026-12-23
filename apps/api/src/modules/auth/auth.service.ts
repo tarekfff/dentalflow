@@ -8,10 +8,12 @@ import type {
   AuthResponse,
   LoginInput,
   SessionUserDto,
-  SignUpInput,
+  SignUpWithPlanInput,
 } from '@dentalflow/validation';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { withPlan } from '../../common/plan/clinic-plan';
 import type { AuthUser } from '../../common/auth/auth-user';
+import { PlansService } from '../plans/plans.service';
 import { PasswordService } from './password.service';
 import { SessionService, toSessionUser } from './session.service';
 import { randomSlugSuffix, slugify } from './slug';
@@ -22,10 +24,11 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
+    private readonly plans: PlansService,
   ) {}
 
-  /** Creates a clinic and its owner, and logs the owner in. */
-  async signUp(input: SignUpInput): Promise<AuthResponse> {
+  /** Creates a clinic on a trial and its owner, and logs the owner in. */
+  async signUp(input: SignUpWithPlanInput): Promise<AuthResponse> {
     const existing = await this.prisma.user.findUnique({
       where: { email: input.email },
     });
@@ -36,15 +39,17 @@ export class AuthService {
     const passwordHash = await this.passwords.hash(input.password);
     const slug = await this.uniqueSlug(input.clinicName);
 
+    const plan = await this.plans.forSignUp(input.plan);
+
     const membership = await this.prisma.membership.create({
       data: {
         role: 'OWNER',
-        organization: { create: { name: input.clinicName, slug } },
+        organization: { create: { name: input.clinicName, slug, ...plan } },
         user: {
           create: { email: input.email, name: input.name, passwordHash },
         },
       },
-      include: { user: true, organization: true },
+      include: { user: true, organization: withPlan },
     });
     return this.sessions.issue(membership);
   }
@@ -69,7 +74,7 @@ export class AuthService {
           : {}),
       },
       orderBy: { createdAt: 'asc' },
-      include: { user: true, organization: true },
+      include: { user: true, organization: withPlan },
     });
     if (!membership) {
       throw new ForbiddenException('This account has no access to a clinic');
@@ -85,7 +90,7 @@ export class AuthService {
           organizationId: auth.organizationId,
         },
       },
-      include: { user: true, organization: true },
+      include: { user: true, organization: withPlan },
     });
     return toSessionUser(membership);
   }

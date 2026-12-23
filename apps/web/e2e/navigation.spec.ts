@@ -60,6 +60,19 @@ test("the quick search finds a patient from any page", async ({ page, request, c
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  test("the pricing card opens one plan at a time and fits the screen", async ({ page }) => {
+    await page.goto("/");
+    const clinique = page.getByTestId("plan-clinique");
+    await expect(clinique.getByRole("list")).toBeHidden();
+    await page.getByRole("button", { name: "Voir le plan Clinique" }).click();
+    await expect(clinique.getByRole("list")).toBeVisible();
+    await expect(page.getByTestId("plan-cabinet").getByRole("list")).toBeHidden();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+
   test("the bottom bar moves between sections and no page scrolls sideways", async ({ page, request, context }) => {
     const { token } = await seedClinic(request);
     await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);

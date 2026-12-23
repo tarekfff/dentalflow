@@ -17,6 +17,7 @@ const enc = encodeURIComponent;
 
 function failure(error: unknown): PublicResult {
   if (error instanceof ApiError) {
+    if (error.status === 403) return { error: t.plans.bookingClosedShort };
     if (error.status === 409) return { error: t.booking.slotTaken };
     if (error.status === 400) return { error: t.booking.tooLate };
     if (error.status === 404) return { error: t.booking.linkNotFound };

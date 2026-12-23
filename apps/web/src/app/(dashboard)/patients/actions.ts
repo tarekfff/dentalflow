@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { patientSchema, updatePatientSchema, type PatientDto } from "@dentalflow/validation";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, planError } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 
@@ -24,18 +24,27 @@ export async function savePatientAction(
     if (id) revalidatePath(`/patients/${id}`);
     return { id: patient.id };
   } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
     console.error(error);
     return { error: t.errors.generic };
   }
 }
 
-export async function setPatientArchivedAction(id: string, archived: boolean): Promise<void> {
+export async function setPatientArchivedAction(id: string, archived: boolean): Promise<{ error?: string }> {
   const { token } = await requireSession();
-  await apiFetch(`/patients/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    token,
-    body: { archived },
-  });
+  try {
+    await apiFetch(`/patients/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      token,
+      body: { archived },
+    });
+  } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
+    throw error;
+  }
   revalidatePath("/patients");
   revalidatePath(`/patients/${id}`);
+  return {};
 }
