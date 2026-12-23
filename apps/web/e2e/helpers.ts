@@ -30,7 +30,7 @@ export async function seedClinic(request: APIRequestContext) {
   expect(signup.ok()).toBeTruthy();
   const { accessToken, user } = (await signup.json()) as {
     accessToken: string;
-    user: { organization: { slug: string } };
+    user: { organization: { id: string; slug: string } };
   };
   const headers = { Authorization: `Bearer ${accessToken}` };
   const post = async (path: string, data: unknown, method: "post" | "put" = "post") => {
@@ -46,5 +46,23 @@ export async function seedClinic(request: APIRequestContext) {
   await post(`/dentists/${saadi.id}/availability`, { slots: week }, "put");
   await post("/services", { name: "Détartrage", durationMinutes: 30, bufferMinutes: 0 });
   const patient = await post("/patients", { firstName: "Amina", lastName: "Belkacem", phone: "0555123456", preferredChannel: "PHONE" });
-  return { token: accessToken, patientId: patient.id as string, slug: user.organization.slug };
+  return { token: accessToken, patientId: patient.id as string, slug: user.organization.slug, organizationId: user.organization.id };
+}
+
+/** Changes a clinic's session in the WhatsApp stand-in, like its phone would. */
+export async function setWhatsapp(request: APIRequestContext, organizationId: string, change: object) {
+  const res = await request.post(`http://127.0.0.1:2799/_test/sessions/clinic-${organizationId}`, { data: change });
+  expect(res.ok()).toBeTruthy();
+}
+
+export const SCANNED = { status: "ready", phone: "213555000111", pushName: "Accueil", engineLoaded: true };
+
+/** Links a clinic's WhatsApp through the API. */
+export async function linkWhatsapp(request: APIRequestContext, token: string, organizationId: string) {
+  const headers = { Authorization: `Bearer ${token}` };
+  expect((await request.post(`${API}/whatsapp/connect`, { headers })).ok()).toBeTruthy();
+  await setWhatsapp(request, organizationId, SCANNED);
+  await expect
+    .poll(async () => (await (await request.get(`${API}/whatsapp/link`, { headers })).json()).state)
+    .toBe("CONNECTED");
 }

@@ -1,15 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { OPEN_STATUSES } from '@dentalflow/validation';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { MailService } from '../../infrastructure/mail/mail.service';
+import { WhatsappQueue } from '../whatsapp/whatsapp.queue';
+import {
+  notificationInclude,
+  staleReason,
+  whatsappNumber,
+} from './notification-check';
 import type { NotificationJobData } from './notification-jobs';
 import { buildMessage } from './notification-messages';
 
-export type ProcessResult = 'sent' | 'skipped' | 'duplicate';
+/** 'whatsapp': no email to send, the message went to the WhatsApp queue. */
+export type ProcessResult = 'sent' | 'skipped' | 'duplicate' | 'whatsapp';
 
 /**
- * Sends one notification. Re-reads the appointment first: a job planned
+ * Sends one notification by email, and hands it to the WhatsApp queue when the
+ * patient chose WhatsApp. Re-reads the appointment first: a job planned
  * for a visit that was moved, cancelled or already happened is skipped.
  */
 @Injectable()
@@ -20,6 +27,7 @@ export class NotificationsProcessor {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly whatsapp: WhatsappQueue,
     config: ConfigService,
   ) {
     this.appUrl = (
@@ -39,12 +47,7 @@ export class NotificationsProcessor {
 
     const appt = await this.prisma.appointment.findFirst({
       where: { id: data.appointmentId, organizationId: data.organizationId },
-      include: {
-        organization: { select: { name: true, timezone: true } },
-        patient: { select: { firstName: true, email: true } },
-        service: { select: { name: true } },
-        dentist: { select: { displayName: true } },
-      },
+      include: notificationInclude,
     });
     const record = (
       status: 'SENT' | 'SKIPPED' | 'FAILED',
@@ -64,27 +67,22 @@ export class NotificationsProcessor {
         },
       });
 
-    const reason = !appt
-      ? 'appointment not found'
-      : data.kind === 'CANCELLATION'
-        ? appt.status === 'CANCELLED'
-          ? null
-          : 'appointment is no longer cancelled'
-        : !OPEN_STATUSES.includes(appt.status)
-          ? `appointment is ${appt.status}`
-          : appt.startsAt.getTime() !== new Date(data.startsAt).getTime()
-            ? 'appointment was moved'
-            : data.kind.startsWith('REMINDER') &&
-                appt.startsAt.getTime() <= Date.now()
-              ? 'appointment already started'
-              : !appt.patient.email
-                ? 'patient has no email'
-                : null;
+    const reason = staleReason(data, appt);
     if (reason || !appt) {
       await record('SKIPPED', reason ?? undefined);
       return 'skipped';
     }
+
+    // WhatsApp has its own queue, so an outage there never delays an email.
+    const number = whatsappNumber(appt);
+    if (number) {
+      await this.whatsapp.enqueue(jobId, data, {
+        number,
+        linked: Boolean(appt.organization.whatsapp?.linkedAt),
+      });
+    }
     if (!appt.patient.email) {
+      if (number) return 'whatsapp';
       await record('SKIPPED', 'patient has no email');
       return 'skipped';
     }

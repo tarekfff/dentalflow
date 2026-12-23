@@ -31,6 +31,23 @@ Open http://localhost:3000 and sign up a clinic, or log in to the demo clinic (p
 
 The demo's public booking page is http://localhost:3000/book/demo. `pnpm db:seed` rebuilds only the demo clinic, around today's date; other clinics are untouched. `/status` shows whether the API, PostgreSQL and Redis are up.
 
+### WhatsApp
+
+Each clinic links its own number in Settings > WhatsApp, by QR code or by phone number and code. Messages go through [OpenWA](https://github.com/rmyndharis/OpenWA) (MIT), which docker compose runs on demand:
+
+```bash
+openssl rand -hex 32                    # put it in .env as OPENWA_API_KEY
+                                        # and set OPENWA_URL="http://localhost:2785"
+docker compose --profile whatsapp up -d
+```
+
+Set the key before the first start: OpenWA creates its admin key from it once. Without these two values WhatsApp is off and everything else works. Plan about 300 to 500 MB of memory per linked clinic, and raise `OPENWA_MEM_LIMIT` (default `2g`) to match. `OPENWA_ENGINE=baileys` needs far less, but numbers get banned more easily.
+
+- A confirmation, two reminders, a move and a cancellation go out by e-mail, WhatsApp or both, by what the patient gave.
+- While a clinic's WhatsApp is out, its messages wait in the `whatsapp` queue and leave when it is back. Those that no longer make sense by then are dropped. E-mails are not affected.
+- When a link needs its owner (the phone ended it), the dashboard says so and the owner gets one e-mail.
+- OpenWA is unofficial: WhatsApp can ban a number that uses it. Use a dedicated number per clinic. `WhatsappProvider` in `apps/api/src/modules/whatsapp` is the place for an adapter to Meta's official API.
+
 ## Workspace
 
 | Path | What it is |

@@ -8,7 +8,7 @@ import { RoundIcon } from "./parts";
 
 /**
  * The patient's choice to get WhatsApp messages, with what it needs below once it is on.
- * Messages are not sent yet, and the text says so.
+ * Shown only when the clinic has linked its WhatsApp.
  */
 export function WhatsappChoice({
   on,
@@ -31,7 +31,7 @@ export function WhatsappChoice({
         <label htmlFor={id} className="grid min-w-0 flex-1 cursor-pointer gap-0.5">
           <span className="font-semibold">{t.booking.whatsapp.title}</span>
           <span id={`${id}-hint`} className="text-muted-foreground text-sm">
-            {t.booking.whatsapp.soon}
+            {t.booking.whatsapp.hint}
           </span>
         </label>
         <Switch

@@ -10,6 +10,7 @@ const TABS = [
   { href: "/settings/dentists", label: t.setup.tabs.dentists },
   { href: "/settings/hours", label: t.setup.tabs.hours },
   { href: "/settings/services", label: t.setup.tabs.services },
+  { href: "/settings/whatsapp", label: t.setup.tabs.whatsapp },
 ];
 
 export function SettingsNav() {

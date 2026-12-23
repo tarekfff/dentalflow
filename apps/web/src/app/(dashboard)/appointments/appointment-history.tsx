@@ -6,6 +6,13 @@ import { formatDate, formatTime } from "@/lib/dates";
 import { t } from "@/i18n/fr";
 import { appointmentHistoryAction } from "./actions";
 
+/** The API's reasons that help reception; the others only matter in the log. */
+const REASONS: Record<string, string> = {
+  "patient has no email": t.calendar.noEmail,
+  "number is not on WhatsApp": t.calendar.noWhatsapp,
+  "clinic has no WhatsApp": t.calendar.whatsappOff,
+};
+
 type Line = { at: string; text: string };
 
 function lines(history: AppointmentHistoryDto, timeZone: string): Line[] {
@@ -20,16 +27,16 @@ function lines(history: AppointmentHistoryDto, timeZone: string): Line[] {
     const by = c.actorName ? `par ${c.actorName}` : t.calendar.historyBy[c.actorType];
     return { at: c.createdAt, text: by ? `${text} ${by}` : text };
   });
-  const emails = history.notifications.map((n) => ({
+  const messages = history.notifications.map((n) => ({
     at: n.createdAt,
-    text: `${t.calendar.emails[n.kind]} ${t.calendar.emailStatus[n.status]}${
-      n.detail === "patient has no email" ? ` (${t.calendar.noEmail})` : ""
-    }`,
+    text: `${(n.channel === "WHATSAPP" ? t.calendar.whatsappMessages : t.calendar.emails)[n.kind]} ${
+      t.calendar.emailStatus[n.status]
+    }${n.detail && REASONS[n.detail] ? ` (${REASONS[n.detail]})` : ""}`,
   }));
-  return [...changes, ...emails].sort((a, b) => a.at.localeCompare(b.at));
+  return [...changes, ...messages].sort((a, b) => a.at.localeCompare(b.at));
 }
 
-/** Changes and emails of one appointment, loaded when opened. */
+/** Changes and messages of one appointment, loaded when opened. */
 export function AppointmentHistory({ appointmentId, timeZone }: { appointmentId: string; timeZone: string }) {
   const [history, setHistory] = useState<AppointmentHistoryDto | null | undefined>(undefined);
   return (

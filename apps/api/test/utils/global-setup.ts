@@ -49,4 +49,7 @@ export default async function globalSetup(): Promise<void> {
   // Tests drive the notification processor themselves, on their own queue.
   process.env.NOTIFICATIONS_WORKER = 'false';
   process.env.BULLMQ_PREFIX = 'dentalflow-test';
+  // Never a real gateway; whatsapp.e2e-spec.ts starts a fake one.
+  process.env.OPENWA_URL = '';
+  process.env.OPENWA_API_KEY = '';
 }
