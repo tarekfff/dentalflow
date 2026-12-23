@@ -142,7 +142,7 @@ export function ManageBooking({
         </div>
       ) : mode === "view" ? (
         <div className="grid gap-2.5">
-          {OPEN_STATUSES.includes(booking.status) ? (
+          {OPEN_STATUSES.includes(booking.status) && (booking.clinic.whatsapp || booking.whatsappPhone) ? (
             <WhatsappChoice
               on={whatsappOn}
               disabled={pending}

@@ -278,20 +278,22 @@ export function BookingWizard({ clinic, today }: { clinic: PublicClinicDto; toda
                 </NativeSelect>
               </div>
             </div>
-            <WhatsappChoice
-              on={whatsappOn}
-              // Most people use the same number for both.
-              onChange={(on) => form.setValue("whatsappPhone", on ? form.getValues("phone") : null)}
-            >
-              <FormField
-                id={`${uid}-whatsapp`}
-                type="tel"
-                inputMode="tel"
-                label={t.booking.whatsapp.number}
-                error={errors.whatsappPhone}
-                {...form.register("whatsappPhone")}
-              />
-            </WhatsappChoice>
+            {clinic.whatsapp ? (
+              <WhatsappChoice
+                on={whatsappOn}
+                // Most people use the same number for both.
+                onChange={(on) => form.setValue("whatsappPhone", on ? form.getValues("phone") : null)}
+              >
+                <FormField
+                  id={`${uid}-whatsapp`}
+                  type="tel"
+                  inputMode="tel"
+                  label={t.booking.whatsapp.number}
+                  error={errors.whatsappPhone}
+                  {...form.register("whatsappPhone")}
+                />
+              </WhatsappChoice>
+            ) : null}
             <div className="grid gap-3">
               <Button type="submit" variant="highlight" className={WIDE_BUTTON} disabled={pending}>
                 {t.booking.confirm}

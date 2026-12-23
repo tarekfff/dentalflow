@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { seedClinic } from "./helpers";
+import { linkWhatsapp, seedClinic } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 test("a patient books online on a phone, then reschedules and cancels with the link", async ({ page, request }) => {
-  const { slug } = await seedClinic(request);
+  const { slug, token, organizationId } = await seedClinic(request);
+  await linkWhatsapp(request, token, organizationId);
 
   await page.goto(`/book/${slug}`);
   await expect(page.getByText("Étape 1 sur 4")).toBeVisible();
@@ -70,6 +71,18 @@ test("a patient books online on a phone, then reschedules and cancels with the l
   await expect(page.getByText("Ce rendez-vous est annulé.")).toBeVisible();
   await expect(details).toContainText("Annulé");
   await expect(page.getByRole("link", { name: "Prendre un nouveau rendez-vous" })).toHaveAttribute("href", `/book/${slug}`);
+});
+
+test("without a linked WhatsApp the booking page does not offer it", async ({ page, request }) => {
+  const { slug } = await seedClinic(request);
+  await page.goto(`/book/${slug}`);
+  await page.getByRole("button", { name: /Détartrage/ }).click();
+  await page.getByRole("button", { name: /Peu importe/ }).click();
+  await page.getByRole("option").nth(1).click();
+  await page.getByTestId("public-slots").getByRole("button", { name: "09:00" }).click();
+  await page.getByRole("button", { name: /^Continuer/ }).click();
+  await expect(page.getByLabel("Prénom")).toBeVisible();
+  await expect(page.getByRole("switch", { name: /WhatsApp/ })).toHaveCount(0);
 });
 
 test("unknown clinics and links show a clear message", async ({ page }) => {

@@ -1,3 +1,4 @@
+import { zonedDate } from '@dentalflow/validation';
 import type { MailMessage } from '../../infrastructure/mail/mail.service';
 import type { NotificationKind } from './notification-jobs';
 
@@ -61,14 +62,57 @@ export function buildMessage(
     `Dentiste : ${c.dentistName}`,
     `Cabinet : ${c.clinicName}`,
     '',
+    changeLine(kind, c),
+    '',
+    c.clinicName,
   ];
-  if (kind === 'CANCELLATION') {
-    lines.push('Pour reprendre rendez-vous, contactez le cabinet.');
-  } else if (c.manageUrl) {
-    lines.push(`Pour annuler ou déplacer : ${c.manageUrl}`);
-  } else {
-    lines.push('Pour annuler ou déplacer, contactez le cabinet.');
-  }
-  lines.push('', c.clinicName);
   return { to: c.to, subject: SUBJECTS[kind](c), text: lines.join('\n') };
+}
+
+/** The same message for WhatsApp, where *stars* make bold text. */
+export function buildWhatsappText(
+  kind: NotificationKind,
+  c: Omit<MessageContext, 'to'>,
+  now = new Date(),
+): string {
+  return [
+    `*${c.clinicName}*`,
+    '',
+    `Bonjour ${c.patientFirstName},`,
+    kind.startsWith('REMINDER') ? reminderIntro(c, now) : INTROS[kind],
+    '',
+    `📅 ${when(c.startsAt, c.timeZone)}`,
+    `🦷 ${c.serviceName}`,
+    `👤 ${c.dentistName}`,
+    '',
+    changeLine(kind, c),
+  ].join('\n');
+}
+
+/** A reminder can go out late, so its words follow the clock and not its kind. */
+function reminderIntro(
+  c: Pick<MessageContext, 'startsAt' | 'timeZone'>,
+  now: Date,
+): string {
+  const visit = zonedDate(c.startsAt, c.timeZone);
+  if (visit === zonedDate(now, c.timeZone))
+    return "Nous vous rappelons votre rendez-vous d'aujourd'hui.";
+  const tomorrow = zonedDate(
+    new Date(now.getTime() + 24 * 3_600_000),
+    c.timeZone,
+  );
+  return visit === tomorrow
+    ? INTROS.REMINDER_24H
+    : 'Nous vous rappelons votre rendez-vous.';
+}
+
+function changeLine(
+  kind: NotificationKind,
+  c: Pick<MessageContext, 'manageUrl'>,
+): string {
+  if (kind === 'CANCELLATION')
+    return 'Pour reprendre rendez-vous, contactez le cabinet.';
+  return c.manageUrl
+    ? `Pour annuler ou déplacer : ${c.manageUrl}`
+    : 'Pour annuler ou déplacer, contactez le cabinet.';
 }

@@ -4,6 +4,7 @@ import { ExternalLink, QrCode } from "lucide-react";
 import { AppSidebar, CurrentNavMenu, NavMenu } from "@/components/dashboard/app-sidebar";
 import { BottomNav, CurrentSection, QuickSearch } from "@/components/dashboard/header-tools";
 import { NavUser } from "@/components/dashboard/nav-user";
+import { WhatsappBanner } from "@/components/dashboard/whatsapp-banner";
 import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -62,6 +63,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <div className="mx-auto flex w-full max-w-[88rem] flex-1 flex-col gap-6 p-4 pb-24 md:p-6 lg:p-8">
+          <Suspense>
+            <WhatsappBanner />
+          </Suspense>
           {children}
         </div>
       </SidebarInset>

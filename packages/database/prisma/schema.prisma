@@ -57,6 +57,7 @@ model Organization {
   followUpTasks  FollowUpTask[]
   notifications  Notification[]
   auditLogs      AuditLog[]
+  whatsapp       WhatsappConnection?
 }
 
 /// A login. One user can belong to several clinics through Membership.
@@ -345,9 +346,12 @@ enum NotificationKind {
 
 enum NotificationChannel {
   EMAIL
+  WHATSAPP
 }
 
 enum NotificationStatus {
+  /// WhatsApp only: waits to be sent, for example until the clinic links its number again.
+  QUEUED
   SENT
   SKIPPED
   FAILED
@@ -369,12 +373,53 @@ model Notification {
   /// Why it was skipped or failed.
   detail         String?
   createdAt      DateTime            @default(now())
+  /// When a queued message left. Null for the others: they are recorded once handled.
+  sentAt         DateTime?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, createdAt])
+  @@index([organizationId, status])
   @@index([appointmentId])
+}
+
+enum WhatsappState {
+  /// The owner is scanning the QR code or typing the code.
+  LINKING
+  CONNECTED
+  /// Linked, but out for the moment. It comes back alone; messages wait.
+  RECONNECTING
+  /// The phone ended the link, or the gateway gave up: the owner has to link again. Messages wait.
+  LOST
+}
+
+/// A clinic's own WhatsApp number, linked through the OpenWA gateway. No row: not in use.
+/// The login itself stays in OpenWA; only the id of its session is here.
+model WhatsappConnection {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @unique @db.Uuid
+  /// The session's id in OpenWA.
+  sessionId      String        @unique
+  state          WhatsappState @default(LINKING)
+  /// The linked number, "+213555123456".
+  phone          String?
+  displayName    String?
+  /// First successful link. Set: messages for this clinic wait when WhatsApp is out.
+  linkedAt       DateTime?
+  /// Start of the current try to link; null when none is running.
+  linkingSince   DateTime?
+  /// Start of the current outage.
+  lostAt         DateTime?
+  /// When the owners were e-mailed about the current outage.
+  alertedAt      DateTime?
+  lastError      String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([state])
 }
 
 enum AuditActor {

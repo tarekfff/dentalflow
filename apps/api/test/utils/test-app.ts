@@ -5,6 +5,7 @@ import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/infrastructure/database/prisma.service';
 import { NotificationsQueue } from '../../src/modules/notifications/notifications.queue';
+import { WhatsappQueue } from '../../src/modules/whatsapp/whatsapp.queue';
 import {
   MailMessage,
   MailService,
@@ -35,6 +36,7 @@ export async function createTestApp(): Promise<TestApp> {
   await app.init();
   // Start each suite with an empty test queue.
   await app.get(NotificationsQueue).queue.obliterate({ force: true });
+  await app.get(WhatsappQueue).queue.obliterate({ force: true });
   return { app, prisma: app.get(PrismaService), mail };
 }
 

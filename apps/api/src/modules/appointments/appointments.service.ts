@@ -101,7 +101,7 @@ export class AppointmentsService {
     return rows.map(toDto);
   }
 
-  /** Who changed what, and which emails went out. */
+  /** Who changed what, and which messages went out. */
   async history(auth: ClinicScope, id: string): Promise<AppointmentHistoryDto> {
     const appt = await this.find(auth, id);
     const [changes, notifications] = await Promise.all([
@@ -132,10 +132,11 @@ export class AppointmentsService {
       notifications: notifications.map((n) => ({
         id: n.id,
         kind: n.kind,
+        channel: n.channel,
         status: n.status,
         recipient: n.recipient,
         detail: n.detail,
-        createdAt: n.createdAt.toISOString(),
+        createdAt: (n.sentAt ?? n.createdAt).toISOString(),
       })),
     };
   }

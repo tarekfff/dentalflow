@@ -38,13 +38,15 @@ export interface PublicClinicDto {
   name: string;
   slug: string;
   timezone: string;
+  /** The clinic sends WhatsApp messages, so patients can ask for them. */
+  whatsapp: boolean;
   services: { id: string; name: string; durationMinutes: number; icon: string | null }[];
   /** Only dentists with working hours. */
   dentists: { id: string; displayName: string; color: string }[];
 }
 
 export interface PublicBookingDto {
-  clinic: { name: string; slug: string; timezone: string };
+  clinic: { name: string; slug: string; timezone: string; whatsapp: boolean };
   service: { id: string; name: string; durationMinutes: number; icon: string | null };
   dentist: { id: string; displayName: string };
   patientFirstName: string;

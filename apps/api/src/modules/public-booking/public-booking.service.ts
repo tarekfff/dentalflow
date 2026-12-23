@@ -57,6 +57,7 @@ export class PublicBookingService {
       name: org.name,
       slug: org.slug,
       timezone: org.timezone,
+      whatsapp: Boolean(org.whatsapp?.linkedAt),
       services,
       dentists,
     };
@@ -167,7 +168,10 @@ export class PublicBookingService {
   // ---------- helpers ----------
 
   private async org(slug: string) {
-    const org = await this.prisma.organization.findUnique({ where: { slug } });
+    const org = await this.prisma.organization.findUnique({
+      where: { slug },
+      include: { whatsapp: { select: { linkedAt: true } } },
+    });
     if (!org) throw new NotFoundException('Clinic not found');
     return org;
   }
@@ -217,7 +221,14 @@ export class PublicBookingService {
     const row = await this.prisma.appointment.findUnique({
       where: { manageTokenHash: hashManageToken(token) },
       include: {
-        organization: { select: { name: true, slug: true, timezone: true } },
+        organization: {
+          select: {
+            name: true,
+            slug: true,
+            timezone: true,
+            whatsapp: { select: { linkedAt: true } },
+          },
+        },
         service: {
           select: { id: true, name: true, durationMinutes: true, icon: true },
         },
@@ -249,7 +260,12 @@ function canChange(row: Pick<BookingRow, 'status' | 'startsAt'>): boolean {
 
 function toDto(row: BookingRow): PublicBookingDto {
   return {
-    clinic: row.organization,
+    clinic: {
+      name: row.organization.name,
+      slug: row.organization.slug,
+      timezone: row.organization.timezone,
+      whatsapp: Boolean(row.organization.whatsapp?.linkedAt),
+    },
     service: row.service,
     dentist: row.dentist,
     patientFirstName: row.patient.firstName,

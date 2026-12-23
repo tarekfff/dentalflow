@@ -126,7 +126,8 @@ export interface AppointmentHistoryDto {
   notifications: {
     id: string;
     kind: 'CONFIRMATION' | 'REMINDER_24H' | 'REMINDER_2H' | 'RESCHEDULED' | 'CANCELLATION';
-    status: 'SENT' | 'SKIPPED' | 'FAILED';
+    channel: 'EMAIL' | 'WHATSAPP';
+    status: 'QUEUED' | 'SENT' | 'SKIPPED' | 'FAILED';
     recipient: string | null;
     detail: string | null;
     createdAt: string;
