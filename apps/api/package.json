@@ -17,6 +17,7 @@
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json --runInBand",
     "dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
+    "admin:grant": "nest build && node dist/admin/main.js",
     "seed": "nest build && node dist/seed/main.js"
   },
   "dependencies": {

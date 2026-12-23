@@ -1,8 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
+import { PlanNotice } from "@/components/plans/upgrade";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { localizeError } from "@/lib/form-errors";
+import { planReason } from "@/lib/plan-reason";
 
 /** A labelled input with its validation message. */
 export function FormField({
@@ -48,8 +50,11 @@ export function FormField({
   );
 }
 
+/** The error of an action. When the plan stopped it, this opens the upgrade window. */
 export function FormError({ message }: { message?: string }) {
   if (!message) return null;
+  const reason = planReason(message);
+  if (reason) return <PlanNotice message={message} reason={reason} />;
   return (
     <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2.5 text-sm font-medium">
       {message}

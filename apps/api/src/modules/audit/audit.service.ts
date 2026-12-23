@@ -8,9 +8,15 @@ export interface AuditEntry {
   organizationId: string;
   actorType: AuditActorType;
   actorUserId?: string | null;
-  entityType: 'Appointment';
+  entityType: 'Appointment' | 'Subscription';
   entityId: string;
-  action: 'created' | 'moved' | 'cancelled' | 'status_changed';
+  action:
+    | 'created'
+    | 'moved'
+    | 'cancelled'
+    | 'status_changed'
+    | 'plan_changed'
+    | 'plan_requested';
   before?: Prisma.InputJsonValue;
   after?: Prisma.InputJsonValue;
 }

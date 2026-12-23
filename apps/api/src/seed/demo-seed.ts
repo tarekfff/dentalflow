@@ -172,6 +172,7 @@ export async function seedDemo(
       name: 'Cabinet Dentaire El Djazair (démo)',
       slug: DEMO_SLUG,
       timezone: DEMO_TIMEZONE,
+      planId: 'clinique',
     },
   });
   const user = async (

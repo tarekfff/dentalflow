@@ -40,11 +40,11 @@ export async function createTestApp(): Promise<TestApp> {
   return { app, prisma: app.get(PrismaService), mail };
 }
 
-/** Empties every table. Each suite starts from a clean database. */
+/** Empties every table, except the plans that come with the migrations. Each suite starts from a clean database. */
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+    WHERE schemaname = 'public' AND tablename NOT IN ('_prisma_migrations', 'Plan', 'PlatformSettings')`;
   if (tables.length === 0) return;
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
   await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
@@ -52,11 +52,12 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
 
 export const PASSWORD = 'password123';
 
-/** Signs up a new clinic and returns its owner's session. */
+/** Signs up a new clinic, by default with the plan that has everything; returns its owner's session. */
 export async function signUpClinic(
   t: TestApp,
   clinicName: string,
   email: string,
+  plan = 'clinique',
 ): Promise<import('@dentalflow/validation').AuthResponse> {
   const res = await request(t.app.getHttpServer())
     .post('/auth/signup')
@@ -65,6 +66,7 @@ export async function signUpClinic(
       name: `Owner of ${clinicName}`,
       email,
       password: PASSWORD,
+      plan,
     })
     .expect(201);
   return res.body;

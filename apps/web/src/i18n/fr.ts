@@ -1,4 +1,5 @@
 import { landing } from "./fr-landing";
+import { admin, plans } from "./fr-plans";
 import type { ReportPeriod, Role, ServiceIconKey } from "@dentalflow/validation";
 
 const visits = (n: string) => (n === "1" ? "visite" : "visites");
@@ -10,6 +11,8 @@ const visits = (n: string) => (n === "1" ? "visite" : "visites");
 export const fr = {
   app: { name: "DentalFlow", tagline: "Rendez-vous, patients et suivis pour cabinets dentaires." },
   landing,
+  plans,
+  admin,
   nav: {
     overview: "Vue d'ensemble",
     appointments: "Rendez-vous",

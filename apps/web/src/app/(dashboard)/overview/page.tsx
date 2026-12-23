@@ -16,6 +16,7 @@ import { parsePeriod } from "@/components/charts/period";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { ServiceIcon } from "@/components/booking/parts";
+import { LockedFeature } from "@/components/plans/upgrade";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +43,8 @@ export default function OverviewPage({ searchParams }: PageProps<"/overview">) {
 
 async function Overview({ searchParams }: Pick<PageProps<"/overview">, "searchParams">) {
   const { token, user } = await requireSession();
+  const { features } = user.plan;
+  const calls = features.includes("FOLLOW_UPS");
   const period = parsePeriod((await searchParams).period);
   const tz = user.organization.timezone;
   const today = zonedDate(new Date(), tz);
@@ -54,8 +57,10 @@ async function Overview({ searchParams }: Pick<PageProps<"/overview">, "searchPa
       })}`,
       { token },
     ),
-    apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ dueBefore: today })}`, { token }),
-    apiFetch<OverviewReportDto>(`/reports/overview?period=${period}`, { token }),
+    calls ? apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ dueBefore: today })}`, { token }) : [],
+    features.includes("STATISTICS")
+      ? apiFetch<OverviewReportDto>(`/reports/overview?period=${period}`, { token })
+      : null,
   ]);
   const active = appointments.filter((a) => a.status !== "CANCELLED");
   const now = new Date().getTime();
@@ -87,11 +92,11 @@ async function Overview({ searchParams }: Pick<PageProps<"/overview">, "searchPa
       />
       {/* Phones read the day first, then who comes, then who to call. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-5 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
-        <TodayCard visits={active} next={next} calls={followUpsDue.length} timeZone={tz} />
+        <TodayCard visits={active} next={next} calls={calls ? followUpsDue.length : null} timeZone={tz} />
         <Upcoming visits={upcoming} total={active.length} nextId={next?.id} timeZone={tz} />
-        <CallList followUps={followUpsDue} />
+        {calls ? <CallList followUps={followUpsDue} /> : <LockedFeature feature="FOLLOW_UPS" />}
       </div>
-      <Activity report={report} />
+      {report ? <Activity report={report} /> : <LockedFeature feature="STATISTICS" />}
     </>
   );
 }

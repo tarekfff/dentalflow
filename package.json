@@ -14,6 +14,7 @@
     "test:e2e": "turbo run test:e2e --concurrency=1",
     "db:generate": "pnpm --filter database prisma generate",
     "db:migrate": "pnpm --filter database prisma migrate dev",
+    "admin:grant": "pnpm --filter @dentalflow/api admin:grant",
     "db:seed": "pnpm --filter @dentalflow/api seed"
   },
   "devDependencies": {

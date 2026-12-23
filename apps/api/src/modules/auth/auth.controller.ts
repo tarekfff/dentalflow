@@ -1,11 +1,11 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import {
   loginSchema,
-  signUpSchema,
+  signUpWithPlanSchema,
   type AuthResponse,
   type LoginInput,
   type SessionUserDto,
-  type SignUpInput,
+  type SignUpWithPlanInput,
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, Public } from '../../common/auth/decorators';
@@ -19,7 +19,8 @@ export class AuthController {
   @Public()
   @Post('signup')
   signUp(
-    @Body(new ZodValidationPipe(signUpSchema)) body: SignUpInput,
+    @Body(new ZodValidationPipe(signUpWithPlanSchema))
+    body: SignUpWithPlanInput,
   ): Promise<AuthResponse> {
     return this.auth.signUp(body);
   }

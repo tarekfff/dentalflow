@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Clock, KeyRound, Pencil, Plus } from "lucide-react";
 import type { AvailabilitySlot, DentistDto, MemberDto } from "@dentalflow/validation";
 import { PersonAvatar } from "@/components/person-avatar";
+import { LockedButton, PlanForm } from "@/components/plans/upgrade";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
+import { getSubscription } from "@/lib/subscription";
 import { t } from "@/i18n/fr";
 import { setDentistActiveAction } from "./actions";
 import { DentistDialog } from "./dentist-dialog";
@@ -28,11 +30,14 @@ export default function DentistsPage() {
 async function Dentists() {
   const { token, user } = await requireSession();
   const isOwner = user.role === "OWNER";
-  const [dentists, members, clinicHours] = await Promise.all([
+  const [dentists, members, clinicHours, { used }] = await Promise.all([
     apiFetch<DentistDto[]>("/dentists", { token }),
     apiFetch<MemberDto[]>("/organization/members", { token }),
     apiFetch<AvailabilitySlot[]>("/organization/hours", { token }),
+    getSubscription(),
   ]);
+  const { maxDentists, state } = user.plan;
+  const full = state !== "EXPIRED" && maxDentists !== null && used.dentists >= maxDentists;
   const linked = new Set(dentists.map((d) => d.userId).filter(Boolean));
   const linkable = (current?: DentistDto) =>
     members.filter((m) => !linked.has(m.userId) || m.userId === current?.userId);
@@ -44,8 +49,11 @@ async function Dentists() {
           <CardTitle>{t.setup.dentists.title}</CardTitle>
           <CardDescription>{isOwner ? t.setup.dentists.subtitle : t.setup.ownerOnly}</CardDescription>
         </div>
-        {isOwner ? (
+        {isOwner && full ? (
+          <LockedButton reason="dentists">{t.setup.dentists.add}</LockedButton>
+        ) : isOwner ? (
           <DentistDialog
+            accounts={user.plan.features.includes("DENTIST_ACCOUNTS")}
             clinic={user.organization.name}
             timeZone={user.organization.timezone}
             members={linkable()}
@@ -125,6 +133,7 @@ async function Dentists() {
                               <DentistDialog
                                 dentist={d}
                                 account
+                                accounts={user.plan.features.includes("DENTIST_ACCOUNTS")}
                                 clinic={user.organization.name}
                                 timeZone={user.organization.timezone}
                                 members={linkable(d)}
@@ -138,6 +147,7 @@ async function Dentists() {
                             )}
                             <DentistDialog
                               dentist={d}
+                              accounts={user.plan.features.includes("DENTIST_ACCOUNTS")}
                               clinic={user.organization.name}
                               timeZone={user.organization.timezone}
                               members={linkable(d)}
@@ -148,11 +158,11 @@ async function Dentists() {
                                 </Button>
                               }
                             />
-                            <form action={setDentistActiveAction.bind(null, d.id, !d.active)}>
+                            <PlanForm action={setDentistActiveAction.bind(null, d.id, !d.active)}>
                               <Button type="submit" variant="ghost" size="sm">
                                 {d.active ? t.setup.archive : t.setup.restore}
                               </Button>
-                            </form>
+                            </PlanForm>
                           </>
                         ) : null}
                       </div>

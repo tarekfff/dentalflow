@@ -7,6 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { toClinicPlan, withPlan } from '../plan/clinic-plan';
 import type { AccessTokenPayload, AuthenticatedRequest } from './auth-user';
 import { IS_PUBLIC_KEY } from './decorators';
 
@@ -48,7 +49,7 @@ export class AuthGuard implements CanActivate {
           organizationId: payload.org,
         },
       },
-      include: { user: true },
+      include: { user: true, organization: withPlan },
     });
     if (!membership) throw new UnauthorizedException();
 
@@ -58,6 +59,8 @@ export class AuthGuard implements CanActivate {
       name: membership.user.name,
       organizationId: membership.organizationId,
       role: membership.role,
+      plan: toClinicPlan(membership.organization),
+      platformAdmin: membership.user.platformAdmin,
     };
     return true;
   }

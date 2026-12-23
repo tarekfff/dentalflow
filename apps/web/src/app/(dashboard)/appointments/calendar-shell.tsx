@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/native-select";
 import { SegmentedNav } from "@/components/segmented-nav";
 import { FormError } from "@/components/form-field";
+import { useUpgrade } from "@/components/plans/upgrade";
 import { formatDay } from "@/lib/dates";
 import { t } from "@/i18n/fr";
 import { moveAppointmentAction } from "./actions";
@@ -25,6 +26,12 @@ export function CalendarShell({ data, today }: { data: CalendarData; today: stri
   const [message, setMessage] = useState<{ error?: string; info?: string }>({});
   const [, startTransition] = useTransition();
 
+  const upgrade = useUpgrade();
+  const book = (next: BookingDraft) => {
+    setMessage({});
+    if (!upgrade.blocked()) setDraft(next);
+  };
+
   const move = async (appointment: AppointmentDto, startsAt: string, dentistId?: string) => {
     const result = await moveAppointmentAction(appointment.id, { startsAt, dentistId });
     setMessage(result.ok ? { info: t.calendar.moved } : { error: result.error });
@@ -39,8 +46,7 @@ export function CalendarShell({ data, today }: { data: CalendarData; today: stri
         data={data}
         today={today}
         onNew={() => {
-          setMessage({});
-          setDraft({ date: data.date < today ? today : data.date, dentistId: data.dentistId ?? undefined });
+          book({ date: data.date < today ? today : data.date, dentistId: data.dentistId ?? undefined });
         }}
       />
       <FormError message={message.error} />
@@ -63,8 +69,7 @@ export function CalendarShell({ data, today }: { data: CalendarData; today: stri
           hours={data.hours}
           appointments={data.appointments}
           onSlotClick={(dentistId, startsAt) => {
-            setMessage({});
-            setDraft({ date: data.date, dentistId, startsAt });
+            book({ date: data.date, dentistId, startsAt });
           }}
           onAppointmentClick={setSelected}
           onMove={(appointment, dentistId, startsAt) =>
@@ -81,8 +86,7 @@ export function CalendarShell({ data, today }: { data: CalendarData; today: stri
           hours={data.hours[weekDentist.id] ?? []}
           appointments={data.appointments.filter((a) => a.dentist.id === weekDentist.id)}
           onSlotClick={(startsAt) => {
-            setMessage({});
-            setDraft({ date: zonedDate(new Date(startsAt), data.timeZone), dentistId: weekDentist.id, startsAt });
+            book({ date: zonedDate(new Date(startsAt), data.timeZone), dentistId: weekDentist.id, startsAt });
           }}
           onAppointmentClick={setSelected}
           onMove={(appointment, startsAt) => move(appointment, startsAt)}

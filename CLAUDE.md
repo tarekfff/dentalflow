@@ -9,8 +9,9 @@ Dental clinic appointment SaaS (Algeria first). Plan pages in Notion are the spe
 - packages/validation: Zod schemas shared by web and api
 
 ## Rules
-- Every clinic-owned table has organizationId. Take it from the logged-in user, never from the request.
+- Every clinic-owned table has organizationId. Take it from the logged-in user, never from the request. The one exception is DentalFlow's own administration (`/admin`), behind PlatformAdminGuard.
 - Double booking is blocked by a PostgreSQL exclusion constraint (btree_gist), not only by app code.
+- What a clinic may use comes from its plan, checked in the API: `@RequiresFeature` on routes, `PlansService.assertRoom` for limits, 402 when refused. Plans, prices and the trial are rows edited in `/admin`, never constants.
 - FollowUpTask and Appointment are separate tables.
 - Reminders only through BullMQ with unique job ids; the worker re-checks the appointment before sending.
 - No medical records in v1.

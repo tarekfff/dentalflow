@@ -8,3 +8,4 @@ export * from './patients';
 export * from './time';
 export * from './reports';
 export * from './whatsapp';
+export * from './plans';

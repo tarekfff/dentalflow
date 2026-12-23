@@ -5,6 +5,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthGuard } from '../../common/auth/auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
+import { PlanGuard } from '../../common/plan/plan.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { PasswordService } from './password.service';
@@ -58,9 +59,10 @@ export function resolveJwtSecret(
     AuthService,
     PasswordService,
     SessionService,
-    // Order matters: authenticate first, then check the role.
+    // Order matters: authenticate first, then check the role, then the clinic's plan.
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: PlanGuard },
   ],
   exports: [PasswordService, SessionService],
 })

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { includes } from '../../common/plan/clinic-plan';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { WhatsappQueue } from '../whatsapp/whatsapp.queue';
@@ -81,9 +82,15 @@ export class NotificationsProcessor {
         linked: Boolean(appt.organization.whatsapp?.linkedAt),
       });
     }
-    if (!appt.patient.email) {
+    const planSkips =
+      data.kind.startsWith('REMINDER') &&
+      !includes(appt.organization, 'EMAIL_REMINDERS');
+    if (!appt.patient.email || planSkips) {
       if (number) return 'whatsapp';
-      await record('SKIPPED', 'patient has no email');
+      await record(
+        'SKIPPED',
+        planSkips ? 'not in the plan' : 'patient has no email',
+      );
       return 'skipped';
     }
 

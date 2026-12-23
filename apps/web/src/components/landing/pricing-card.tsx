@@ -2,24 +2,44 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { yearlyPrice, type PlanDto, type PlanOfferDto } from "@dentalflow/validation";
+import { planLines } from "@/components/plans/plan-lines";
+import { PlanList } from "@/components/plans/plan-list";
 import { MOLAR } from "@/components/services/molar";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/numbers";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
-import { MONTHS_PAID_PER_YEAR, PLANS, planIndexFor } from "./plans";
 
 const l = t.landing.pricing;
+
+/** The first plan with room for this many dentists; -1 when there is none. */
+function planIndexFor(plans: PlanDto[], dentists: number) {
+  return plans.findIndex((plan) => plan.maxDentists === null || dentists <= plan.maxDentists);
+}
 
 /**
  * The three plans in one card. The visitor counts the clinic's dentists on a row of teeth,
  * and the white sheet slides under the plan that covers them.
  */
-export function PricingCard() {
+export function PricingCard({ offer }: { offer: PlanOfferDto }) {
+  const { plans } = offer;
   const [dentists, setDentists] = useState(2);
+  // A plan opened by its own button when no number of dentists leads to it.
+  const [opened, setOpened] = useState<number>();
   const [yearly, setYearly] = useState(false);
-  const chosen = planIndexFor(dentists);
+  const match = planIndexFor(plans, dentists);
+  const chosen = opened ?? (match < 0 ? plans.length - 1 : match);
+
+  const count = (n: number) => {
+    setDentists(n);
+    setOpened(undefined);
+  };
+  const open = (index: number) => {
+    const n = PLACES.findIndex((_, i) => planIndexFor(plans, i + 1) === index) + 1;
+    if (n > 0) count(n);
+    else setOpened(index);
+  };
 
   return (
     <div className="bg-ink text-ink-foreground shadow-raised rounded-[2rem] p-3 sm:p-5 md:rounded-[2.5rem]">
@@ -28,12 +48,12 @@ export function PricingCard() {
           <legend className="font-display float-left w-full text-xl font-semibold text-balance md:text-2xl">
             {l.count}
           </legend>
-          <TeethPicker value={dentists} onChange={setDentists} />
+          <TeethPicker value={dentists} onChange={count} />
         </fieldset>
         <p aria-live="polite" className="text-lg text-balance">
-          {l.match(dentists, dentists === TEETH, l.plans[chosen]!.name)}
+          {match < 0 ? l.noMatch : l.match(dentists, dentists === TEETH, plans[match]!.name)}
         </p>
-        <BillingSwitch yearly={yearly} onChange={setYearly} />
+        <BillingSwitch freeMonths={offer.yearlyFreeMonths} yearly={yearly} onChange={setYearly} />
       </div>
 
       <div className="relative grid gap-3 md:grid-cols-3 md:gap-0">
@@ -42,36 +62,36 @@ export function PricingCard() {
           className="bg-card absolute inset-y-0 w-1/3 rounded-3xl transition-[inset-inline-start] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] max-md:hidden"
           style={{ insetInlineStart: `${(chosen * 100) / 3}%` }}
         />
-        {PLANS.map((plan, i) => (
-          <Plan
-            key={plan.id}
-            index={i}
-            chosen={i === chosen}
-            yearly={yearly}
-            onChoose={() => setDentists(i === 0 ? 1 : PLANS[i - 1]!.maxDentists + 1)}
-          />
+        {plans.map((plan, i) => (
+          <Plan key={plan.id} offer={offer} index={i} chosen={i === chosen} yearly={yearly} onChoose={() => open(i)} />
         ))}
       </div>
 
-      <p className="text-ink-muted px-4 pt-6 pb-4 text-center text-balance">{l.trial}</p>
+      <p className="text-ink-muted min-h-2 px-4 text-center text-balance not-empty:pt-6 not-empty:pb-4">
+        {offer.trialDays > 0 ? t.plans.trial(offer.trialDays) : null}
+      </p>
     </div>
   );
 }
 
 function Plan({
+  offer,
   index,
   chosen,
   yearly,
   onChoose,
 }: {
+  offer: PlanOfferDto;
   index: number;
   chosen: boolean;
   yearly: boolean;
   onChoose: () => void;
 }) {
-  const { id, monthly } = PLANS[index]!;
-  const text = l.plans[index]!;
-  const perYear = monthly * MONTHS_PAID_PER_YEAR;
+  const plan = offer.plans[index]!;
+  const { id, name, monthlyPrice } = plan;
+  const { trialDays, yearlyFreeMonths } = offer;
+  const perYear = yearlyPrice(plan, yearlyFreeMonths);
+  const list = planLines(offer, index);
   const quiet = cn("transition-colors duration-300", chosen ? "text-muted-foreground" : "text-ink-muted");
 
   return (
@@ -86,46 +106,28 @@ function Plan({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 md:max-xl:flex-col">
         <h3 id={`plan-${id}`} className="text-2xl font-semibold">
-          {text.name}
+          {name}
         </h3>
-        <span className={quiet}>{text.size}</span>
+        <span className={quiet}>{t.plans.dentists(plan.maxDentists)}</span>
       </div>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-2 md:mt-6">
         <span className="font-display text-4xl font-bold tracking-tight whitespace-nowrap tabular-nums lg:text-5xl">
-          {formatMoney(yearly ? perYear : monthly)}
+          {formatMoney(yearly ? perYear : monthlyPrice)}
         </span>
-        <span className={quiet}>{yearly ? l.perYear : l.perMonth}</span>
+        <span className={quiet}>{yearly ? t.plans.perYear : t.plans.perMonth}</span>
       </p>
       <p className={cn("mt-1.5 min-h-6", quiet)}>
-        {yearly ? l.insteadOf(formatMoney(monthly * 12)) : l.orYearly(formatMoney(perYear))}
+        {!yearly
+          ? l.orYearly(formatMoney(perYear))
+          : yearlyFreeMonths > 0
+            ? l.insteadOf(formatMoney(monthlyPrice * 12))
+            : null}
       </p>
 
       {/* On phones only the chosen plan is open; the others keep their name and price. */}
       <div className={cn("mt-6 flex flex-1 flex-col md:mt-8", !chosen && "max-md:hidden")}>
-        <p className="font-semibold">{text.intro}</p>
-        <ul className="mt-4 mb-8 grid gap-3">
-          {text.features.map((feature) => (
-            <li key={feature} className="flex items-start gap-3">
-              <Check
-                aria-hidden
-                strokeWidth={2.5}
-                className={cn("mt-1 size-4 shrink-0", chosen ? "text-primary" : "text-ink-muted")}
-              />
-              {feature}
-            </li>
-          ))}
-          {"soon" in text && (
-            <li className="flex items-start gap-3">
-              <span
-                aria-hidden
-                className="mt-1.5 me-0.5 ms-0.5 size-3 shrink-0 rounded-full border-2 border-current opacity-60"
-              />
-              <span>
-                {text.soon} <span className={cn("whitespace-nowrap", quiet)}>({l.soon})</span>
-              </span>
-            </li>
-          )}
-        </ul>
+        <p className="font-semibold">{list.intro}</p>
+        <PlanList {...list} onDark={!chosen} className="mt-4 mb-8" />
         <Button
           asChild
           variant={chosen ? "highlight" : "ghost"}
@@ -134,8 +136,11 @@ function Plan({
             !chosen && "bg-ink-raised hover:bg-ink-raised/70 hover:text-ink-foreground",
           )}
         >
-          <Link href="/signup" aria-label={l.tryPlan(text.name)}>
-            {l.try}
+          <Link
+            href={`/signup?plan=${encodeURIComponent(id)}`}
+            aria-label={trialDays > 0 ? l.tryPlan(trialDays, name) : l.choosePlan(name)}
+          >
+            {trialDays > 0 ? l.try(trialDays) : l.choose}
           </Link>
         </Button>
       </div>
@@ -143,7 +148,7 @@ function Plan({
         <button
           type="button"
           onClick={onChoose}
-          aria-label={l.seePlan(text.name)}
+          aria-label={l.seePlan(name)}
           className="mt-4 min-h-11 self-start font-medium underline underline-offset-4 md:hidden"
         >
           {l.see}
@@ -153,7 +158,15 @@ function Plan({
   );
 }
 
-function BillingSwitch({ yearly, onChange }: { yearly: boolean; onChange: (yearly: boolean) => void }) {
+function BillingSwitch({
+  freeMonths,
+  yearly,
+  onChange,
+}: {
+  freeMonths: number;
+  yearly: boolean;
+  onChange: (yearly: boolean) => void;
+}) {
   return (
     <fieldset className="bg-ink-raised mt-7 flex rounded-full p-1">
       <legend className="sr-only">{l.billing}</legend>
@@ -172,7 +185,7 @@ function BillingSwitch({ yearly, onChange }: { yearly: boolean; onChange: (yearl
             checked={value === yearly}
             onChange={() => onChange(value)}
           />
-          {value ? l.yearly : l.monthly}
+          {!value ? l.monthly : freeMonths > 0 ? l.yearlyFree(freeMonths) : l.yearly}
         </label>
       ))}
     </fieldset>
@@ -211,12 +224,7 @@ function TeethPicker({ value, onChange }: { value: number; onChange: (dentists: 
                 />
                 {/* Closes the gap between the roots, which would show above the gum. */}
                 <rect x="-16" y="5" width="32" height="24" fill="white" />
-                <text
-                  y="2"
-                  textAnchor="middle"
-                  fill="var(--ink)"
-                  className="font-display text-[28px] font-bold"
-                >
+                <text y="2" textAnchor="middle" fill="var(--ink)" className="font-display text-[28px] font-bold">
                   {i + 1 === TEETH ? `${TEETH}+` : i + 1}
                 </text>
               </g>
@@ -224,13 +232,7 @@ function TeethPicker({ value, onChange }: { value: number; onChange: (dentists: 
           );
         })}
         {/* The gum covers the roots. */}
-        <path
-          d="M62 83Q300 161 538 83"
-          fill="none"
-          stroke="var(--gum)"
-          strokeWidth="48"
-          strokeLinecap="round"
-        />
+        <path d="M62 83Q300 161 538 83" fill="none" stroke="var(--gum)" strokeWidth="48" strokeLinecap="round" />
       </svg>
       {PLACES.map(({ x }, i) => (
         <label

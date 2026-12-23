@@ -115,9 +115,15 @@ describe('Notifications and audit log (e2e)', () => {
     expect(r24.timestamp + r24.delay).toBeGreaterThan(
       start - 24 * HOUR - 60_000,
     );
-    expect(r24.timestamp + r24.delay).toBeLessThanOrEqual(start - 24 * HOUR);
+    // The delay is worked out a moment before the job gets its timestamp.
+    const lag = 1000;
+    expect(r24.timestamp + r24.delay).toBeLessThanOrEqual(
+      start - 24 * HOUR + lag,
+    );
     const r2 = await job(`REMINDER_2H-${appt.id}-${start}`);
-    expect(r2.timestamp + r2.delay).toBeLessThanOrEqual(start - 2 * HOUR);
+    expect(r2.timestamp + r2.delay).toBeLessThanOrEqual(
+      start - 2 * HOUR + lag,
+    );
     expect(r2.opts.attempts).toBe(4);
 
     // Queuing the same job again is a no-op.

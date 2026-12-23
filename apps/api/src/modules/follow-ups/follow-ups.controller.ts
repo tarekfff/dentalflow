@@ -22,12 +22,14 @@ import {
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser } from '../../common/auth/decorators';
+import { RequiresFeature } from '../../common/plan/plan.guard';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { FollowUpsService } from './follow-ups.service';
 
 const uuid = new ParseUUIDPipe();
 
 /** Dentists create follow-ups; reception works through them. Every role can do both. */
+@RequiresFeature('FOLLOW_UPS')
 @Controller('follow-ups')
 export class FollowUpsController {
   constructor(private readonly followUps: FollowUpsService) {}

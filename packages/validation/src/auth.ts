@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ClinicPlanDto } from './plans';
 
 export const roleSchema = z.enum(['OWNER', 'DENTIST', 'RECEPTIONIST']);
 export type Role = z.infer<typeof roleSchema>;
@@ -54,7 +55,11 @@ export interface SessionUserDto {
   email: string;
   name: string;
   role: Role;
+  /** Manages DentalFlow itself: every clinic's plan, the prices and the trial. */
+  platformAdmin: boolean;
   organization: OrganizationDto;
+  /** What the clinic's plan allows. */
+  plan: ClinicPlanDto;
 }
 
 export interface AuthResponse {

@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronsUpDown, LogOut, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
 import { PersonAvatar } from "@/components/person-avatar";
 import {
   DropdownMenu,
@@ -13,7 +14,18 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { t } from "@/i18n/fr";
 
-export function NavUser({ name, email, role }: { name: string; email: string; role: string }) {
+export function NavUser({
+  name,
+  email,
+  role,
+  admin,
+}: {
+  name: string;
+  email: string;
+  role: string;
+  /** Manages DentalFlow itself. */
+  admin: boolean;
+}) {
   const { isMobile } = useSidebar();
   return (
     <SidebarMenu>
@@ -42,6 +54,14 @@ export function NavUser({ name, email, role }: { name: string; email: string; ro
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {admin ? (
+              <DropdownMenuItem asChild>
+                <Link href="/admin">
+                  <SlidersHorizontal />
+                  {t.admin.title}
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
             <form action="/logout" method="post">
               <DropdownMenuItem asChild>
                 <button type="submit" className="w-full">

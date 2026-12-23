@@ -20,15 +20,22 @@ import type {
   WeeklyAvailabilityInput,
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
+import {
+  assertFeature,
+  mayChangeData,
+  PlanException,
+} from '../../common/plan/clinic-plan';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { copyClinicHours } from './clinic-hours';
 import { InvitationsService } from '../invitations/invitations.service';
+import { PlansService } from '../plans/plans.service';
 
 @Injectable()
 export class DentistsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly invitations: InvitationsService,
+    private readonly plans: PlansService,
   ) {}
 
   async list(auth: AuthUser): Promise<DentistDto[]> {
@@ -51,6 +58,7 @@ export class DentistsService {
     await this.checkAccount(auth, input.userId, inviteEmail);
     try {
       const id = await this.prisma.$transaction(async (tx) => {
+        await this.plans.assertRoom(tx, auth.organizationId, 'dentists');
         const dentist = await tx.dentist.create({
           data: {
             organizationId: auth.organizationId,
@@ -73,24 +81,30 @@ export class DentistsService {
     id: string,
     { inviteEmail, ...input }: UpdateDentistInput,
   ): Promise<SavedDentistDto> {
+    const onlyArchives =
+      input.active === false && Object.keys(input).length === 1 && !inviteEmail;
+    if (!mayChangeData(auth.plan.state) && !onlyArchives) {
+      throw new PlanException({ code: 'PLAN_EXPIRED' });
+    }
     const dentist = await this.find(auth, id);
     await this.checkAccount(auth, input.userId, inviteEmail);
     if (inviteEmail && dentist.userId) {
       throw new ConflictException('This dentist already has an account');
     }
     try {
-      await this.prisma.$transaction([
-        this.prisma.dentist.update({ where: { id }, data: input }),
+      await this.prisma.$transaction(async (tx) => {
+        if (input.active && !dentist.active) {
+          await this.plans.assertRoom(tx, auth.organizationId, 'dentists');
+        }
+        await tx.dentist.update({ where: { id }, data: input });
         // Linked to a member: a link sent before must not open a second account.
-        ...(input.userId
-          ? [
-              this.prisma.invitation.updateMany({
-                where: { dentistId: id, acceptedAt: null, revokedAt: null },
-                data: { revokedAt: new Date() },
-              }),
-            ]
-          : []),
-      ]);
+        if (input.userId) {
+          await tx.invitation.updateMany({
+            where: { dentistId: id, acceptedAt: null, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+        }
+      });
       return await this.withInvitation(auth, id, inviteEmail);
     } catch (error) {
       throw mapUniqueError(error);
@@ -210,7 +224,10 @@ export class DentistsService {
       );
     }
     if (userId) await this.assertMember(auth, userId);
-    if (inviteEmail) await this.invitations.assertNotMember(auth, inviteEmail);
+    if (inviteEmail) {
+      assertFeature(auth.plan, 'DENTIST_ACCOUNTS');
+      await this.invitations.assertNotMember(auth, inviteEmail);
+    }
   }
 
   private async withInvitation(

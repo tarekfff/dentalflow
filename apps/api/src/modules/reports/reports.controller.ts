@@ -7,6 +7,7 @@ import {
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
+import { RequiresFeature } from '../../common/plan/plan.guard';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { ReportsService } from './reports.service';
 
@@ -14,6 +15,7 @@ import { ReportsService } from './reports.service';
 export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
 
+  @RequiresFeature('STATISTICS')
   @Get('overview')
   overview(
     @CurrentUser() user: AuthUser,
@@ -24,6 +26,7 @@ export class ReportsController {
 
   /** Money is for the owner only. */
   @Roles('OWNER')
+  @RequiresFeature('FINANCE')
   @Get('finance')
   finance(
     @CurrentUser() user: AuthUser,

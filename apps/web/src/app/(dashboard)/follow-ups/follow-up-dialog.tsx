@@ -25,6 +25,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/native-select";
 import { FormError, FormField } from "@/components/form-field";
+import { useUpgrade } from "@/components/plans/upgrade";
 import { zodFormOptions } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
@@ -51,6 +52,7 @@ export function FollowUpDialog({
   trigger: ReactNode;
 }) {
   const uid = useId();
+  const upgrade = useUpgrade();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -83,6 +85,7 @@ export function FollowUpDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        if (next && upgrade.blocked()) return;
         setOpen(next);
         setError(undefined);
         if (next) form.reset(defaults);

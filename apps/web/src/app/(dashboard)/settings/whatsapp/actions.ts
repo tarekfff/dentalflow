@@ -7,7 +7,7 @@ import {
   type WhatsappPairingCodeDto,
   type WhatsappStatusDto,
 } from "@dentalflow/validation";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, planError } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 
@@ -25,6 +25,8 @@ async function change(path: "connect" | "cancel" | "disconnect"): Promise<Whatsa
     revalidatePath("/", "layout");
     return { status };
   } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
     if (error instanceof ApiError && error.status === 503) return { error: t.whatsapp.notAnswering };
     console.error(error);
     return { error: t.errors.generic };
@@ -61,6 +63,8 @@ export async function whatsappCodeAction(phone: string): Promise<{ code?: string
       signal: AbortSignal.timeout(70_000),
     });
   } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
     if (!(error instanceof ApiError)) console.error(error);
     return { error: t.whatsapp.codeRefused };
   }

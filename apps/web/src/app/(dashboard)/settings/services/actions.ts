@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServiceSchema, updateServiceSchema } from "@dentalflow/validation";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, planError } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 
@@ -19,6 +19,8 @@ export async function saveServiceAction(id: string | null, input: unknown): Prom
       body: parsed.data,
     });
   } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
     console.error(error);
     return { error: t.errors.generic };
   }
@@ -27,9 +29,16 @@ export async function saveServiceAction(id: string | null, input: unknown): Prom
   return { ok: true };
 }
 
-export async function setServiceActiveAction(id: string, active: boolean): Promise<void> {
+export async function setServiceActiveAction(id: string, active: boolean): Promise<{ error?: string }> {
   const { token } = await requireSession(["OWNER"]);
-  await apiFetch(`/services/${encodeURIComponent(id)}`, { method: "PATCH", token, body: { active } });
+  try {
+    await apiFetch(`/services/${encodeURIComponent(id)}`, { method: "PATCH", token, body: { active } });
+  } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
+    throw error;
+  }
   // Names and icons of treatments show on every page.
   revalidatePath("/", "layout");
+  return {};
 }

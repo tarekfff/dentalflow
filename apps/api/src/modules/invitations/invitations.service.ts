@@ -20,11 +20,20 @@ import {
   type InvitationPreviewDto,
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
+import {
+  assertFeature,
+  mayChangeData,
+  PlanException,
+  planState,
+  toClinicPlan,
+  withPlan,
+} from '../../common/plan/clinic-plan';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { PasswordService } from '../auth/password.service';
 import { copyClinicHours } from '../dentists/clinic-hours';
 import { SessionService } from '../auth/session.service';
+import { PlansService } from '../plans/plans.service';
 
 const INVITATION_TTL_DAYS = 7;
 
@@ -44,6 +53,7 @@ export class InvitationsService {
     private readonly mail: MailService,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
+    private readonly plans: PlansService,
     config: ConfigService,
   ) {
     this.appUrl = (
@@ -60,14 +70,18 @@ export class InvitationsService {
     input: CreateInvitationInput,
     dentistId: string | null = null,
   ): Promise<CreatedInvitationDto> {
+    if (input.role === 'DENTIST') assertFeature(auth.plan, 'DENTIST_ACCOUNTS');
     await this.assertNotMember(auth, input.email);
 
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + INVITATION_TTL_DAYS * 86_400_000);
 
-    const [, invitation, organization] = await this.prisma.$transaction([
+    const organization = await this.prisma.organization.findUniqueOrThrow({
+      where: { id: auth.organizationId },
+    });
+    const invitation = await this.prisma.$transaction(async (tx) => {
       // A new invite replaces any pending one for the same email or profile.
-      this.prisma.invitation.updateMany({
+      await tx.invitation.updateMany({
         where: {
           organizationId: auth.organizationId,
           OR: [{ email: input.email }, ...(dentistId ? [{ dentistId }] : [])],
@@ -75,8 +89,16 @@ export class InvitationsService {
           revokedAt: null,
         },
         data: { revokedAt: new Date() },
-      }),
-      this.prisma.invitation.create({
+      });
+      // A dentist who has a profile is counted already.
+      if (!dentistId) {
+        await this.plans.assertRoom(
+          tx,
+          auth.organizationId,
+          input.role === 'DENTIST' ? 'dentists' : 'receptionists',
+        );
+      }
+      return tx.invitation.create({
         data: {
           organizationId: auth.organizationId,
           email: input.email,
@@ -86,11 +108,8 @@ export class InvitationsService {
           dentistId,
           expiresAt,
         },
-      }),
-      this.prisma.organization.findUniqueOrThrow({
-        where: { id: auth.organizationId },
-      }),
-    ]);
+      });
+    });
 
     const link = `${this.appUrl}/invite/${token}`;
     try {
@@ -167,6 +186,9 @@ export class InvitationsService {
    */
   async accept(input: AcceptInvitationInput): Promise<AuthResponse> {
     const invitation = await this.findUsable(input.token);
+    if (!mayChangeData(planState(invitation.organization))) {
+      throw new PlanException({ code: 'PLAN_EXPIRED' });
+    }
     const existing = await this.prisma.user.findUnique({
       where: { email: invitation.email },
     });
@@ -212,15 +234,26 @@ export class InvitationsService {
       if (already) {
         throw new ConflictException('You are already in this clinic');
       }
+      if (invitation.role === 'RECEPTIONIST') {
+        await this.plans.assertRoom(
+          tx,
+          invitation.organizationId,
+          'receptionists',
+        );
+      }
       const membership = await tx.membership.create({
         data: {
           userId,
           organizationId: invitation.organizationId,
           role: invitation.role,
         },
-        include: { user: true, organization: true },
+        include: { user: true, organization: withPlan },
       });
       if (invitation.role === 'DENTIST') {
+        assertFeature(
+          toClinicPlan(membership.organization),
+          'DENTIST_ACCOUNTS',
+        );
         // The profile the owner made for them, or a new one.
         const linked = invitation.dentistId
           ? await tx.dentist.updateMany({
@@ -233,6 +266,11 @@ export class InvitationsService {
             })
           : { count: 0 };
         if (linked.count === 0) {
+          await this.plans.assertRoom(
+            tx,
+            invitation.organizationId,
+            'dentists',
+          );
           const count = await tx.dentist.count({
             where: { organizationId: invitation.organizationId },
           });

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import type { WhatsappStatusDto } from "@dentalflow/validation";
+import { LockedFeature } from "@/components/plans/upgrade";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
@@ -22,6 +23,10 @@ export default function WhatsappPage() {
 async function Whatsapp() {
   const { token, user } = await requireSession();
   const status = await apiFetch<WhatsappStatusDto>("/whatsapp", { token });
+  // Still linked from an earlier plan: they can unlink it.
+  if (!user.plan.features.includes("WHATSAPP") && status.state === "OFF") {
+    return <LockedFeature feature="WHATSAPP" open />;
+  }
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <Card>

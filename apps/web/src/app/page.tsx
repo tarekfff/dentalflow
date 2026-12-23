@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import type { CSSProperties, ReactNode } from "react";
+import { cache, Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import type { PlanOfferDto } from "@dentalflow/validation";
 import { CallListPreview } from "@/components/landing/call-list-preview";
 import { CalendarPreview } from "@/components/landing/calendar-preview";
 import { PhonePreview } from "@/components/landing/phone-preview";
@@ -11,6 +13,7 @@ import { StartSteps } from "@/components/landing/start-steps";
 import { ClockToothIcon, MoveToothIcon, ShieldToothIcon } from "@/components/landing/tooth-icons";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 import "./landing.css";
@@ -269,13 +272,34 @@ function Pricing() {
     <Band id="tarifs" className="bg-accent">
       <div data-reveal className="mx-auto grid max-w-3xl gap-5 text-center">
         <SectionTitle>{l.pricing.title}</SectionTitle>
-        <Lead>{l.pricing.text}</Lead>
+        <Suspense fallback={<Lead>{l.pricing.textLimited}</Lead>}>
+          <PricingLead />
+        </Suspense>
       </div>
       <div data-reveal className="mt-12 md:mt-16">
-        <PricingCard />
+        <Suspense fallback={<div className="bg-ink h-[70rem] rounded-[2rem] md:h-[64rem] md:rounded-[2.5rem]" />}>
+          <Plans />
+        </Suspense>
       </div>
     </Band>
   );
+}
+
+/** Read on each visit, so a change by the admin shows at once. */
+const getOffer = cache(() => apiFetch<PlanOfferDto>("/public/plans").catch(() => null));
+
+async function PricingLead() {
+  await connection();
+  const offer = await getOffer();
+  const anyReception = offer?.plans.every((plan) => plan.maxReceptionists === null);
+  return <Lead>{anyReception ? l.pricing.text : l.pricing.textLimited}</Lead>;
+}
+
+async function Plans() {
+  await connection();
+  const offer = await getOffer();
+  if (!offer) return <p className="text-muted-foreground text-center text-lg">{l.pricing.unavailable}</p>;
+  return <PricingCard offer={offer} />;
 }
 
 function Questions() {

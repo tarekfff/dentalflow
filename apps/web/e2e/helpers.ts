@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 /** Signs up a fresh clinic (tests run against the dev database). */
-export async function signUpClinic(page: Page, prefix: string) {
+export async function signUpClinic(page: Page, prefix: string, plan = "clinique") {
   const run = `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const owner = {
     clinic: `Cabinet ${run}`,
@@ -9,7 +9,7 @@ export async function signUpClinic(page: Page, prefix: string) {
     email: `owner-${run}@example.com`,
     password: "password123",
   };
-  await page.goto("/signup");
+  await page.goto(`/signup?plan=${plan}`);
   await page.getByLabel("Nom du cabinet").fill(owner.clinic);
   await page.getByLabel("Votre nom").fill(owner.name);
   await page.getByLabel("E-mail").fill(owner.email);
@@ -22,10 +22,10 @@ export async function signUpClinic(page: Page, prefix: string) {
 const API = "http://localhost:4000";
 
 /** A clinic with two dentists (8:00–18:00 every day), one service and one patient, set up through the API. */
-export async function seedClinic(request: APIRequestContext) {
+export async function seedClinic(request: APIRequestContext, plan = "clinique") {
   const run = `seed-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const signup = await request.post(`${API}/auth/signup`, {
-    data: { clinicName: `Cabinet ${run}`, name: "Yasmine Haddad", email: `owner-${run}@example.com`, password: "password123" },
+    data: { clinicName: `Cabinet ${run}`, name: "Yasmine Haddad", email: `owner-${run}@example.com`, password: "password123", plan },
   });
   expect(signup.ok()).toBeTruthy();
   const { accessToken, user } = (await signup.json()) as {

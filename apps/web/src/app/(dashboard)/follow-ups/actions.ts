@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createFollowUpSchema, followUpActionSchema, type FollowUpDto } from "@dentalflow/validation";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, planError } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import { t } from "@/i18n/fr";
 
@@ -21,6 +21,8 @@ export async function createFollowUpAction(input: unknown): Promise<FollowUpResu
   try {
     await apiFetch<FollowUpDto>("/follow-ups", { method: "POST", token, body: parsed.data });
   } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
     console.error(error);
     return { error: t.errors.generic };
   }
@@ -39,6 +41,8 @@ export async function followUpAction(id: string, input: unknown): Promise<Follow
       body: parsed.data,
     });
   } catch (error) {
+    const plan = planError(error);
+    if (plan) return { error: plan };
     if (error instanceof ApiError && error.status === 409) return { error: t.followUps.alreadyClosed };
     console.error(error);
     return { error: t.errors.generic };

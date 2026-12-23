@@ -15,6 +15,7 @@ import {
 } from "@dentalflow/validation";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
+import { LockedButton, PlanForm } from "@/components/plans/upgrade";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,6 +68,7 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
   }
   const tz = user.organization.timezone;
   const now = new Date();
+  const withFollowUps = user.plan.features.includes("FOLLOW_UPS");
   const [upcoming, followUps, dentists, services, members] = await Promise.all([
     apiFetch<AppointmentDto[]>(
       `/appointments?${new URLSearchParams({
@@ -76,7 +78,11 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
       })}`,
       { token },
     ),
-    apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ patientId: patient.id, scope: "all" })}`, { token }),
+    withFollowUps
+      ? apiFetch<FollowUpDto[]>(`/follow-ups?${new URLSearchParams({ patientId: patient.id, scope: "all" })}`, {
+          token,
+        })
+      : [],
     apiFetch<DentistDto[]>("/dentists", { token }),
     apiFetch<ServiceDto[]>("/services", { token }),
     apiFetch<MemberDto[]>("/organization/members", { token }),
@@ -102,7 +108,9 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {patient.archived ? null : (
+          {patient.archived ? null : !withFollowUps ? (
+            <LockedButton reason="FOLLOW_UPS">{t.followUps.create}</LockedButton>
+          ) : (
             <FollowUpDialog
               patient={patient}
               today={zonedDate(now, tz)}
@@ -127,11 +135,11 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
               </Button>
             }
           />
-          <form action={setPatientArchivedAction.bind(null, patient.id, !patient.archived)}>
+          <PlanForm action={setPatientArchivedAction.bind(null, patient.id, !patient.archived)}>
             <Button type="submit" variant="ghost">
               {patient.archived ? t.setup.restore : t.setup.archive}
             </Button>
-          </form>
+          </PlanForm>
         </div>
       </div>
 
@@ -223,34 +231,36 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
               </CardContent>
             ) : null}
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t.patients.followUps}</CardTitle>
-              {followUps.length === 0 ? <CardDescription>{t.patients.followUpsEmpty}</CardDescription> : null}
-            </CardHeader>
-            {followUps.length > 0 ? (
-              <CardContent>
-                <ul className="divide-y text-sm" data-testid="patient-follow-ups">
-                  {followUps.map((f) => (
-                    <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                      <span className="font-medium tabular-nums">
-                        {f.dueTo
-                          ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo))
-                          : formatDay(f.dueFrom)}
-                      </span>
-                      <span>{f.reason}</span>
-                      <span className="text-muted-foreground">
-                        {[t.followUps.kinds[f.kind], f.dentist?.displayName].filter(Boolean).join(" · ")}
-                      </span>
-                      <StatusPill className={cn("ms-auto", FOLLOW_UP_BADGE[f.status])}>
-                        {t.followUps.statuses[f.status]}
-                      </StatusPill>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            ) : null}
-          </Card>
+          {withFollowUps ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t.patients.followUps}</CardTitle>
+                {followUps.length === 0 ? <CardDescription>{t.patients.followUpsEmpty}</CardDescription> : null}
+              </CardHeader>
+              {followUps.length > 0 ? (
+                <CardContent>
+                  <ul className="divide-y text-sm" data-testid="patient-follow-ups">
+                    {followUps.map((f) => (
+                      <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                        <span className="font-medium tabular-nums">
+                          {f.dueTo
+                            ? t.followUps.range(formatDay(f.dueFrom, { year: undefined }), formatDay(f.dueTo))
+                            : formatDay(f.dueFrom)}
+                        </span>
+                        <span>{f.reason}</span>
+                        <span className="text-muted-foreground">
+                          {[t.followUps.kinds[f.kind], f.dentist?.displayName].filter(Boolean).join(" · ")}
+                        </span>
+                        <StatusPill className={cn("ms-auto", FOLLOW_UP_BADGE[f.status])}>
+                          {t.followUps.statuses[f.status]}
+                        </StatusPill>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              ) : null}
+            </Card>
+          ) : null}
         </div>
       </div>
     </div>

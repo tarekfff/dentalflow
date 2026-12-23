@@ -37,6 +37,55 @@ enum Role {
   RECEPTIONIST
 }
 
+/// What a plan can include. The calendar and the patients come with every plan.
+enum PlanFeature {
+  ONLINE_BOOKING
+  FOLLOW_UPS
+  EMAIL_REMINDERS
+  WHATSAPP
+  DENTIST_ACCOUNTS
+  STATISTICS
+  FINANCE
+}
+
+/// A plan clinics can have. The platform admin edits them; the rows come from the
+/// plans migration and are never created or deleted by the app.
+model Plan {
+  /// "solo", "cabinet", "clinique": stable, used in sign-up links.
+  id               String        @id
+  /// Order on the home page, cheapest first.
+  position         Int
+  name             String
+  /// Whole dinars.
+  monthlyPrice     Int
+  /// Null: no limit.
+  maxDentists      Int?
+  maxReceptionists Int?
+  features         PlanFeature[]
+  updatedAt        DateTime      @updatedAt
+
+  organizations Organization[] @relation("CurrentPlan")
+  requests      Organization[] @relation("RequestedPlan")
+}
+
+/// Settings of DentalFlow itself: one row, id 1, from the plans migration.
+model PlatformSettings {
+  id               Int           @id @default(1)
+  trialEnabled     Boolean       @default(true)
+  /// Used when a clinic signs up; running trials keep their end.
+  trialDays        Int           @default(30)
+  /// Months not charged when a clinic pays for a year.
+  yearlyFreeMonths Int           @default(2)
+  /// Shown as "soon" on the home page.
+  comingSoon       PlanFeature[]
+  updatedAt        DateTime      @updatedAt
+}
+
+enum PlanStatus {
+  TRIAL
+  ACTIVE
+}
+
 /// One clinic (tenant).
 model Organization {
   id        String   @id @default(uuid(7)) @db.Uuid
@@ -46,6 +95,16 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  planId          String
+  planStatus      PlanStatus @default(ACTIVE)
+  /// End of the trial or of the paid time; after it the clinic is read-only. Null: no end.
+  planEndsAt      DateTime?
+  /// The plan the owner asked for. The platform admin answers by setting a plan.
+  requestedPlanId String?
+  requestedAt     DateTime?
+
+  plan           Plan                @relation("CurrentPlan", fields: [planId], references: [id], onDelete: Restrict)
+  requestedPlan  Plan?               @relation("RequestedPlan", fields: [requestedPlanId], references: [id], onDelete: Restrict)
   memberships    Membership[]
   invitations    Invitation[]
   dentists       Dentist[]
@@ -58,17 +117,21 @@ model Organization {
   notifications  Notification[]
   auditLogs      AuditLog[]
   whatsapp       WhatsappConnection?
+
+  @@index([planId])
 }
 
 /// A login. One user can belong to several clinics through Membership.
 model User {
-  id           String   @id @default(uuid(7)) @db.Uuid
+  id            String   @id @default(uuid(7)) @db.Uuid
   /// Always stored lowercased.
-  email        String   @unique
-  passwordHash String
-  name         String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  email         String   @unique
+  passwordHash  String
+  name          String
+  /// Manages DentalFlow itself. Only given on the server: pnpm admin:grant <email>.
+  platformAdmin Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   memberships         Membership[]
   sentInvitations     Invitation[]   @relation("InvitedBy")
@@ -428,7 +491,7 @@ enum AuditActor {
   SYSTEM
 }
 
-/// Who changed what on an appointment, with the values before and after.
+/// Who changed what on an appointment or on the clinic's plan, with the values before and after.
 model AuditLog {
   id             String     @id @default(uuid(7)) @db.Uuid
   organizationId String     @db.Uuid
@@ -436,7 +499,7 @@ model AuditLog {
   actorUserId    String?    @db.Uuid
   entityType     String
   entityId       String     @db.Uuid
-  /// created, moved, cancelled, status_changed
+  /// created, moved, cancelled, status_changed, plan_changed, plan_requested
   action         String
   before         Json?
   after          Json?

@@ -3,11 +3,12 @@
 import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search } from "lucide-react";
+import { Lock, Search } from "lucide-react";
+import type { PlanFeature } from "@dentalflow/validation";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
-import { isActive, NAV_ITEMS, navItems } from "./nav-items";
+import { isActive, isLocked, NAV_ITEMS, navItems } from "./nav-items";
 
 export function CurrentSection() {
   const pathname = usePathname();
@@ -38,7 +39,7 @@ export function QuickSearch() {
 }
 
 /** Phones get every section at thumb height. */
-export function BottomNav({ owner }: { owner: boolean }) {
+export function BottomNav({ owner, features }: { owner: boolean; features: PlanFeature[] }) {
   const pathname = usePathname();
   const items = navItems(owner);
   return (
@@ -58,8 +59,13 @@ export function BottomNav({ owner }: { owner: boolean }) {
               active ? "text-primary" : "text-muted-foreground",
             )}
           >
-            <span className={cn("flex h-7 w-12 items-center justify-center rounded-full", active && "bg-accent")}>
+            <span
+              className={cn("relative flex h-7 w-12 items-center justify-center rounded-full", active && "bg-accent")}
+            >
               <item.icon aria-hidden className="size-5" />
+              {isLocked(item, features) ? (
+                <Lock aria-label={t.plans.upgrade.locked} className="absolute end-1.5 top-0 size-3" />
+              ) : null}
             </span>
             <span className="max-w-full truncate">{item.shortLabel}</span>
           </Link>
