@@ -3,7 +3,7 @@ export const landing = {
   metaTitle: "DentalFlow, l'agenda des cabinets dentaires",
   metaDescription:
     "Rendez-vous, réservation en ligne, rappels par e-mail et suivi des patients à rappeler, pour les cabinets dentaires.",
-  nav: { agenda: "Agenda", booking: "Réservation en ligne", followUps: "Suivis", questions: "Questions" },
+  nav: { agenda: "Agenda", booking: "Réservation en ligne", followUps: "Suivis", pricing: "Tarifs", questions: "Questions" },
   login: "Se connecter",
   signup: "Créer mon cabinet",
   hero: {
@@ -136,6 +136,63 @@ export const landing = {
       arrives: "Le rendez-vous arrive dans votre agenda.",
       visit: { patient: "Lina Meziane", service: "Détartrage", time: "09:30 - 10:15" },
     },
+  },
+  pricing: {
+    title: "Un prix selon votre nombre de dentistes",
+    text: "L'accueil ne compte pas\u00a0: ajoutez autant de réceptionnistes que vous voulez, dans tous les plans.",
+    count: "Combien de dentistes dans votre cabinet\u00a0?",
+    dentists: (count: number, orMore: boolean) =>
+      `${count} dentiste${count > 1 ? "s" : ""}${orMore ? " ou plus" : ""}`,
+    match: (count: number, orMore: boolean, plan: string) =>
+      `${count} dentiste${count > 1 ? "s" : ""}${orMore ? " ou plus" : ""}\u00a0: le plan ${plan} vous suffit.`,
+    billing: "Paiement",
+    monthly: "Par mois",
+    yearly: "Par an, 2 mois offerts",
+    perMonth: "par mois",
+    perYear: "par an",
+    orYearly: (price: string) => `ou ${price} par an`,
+    insteadOf: (price: string) => `au lieu de ${price}`,
+    try: "Essayer 30 jours",
+    tryPlan: (plan: string) => `Essayer 30 jours le plan ${plan}`,
+    see: "Voir ce plan",
+    seePlan: (plan: string) => `Voir le plan ${plan}`,
+    soon: "bientôt",
+    trial: "30 jours gratuits, sans carte bancaire.",
+    plans: [
+      {
+        name: "Solo",
+        size: "1 dentiste",
+        intro: "L'essentiel du cabinet",
+        features: [
+          "Agenda sans doublon",
+          "Réservation en ligne par lien et code QR",
+          "Fiches patients et historique des visites",
+          "Liste des patients à rappeler",
+          "Rappels par e-mail 24\u00a0h et 2\u00a0h avant",
+        ],
+        soon: "Rappels par WhatsApp",
+      },
+      {
+        name: "Cabinet",
+        size: "Jusqu'à 3 dentistes",
+        intro: "Tout le plan Solo, et\u00a0:",
+        features: [
+          "Un agenda par dentiste, côte à côte",
+          "Un accès et des horaires pour chaque dentiste",
+          "Statistiques\u00a0: absences, heures chargées, taux de remplissage",
+        ],
+      },
+      {
+        name: "Clinique",
+        size: "Dentistes illimités",
+        intro: "Tout le plan Cabinet, et\u00a0:",
+        features: [
+          "Autant de dentistes que vous voulez",
+          "Valeur des visites par dentiste et par soin",
+          "Montant perdu à cause des absences",
+        ],
+      },
+    ],
   },
   questions: {
     title: "Questions fréquentes",

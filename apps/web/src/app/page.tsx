@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { CallListPreview } from "@/components/landing/call-list-preview";
 import { CalendarPreview } from "@/components/landing/calendar-preview";
 import { PhonePreview } from "@/components/landing/phone-preview";
+import { PricingCard } from "@/components/landing/pricing-card";
 import { RevealOnScroll } from "@/components/landing/reveal-on-scroll";
 import { StartSteps } from "@/components/landing/start-steps";
 import { ClockToothIcon, MoveToothIcon, ShieldToothIcon } from "@/components/landing/tooth-icons";
@@ -38,6 +39,7 @@ export default function Home() {
         <Booking />
         <FollowUps />
         <Start />
+        <Pricing />
         <Questions />
       </main>
       <Closing />
@@ -78,6 +80,7 @@ function SiteHeader() {
     ["#agenda", l.nav.agenda],
     ["#reservation", l.nav.booking],
     ["#suivis", l.nav.followUps],
+    ["#tarifs", l.nav.pricing],
     ["#questions", l.nav.questions],
   ];
   return (
@@ -256,6 +259,20 @@ function Start() {
           </div>
         </div>
         <StartSteps />
+      </div>
+    </Band>
+  );
+}
+
+function Pricing() {
+  return (
+    <Band id="tarifs" className="bg-accent">
+      <div data-reveal className="mx-auto grid max-w-3xl gap-5 text-center">
+        <SectionTitle>{l.pricing.title}</SectionTitle>
+        <Lead>{l.pricing.text}</Lead>
+      </div>
+      <div data-reveal className="mt-12 md:mt-16">
+        <PricingCard />
       </div>
     </Band>
   );

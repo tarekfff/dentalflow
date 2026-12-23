@@ -45,6 +45,34 @@ test("the home page stays still for people who prefer less motion", async ({ pag
   await expect(page.locator('[data-reveal="hidden"], [data-reveal="shown"]')).toHaveCount(0);
 });
 
+test("the pricing card points to the plan that covers the clinic's dentists", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Tarifs" }).click();
+  const solo = page.getByTestId("plan-solo");
+  const cabinet = page.getByTestId("plan-cabinet");
+  const clinique = page.getByTestId("plan-clinique");
+  await expect(cabinet).toHaveAttribute("data-chosen", "true");
+  await expect(cabinet).toContainText(/4\s500\sDA\s*par mois/);
+
+  for (const [dentists, plan] of [
+    ["1 dentiste", solo],
+    ["3 dentistes", cabinet],
+    ["4 dentistes", clinique],
+    ["6 dentistes ou plus", clinique],
+  ] as const) {
+    await page.getByRole("radio", { name: dentists, exact: true }).check({ force: true });
+    await expect(plan).toHaveAttribute("data-chosen", "true");
+    await expect(page.locator('[data-chosen="true"]')).toHaveCount(1);
+  }
+
+  await page.getByRole("radio", { name: "Par an, 2 mois offerts" }).check({ force: true });
+  await expect(solo).toContainText(/25\s000\sDA\s*par an/);
+  await expect(solo).toContainText(/au lieu de 30\s000\sDA/);
+
+  await clinique.getByRole("link", { name: "Essayer 30 jours le plan Clinique" }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+});
+
 test("the quick search finds a patient from any page", async ({ page, request, context }) => {
   const { token } = await seedClinic(request);
   await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
@@ -59,6 +87,19 @@ test("the quick search finds a patient from any page", async ({ page, request, c
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("the pricing card opens one plan at a time and fits the screen", async ({ page }) => {
+    await page.goto("/");
+    const clinique = page.getByTestId("plan-clinique");
+    await expect(clinique.getByRole("list")).toBeHidden();
+    await page.getByRole("button", { name: "Voir le plan Clinique" }).click();
+    await expect(clinique.getByRole("list")).toBeVisible();
+    await expect(page.getByTestId("plan-cabinet").getByRole("list")).toBeHidden();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
 
   test("the bottom bar moves between sections and no page scrolls sideways", async ({ page, request, context }) => {
     const { token } = await seedClinic(request);
