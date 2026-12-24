@@ -31,7 +31,7 @@ export function PhonePreview() {
   return (
     <div
       aria-hidden
-      className="flex flex-col items-center text-start select-none [--muted-foreground:oklch(0.5_0.022_215)] md:flex-row md:items-start md:justify-center md:gap-8 lg:flex-col lg:items-center lg:gap-0 xl:flex-row xl:items-start xl:justify-end xl:gap-7"
+      className="product-ui flex flex-col items-center text-start [--primary:oklch(0.54_0.115_166)] select-none [--muted-foreground:oklch(0.5_0.022_215)] md:flex-row md:items-start md:justify-center md:gap-8 lg:flex-col lg:items-center lg:gap-0 xl:flex-row xl:items-start xl:justify-end xl:gap-7"
     >
       <Phone time="9:41" className="max-[350px]:[--phone:0.62] xl:[--phone:0.68]">
         <BookingPage />

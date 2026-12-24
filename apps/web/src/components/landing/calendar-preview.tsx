@@ -65,7 +65,7 @@ export function CalendarPreview({ className }: { className?: string }) {
     <div
       aria-hidden
       className={cn(
-        "bg-card text-foreground shadow-raised overflow-hidden rounded-3xl border text-start select-none",
+        "product-ui bg-card text-foreground shadow-raised overflow-hidden rounded-3xl border text-start select-none",
         className,
       )}
     >

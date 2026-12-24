@@ -28,7 +28,7 @@ export function Phone({
   return (
     <div
       dir="ltr"
-      className={cn("relative shrink-0 [--phone:0.72]", className)}
+      className={cn("product-ui relative shrink-0 [--phone:0.72]", className)}
       style={{ width: `calc(${BODY.width}px * var(--phone))`, height: `calc(${BODY.height}px * var(--phone))` }}
     >
       <div className="absolute top-0 left-0 origin-top-left scale-(--phone)" style={BODY}>

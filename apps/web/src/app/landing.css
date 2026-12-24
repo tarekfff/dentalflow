@@ -1,20 +1,259 @@
 /*
- * Motion of the public home page. RevealOnScroll sets data-reveal to "hidden", then "shown".
+ * Look and motion of the public home page. RevealOnScroll sets data-reveal to "hidden", then "shown".
  * Inside a shown block, .in-* parts play one after the other: --i is their order, --wait the
  * pause before the first one. Every animation only has a start: the still page is its end.
  */
+.landing {
+  --font-manrope: var(--font-changa);
+  --background: var(--enamel);
+  /* Flat color and one ink line, like the drawings: no soft shadows. */
+  --raised-shadow: 0 0 0 2px var(--ink);
+  --surface-shadow: 0 0 0 1px oklch(0.32 0.066 169 / 14%);
+}
+.product-ui {
+  --font-manrope: var(--font-product);
+}
+
+/* The words of the first screen take their size from the inside of the mouth. */
+.hero-stage {
+  container-type: size;
+  /* What the header (5 to 6 rem) and the scroll hint leave of the screen. A set height, because
+     browsers don't measure a stretched one for cqh. */
+  height: max(32rem, 100svh - 9.75rem);
+}
+.hero-words {
+  width: min(64cqw, 40cqh);
+  min-width: 13.5rem;
+}
+.hero-title {
+  font-size: clamp(1.9rem, min(10cqw, 6.6cqh), 5rem);
+  line-height: 0.98;
+}
+.hero-text {
+  font-size: clamp(1rem, 2.3cqh, 1.375rem);
+}
+@media (orientation: landscape) {
+  .hero-words {
+    width: min(66cqw, 118cqh);
+  }
+  .hero-title {
+    font-size: clamp(2.25rem, min(6.4cqw, 12cqh), 7.5rem);
+  }
+}
+
+/* A laptop with a short window: the same words, closer together, so they stay inside the arch. */
+@media (orientation: landscape) and (max-height: 48rem) {
+  .hero-title {
+    font-size: clamp(2.25rem, min(6.4cqw, 10.5cqh), 7.5rem);
+  }
+  .hero-words > * {
+    margin-top: 0.6rem;
+  }
+  .hero-words .tooth-button {
+    min-height: 3.25rem;
+  }
+  .hero-words > [role="status"] {
+    min-height: 1lh;
+  }
+}
+
+/* A small phone: the day's news is only read out, so the title and the button have the room. */
+@media (orientation: portrait) and (max-width: 40rem) and (max-height: 46rem) {
+  .hero-title {
+    font-size: 1.75rem;
+  }
+  .hero-text {
+    font-size: 0.9375rem;
+  }
+  .hero-words {
+    width: 12rem;
+    min-width: 0;
+  }
+  .hero-words > * {
+    margin-top: 0.75rem;
+  }
+  .hero-words .tooth-button {
+    padding-inline: 1rem;
+    font-size: 1.0625rem;
+  }
+  .hero-words > [role="status"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* A blue tooth in its gum: it grows when pointed at, and sinks when pressed. */
+.tooth-button {
+  --out: 0.5rem;
+  display: inline-flex;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.1rem 1.1rem 1.5rem 1.5rem;
+  background: var(--highlight);
+  padding: 0.5rem 1.9rem;
+  color: var(--highlight-foreground);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  box-shadow: 0 var(--out) 0 var(--gum);
+  transform: translateY(calc(0.5rem - var(--out)));
+  transition:
+    transform 0.35s var(--spring),
+    box-shadow 0.35s var(--spring);
+}
+.tooth-button:hover {
+  --out: 0.8rem;
+}
+.tooth-button:active {
+  --out: 0.1rem;
+  transition-duration: 0.08s;
+}
+.tooth-button:focus-visible {
+  outline: 3px solid var(--gum);
+  outline-offset: 0.8rem;
+}
+/* On a gum-colored or light ground the gum needs its darker shade. */
+:is(.bg-gum, #demarrer) .tooth-button {
+  --gum: var(--gum-deep);
+}
+
+:root {
+  --spring: linear(0, 0.36 9%, 0.86 21%, 1.08 30%, 1.13 37%, 1.09 46%, 1 60%, 0.985 72%, 1);
+}
+
+/* Teeth: they grow out of the gum one after the other. */
+.tooth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: df-grow 0.75s var(--spring) backwards;
+  animation-delay: calc(150ms + var(--i, 0) * 38ms);
+}
+@keyframes df-grow {
+  from {
+    transform: scale(0);
+  }
+}
+.socket {
+  transition: opacity 0.2s;
+}
+.socket:hover path,
+.socket:focus-visible path {
+  fill: var(--highlight);
+  fill-opacity: 0.55;
+}
+/* Teeth lost to absences: there without the animation only as a hole. */
+.tooth-falls {
+  opacity: 0;
+  animation: none;
+}
+[data-reveal="shown"] .tooth-falls {
+  animation: df-fall 0.9s cubic-bezier(0.5, 0, 0.9, 0.5) backwards;
+  animation-delay: calc(500ms + var(--i) * 110ms);
+}
+@keyframes df-fall {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  18% {
+    transform: rotate(-14deg);
+  }
+  32% {
+    transform: rotate(12deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(9rem) rotate(70deg);
+  }
+}
+
+/* The mouth closes as the first screen leaves and opens on the last one; rows of teeth grow
+   between two sections. All of it follows the scroll, where the browser can do that. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .bite :is(.arch-upper, .arch-lower) {
+      animation: df-close linear both;
+      animation-timeline: scroll(root);
+      animation-range: 4svh 85svh;
+    }
+    .mouth-stage {
+      view-timeline: --stage block;
+    }
+    .bite-open :is(.arch-upper, .arch-lower) {
+      animation: df-close linear both reverse;
+      animation-timeline: --stage;
+      animation-range: entry 45% entry 105%;
+    }
+    .bite-row {
+      view-timeline: --row block;
+    }
+    .bite-row path {
+      animation: df-row linear both;
+      animation-timeline: --row;
+      animation-range: cover calc(4% + var(--i) * 2.5%) cover calc(26% + var(--i) * 2.5%);
+    }
+  }
+}
+@keyframes df-close {
+  to {
+    transform: scaleY(0.27);
+  }
+}
+@keyframes df-row {
+  from {
+    transform: translateY(-100px);
+  }
+}
+.arch-upper,
+.arch-lower {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+/* Everything else comes up from its own baseline, like a tooth from the gum. */
 [data-reveal="hidden"] {
   opacity: 0;
-  transform: translateY(3rem);
-}
-[data-reveal="hidden"][data-from="zoom"] {
-  transform: translateY(3rem) scale(0.94);
 }
 [data-reveal="shown"] {
-  transition:
-    opacity 0.8s ease-out,
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: calc(var(--i, 0) * 130ms);
+  animation: df-rise 0.95s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 130ms);
+}
+@keyframes df-rise {
+  from {
+    clip-path: inset(0 -3rem min(100%, 14rem) -3rem);
+    transform: translateY(min(100%, 14rem));
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(-3rem -3rem -3rem -3rem);
+  }
+}
+[data-reveal="shown"][data-from="zoom"] {
+  animation-name: df-uncover;
+}
+@keyframes df-uncover {
+  from {
+    clip-path: inset(100% -3rem -3rem -3rem);
+    transform: translateY(3rem);
+  }
+  to {
+    clip-path: inset(-3rem -3rem -3rem -3rem);
+  }
+}
+[data-reveal="shown"][data-from="still"] {
+  animation: none;
 }
 
 [data-reveal="shown"] :is(.in-pop, .in-drop, .in-move, .in-turn, .in-line, .in-tap) {

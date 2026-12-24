@@ -5,7 +5,7 @@ test("the home page is public and leads to sign up and login", async ({ page }) 
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "L'agenda simple des cabinets dentaires",
+    "Comblez les trous de votre agenda",
   );
   await page.getByText("DentalFlow contient-il des dossiers médicaux").click();
   await expect(page.getByText("Le dossier clinique reste dans votre outil habituel.")).toBeVisible();
@@ -20,6 +20,21 @@ test("the home page is public and leads to sign up and login", async ({ page }) 
   await page.goto("/");
   await page.getByRole("link", { name: "Commencer mon essai gratuit" }).first().click();
   await expect(page).toHaveURL(/\/signup$/);
+});
+
+test("patients fill the first gaps of the day and the visitor fills the last ones", async ({ page }) => {
+  await page.goto("/");
+  const status = page.getByRole("status").first();
+  await expect(status).toContainText("Omar réserve à 15:15. Il reste 2 trous", { timeout: 15_000 });
+
+  const gaps = page.getByRole("button", { name: /^Combler le trou/ });
+  await expect(gaps).toHaveCount(2);
+  await gaps.first().click();
+  await expect(status).toContainText("Il reste un trou");
+  await gaps.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("Plus un seul trou. La journée est complète.");
+  await expect(gaps).toHaveCount(0);
 });
 
 test("the home page hints at scrolling and brings each part in as it is reached", async ({ page }) => {

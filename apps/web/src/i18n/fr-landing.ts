@@ -17,10 +17,16 @@ export const landing = {
   startTrial: "Commencer mon essai gratuit",
   signupShort: "S'inscrire",
   startTrialShort: "Essai gratuit",
+  /** « Un trou dans l'agenda » is a free slot, and a hole where a tooth is missing. */
   hero: {
-    title: "L'agenda simple des cabinets dentaires",
-    text: "Planifiez vos rendez-vous, laissez vos patients réserver en ligne et sachez toujours qui rappeler.",
-    how: "Voir comment ça marche",
+    title: "Comblez les trous de votre agenda",
+    text: "Réservation en ligne, rappels et liste d'appels pour les cabinets dentaires.",
+    day: "Une journée au cabinet\u00a0: 32 quarts d'heure, autant que de dents.",
+    booked: (patient: string, time: string) => `${patient} réserve à ${time}.`,
+    left: (gaps: number) =>
+      gaps === 1 ? "Il reste un trou, touchez-le." : `Il reste ${gaps} trous, touchez-les pour les combler.`,
+    full: "Plus un seul trou. La journée est complète.",
+    fill: (time: string) => `Combler le trou de ${time}`,
     scroll: "Faites défiler pour découvrir",
   },
   agenda: {
@@ -164,12 +170,6 @@ export const landing = {
     sample: "Exemple avec des données fictives. Le contenu dépend du plan.",
     missed: { value: 64000, visits: "14" },
     fillRate: 0.78,
-    byDentist: "Valeur des soins faits, par dentiste",
-    dentists: [
-      { name: "Dr Benali", value: 486000 },
-      { name: "Dr Saadi", value: 391500 },
-      { name: "Dr Haddad", value: 274000 },
-    ],
   },
   more: {
     title: "Et tout ce qu'il faut autour",

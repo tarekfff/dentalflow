@@ -26,6 +26,8 @@ test.afterAll(async ({ request }) => {
 });
 
 test("the pricing card points to the plan that covers the clinic's dentists", async ({ page }) => {
+  // Without the smooth scroll to the prices, which would move the teeth away from the clicks.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("link", { name: "Tarifs" }).click();
   const solo = page.getByTestId("plan-solo");

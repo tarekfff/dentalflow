@@ -46,6 +46,9 @@
   --shadow-surface: var(--surface-shadow);
   --shadow-raised: var(--raised-shadow);
   --font-display: var(--font-manrope);
+  --font-brand: var(--font-changa);
+  --color-gum: var(--gum);
+  --color-enamel: var(--enamel);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -90,6 +93,11 @@
   --highlight-foreground: oklch(1 0 0);
   /* Gums and cheeks of the drawings. */
   --gum: oklch(0.79 0.105 8);
+  --gum-deep: oklch(0.67 0.135 8);
+  /* Teeth, and the ground of the home page. */
+  --enamel: oklch(0.985 0.008 135);
+  /* What the app itself looks like, for its pictures on pages with other letters. */
+  --font-product: var(--font-manrope);
   --sidebar: var(--ink);
   --sidebar-foreground: oklch(0.88 0.03 170);
   --sidebar-primary: oklch(0.76 0.12 245);

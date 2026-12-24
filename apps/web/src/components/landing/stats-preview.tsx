@@ -1,10 +1,9 @@
-import { Clock3, UserRoundX, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import type { OverviewReportDto } from "@dentalflow/validation";
 import { BusyHours, busiestHour } from "@/app/(dashboard)/overview/busy-hours";
+import { Mouth, Socket, ToothMark } from "@/components/brand/mouth";
+import { mouthShape } from "@/components/brand/teeth";
 import { Gauge } from "@/components/charts/small";
 import { formatMoney, formatPercent } from "@/lib/numbers";
-import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
 
 const l = t.landing.stats;
@@ -21,39 +20,39 @@ const HOURS: OverviewReportDto["hours"] = VISITS.flatMap(([weekday, visits]) =>
   visits.map((n, i) => ({ weekday, hour: 8 + i, visits: n })),
 );
 
-/** A still of the statistics and the finance page, with their own charts. Decorative. */
+const SHAPE = mouthShape(560, 560, { square: 2.3, depth: 0.95 });
+/** One missing tooth for each missed appointment. */
+const MISSED = [2, 5, 6, 9, 13, 14, 16, 18, 21, 22, 24, 27, 28, 31];
+
+/** What absences cost, as the teeth they knock out, next to the app's own charts. Decorative. */
 export function StatsPreview() {
-  const best = Math.max(...l.dentists.map((d) => d.value));
   return (
-    <div aria-hidden className="grid gap-4 text-start select-none md:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-      <div className="bg-ink text-ink-foreground shadow-raised flex flex-col rounded-3xl p-6 sm:p-8">
-        <Label icon={UserRoundX} className="text-ink-muted">
-          {t.finances.missed}
-        </Label>
-        <p className="font-display mt-4 text-5xl font-bold tracking-tight whitespace-nowrap tabular-nums xl:text-6xl">
-          {formatMoney(l.missed.value)}
-        </p>
-        <p className="mt-3 text-lg">{t.finances.missedHint(l.missed.visits)}</p>
-        <div className="border-ink-raised mt-8 grid gap-4 border-t pt-7 lg:mt-auto">
-          <p className="font-semibold">{l.byDentist}</p>
-          {l.dentists.map((d) => (
-            <div key={d.name} className="grid gap-2">
-              <span className="flex justify-between gap-3">
-                <span>{d.name}</span>
-                <span className="font-semibold tabular-nums">{formatMoney(d.value)}</span>
-              </span>
-              <span className="bg-ink-raised h-2 overflow-hidden rounded-full">
-                <span
-                  className="block h-full rounded-full bg-current"
-                  style={{ width: `${(d.value / best) * 100}%` }}
-                />
-              </span>
-            </div>
-          ))}
+    <div aria-hidden className="grid items-center gap-12 text-start select-none lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
+      <div className="relative mx-auto w-full max-w-lg">
+        <Mouth
+          shape={SHAPE}
+          className="w-full"
+          draw={(tooth, i) => {
+            const order = MISSED.indexOf(i);
+            if (order < 0) return <ToothMark key={i} tooth={tooth} />;
+            return (
+              <g key={i}>
+                <Socket tooth={tooth} />
+                <ToothMark tooth={tooth} order={order} className="tooth-falls" />
+              </g>
+            );
+          }}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <p className="text-lg sm:text-xl">{t.finances.missed}</p>
+          <p className="font-display text-[2.6rem] leading-tight font-bold whitespace-nowrap tabular-nums sm:text-6xl">
+            {formatMoney(l.missed.value)}
+          </p>
+          <p className="text-lg sm:text-xl">{t.finances.missedHint(l.missed.visits)}</p>
         </div>
       </div>
 
-      <div className="bg-card shadow-raised grid content-between gap-7 rounded-3xl border p-6 sm:p-8">
+      <div className="product-ui bg-card text-foreground shadow-raised grid gap-7 rounded-3xl p-6 [--muted-foreground:oklch(0.5_0.022_215)] sm:p-8">
         <div className="grid gap-1">
           <p className="font-display text-xl font-semibold">{t.overview.hours}</p>
           <p className="text-muted-foreground">{busiestHour(HOURS)}</p>
@@ -61,23 +60,12 @@ export function StatsPreview() {
         <BusyHours hours={HOURS} />
         <div className="flex items-center justify-between gap-4 border-t pt-6">
           <div className="grid gap-1">
-            <Label icon={Clock3} className="text-muted-foreground">
-              {t.overview.fillRate}
-            </Label>
+            <p className="text-muted-foreground font-medium">{t.overview.fillRate}</p>
             <p className="font-display text-4xl font-bold tabular-nums">{formatPercent(l.fillRate)}</p>
           </div>
           <Gauge share={l.fillRate} />
         </div>
       </div>
     </div>
-  );
-}
-
-function Label({ icon: Icon, className, children }: { icon: LucideIcon; className?: string; children: ReactNode }) {
-  return (
-    <p className={cn("flex items-center gap-2 font-medium", className)}>
-      <Icon className="size-4.5" />
-      {children}
-    </p>
   );
 }
