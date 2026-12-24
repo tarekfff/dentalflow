@@ -20,7 +20,7 @@ export function ClosingMouth({ children }: { children: ReactNode }) {
           draw={(tooth, i) => <ToothMark key={i} tooth={tooth} label={hourLabel(i)} />}
         />
       ))}
-      <div className="col-start-1 row-start-1 flex flex-col items-center justify-center px-[19%] text-center">
+      <div className="mouth-words col-start-1 row-start-1 flex flex-col items-center justify-center px-[19%] text-center">
         {children}
       </div>
     </div>

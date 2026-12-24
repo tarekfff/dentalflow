@@ -193,6 +193,12 @@
       animation-timeline: --stage;
       animation-range: entry 45% entry 105%;
     }
+    /* The words wait until the mouth is open enough not to cross them. */
+    .mouth-words {
+      animation: df-appear linear both;
+      animation-timeline: --stage;
+      animation-range: entry 82% entry 102%;
+    }
     .bite-row {
       view-timeline: --row block;
     }
@@ -206,6 +212,11 @@
 @keyframes df-close {
   to {
     transform: scaleY(0.27);
+  }
+}
+@keyframes df-appear {
+  from {
+    opacity: 0;
   }
 }
 @keyframes df-row {
