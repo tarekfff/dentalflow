@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 /** Signs up a fresh clinic (tests run against the dev database). */
@@ -65,4 +67,23 @@ export async function linkWhatsapp(request: APIRequestContext, token: string, or
   await expect
     .poll(async () => (await (await request.get(`${API}/whatsapp/link`, { headers })).json()).state)
     .toBe("CONNECTED");
+}
+
+export type AdminCall = Awaited<ReturnType<typeof createAdmin>>["adminCall"];
+
+/** An account with access to /admin, and a way to call the admin API with it. */
+export async function createAdmin(request: APIRequestContext) {
+  const email = `admin-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@example.com`;
+  const signup = await request.post(`${API}/auth/signup`, {
+    data: { clinicName: "DentalFlow", name: "Admin", email, password: "password123" },
+  });
+  const token = ((await signup.json()) as { accessToken: string }).accessToken;
+  execFileSync("pnpm", ["admin:grant", email], { cwd: path.resolve(process.cwd(), "../..") });
+
+  const adminCall = async (request: APIRequestContext, method: "get" | "put", path: string, data?: unknown) => {
+    const res = await request[method](`${API}/admin${path}`, { headers: { Authorization: `Bearer ${token}` }, data });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    return res.json();
+  };
+  return { admin: { token, email }, adminCall };
 }

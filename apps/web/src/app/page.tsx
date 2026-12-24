@@ -2,15 +2,27 @@ import type { Metadata } from "next";
 import { cache, Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ClipboardList,
+  Clock3,
+  History,
+  MonitorSmartphone,
+  Tags,
+  UsersRound,
+} from "lucide-react";
 import type { PlanOfferDto } from "@dentalflow/validation";
 import { CallListPreview } from "@/components/landing/call-list-preview";
 import { CalendarPreview } from "@/components/landing/calendar-preview";
 import { PhonePreview } from "@/components/landing/phone-preview";
 import { PricingCard } from "@/components/landing/pricing-card";
 import { RevealOnScroll } from "@/components/landing/reveal-on-scroll";
+import { StatsPreview } from "@/components/landing/stats-preview";
 import { StartSteps } from "@/components/landing/start-steps";
 import { ClockToothIcon, MoveToothIcon, ShieldToothIcon } from "@/components/landing/tooth-icons";
+import { WhatsappStory } from "@/components/landing/whatsapp-story";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
@@ -40,7 +52,9 @@ export default function Home() {
       <main>
         <Agenda />
         <Booking />
+        <Whatsapp />
         <FollowUps />
+        <Stats />
         <Start />
         <Pricing />
         <Questions />
@@ -67,21 +81,62 @@ function Lead({ children }: { children: ReactNode }) {
   return <p className="text-muted-foreground text-lg leading-relaxed text-pretty md:text-xl">{children}</p>;
 }
 
+/** Read on each visit, so a change by the admin shows at once. */
+const getOffer = cache(async () => {
+  await connection();
+  return apiFetch<PlanOfferDto>("/public/plans").catch(() => null);
+});
+
+/** The main button. It offers the free trial for as long as the admin keeps one. */
 function SignUpButton({ className }: { className?: string }) {
-  return (
-    <Button asChild variant="highlight" className={cn("h-14 rounded-xl px-7 text-lg has-[>svg]:px-7", className)}>
+  const button = (label: string) => (
+    <Button
+      asChild
+      variant="highlight"
+      className={cn(
+        "group h-16 gap-4 rounded-full ps-7 pe-2.5 text-lg font-semibold shadow-[0_14px_34px_-10px_var(--highlight)] sm:ps-8 sm:text-xl",
+        className,
+      )}
+    >
       <Link href="/signup">
-        {l.signup}
-        <ArrowRight className="size-5 rtl:rotate-180" />
+        {label}
+        <span className="bg-highlight-foreground text-highlight flex size-11 items-center justify-center rounded-full">
+          <ArrowRight
+            strokeWidth={2.5}
+            className="size-5 transition-transform motion-safe:group-hover:translate-x-1 rtl:rotate-180 rtl:motion-safe:group-hover:-translate-x-1"
+          />
+        </span>
       </Link>
     </Button>
   );
+  return (
+    <Suspense fallback={button(l.signup)}>
+      <WithTrial>{(days) => button(days > 0 ? l.startTrial : l.signup)}</WithTrial>
+    </Suspense>
+  );
+}
+
+/** Its line of small print: how long the trial is, and that no card is asked for. */
+function TrialNote({ className }: { className?: string }) {
+  return (
+    <p className={cn("min-h-7 text-lg", className)}>
+      <Suspense>
+        <WithTrial>{(days) => (days > 0 ? t.plans.trial(days) : null)}</WithTrial>
+      </Suspense>
+    </p>
+  );
+}
+
+/** Days of free trial; 0 when there is none, or when the API does not answer. */
+async function WithTrial({ children }: { children: (days: number) => ReactNode }) {
+  return children((await getOffer())?.trialDays ?? 0);
 }
 
 function SiteHeader() {
   const links = [
     ["#agenda", l.nav.agenda],
     ["#reservation", l.nav.booking],
+    ["#whatsapp", l.nav.whatsapp],
     ["#suivis", l.nav.followUps],
     ["#tarifs", l.nav.pricing],
     ["#questions", l.nav.questions],
@@ -92,16 +147,28 @@ function SiteHeader() {
         <Link href="/">
           <Logo />
         </Link>
-        <nav aria-label={t.nav.main} className="text-ink-muted hidden gap-8 lg:flex">
+        <nav aria-label={t.nav.main} className="text-ink-muted hidden gap-6 lg:flex xl:gap-8">
           {links.map(([href, label]) => (
-            <a key={href} href={href} className="hover:text-ink-foreground">
+            <a key={href} href={href} className="hover:text-ink-foreground lg:max-xl:last:hidden">
               {label}
             </a>
           ))}
         </nav>
-        <Button asChild variant="ghost" className="hover:bg-ink-raised hover:text-ink-foreground text-base">
-          <Link href="/login">{l.login}</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="ghost" className="hover:bg-ink-raised hover:text-ink-foreground rounded-full text-base">
+            <Link href="/login">{l.login}</Link>
+          </Button>
+          <Button
+            asChild
+            className="bg-ink-foreground text-ink hover:bg-ink-foreground/90 h-11 rounded-full px-5 text-base font-semibold max-sm:hidden"
+          >
+            <Link href="/signup">
+              <Suspense fallback={l.signupShort}>
+                <WithTrial>{(days) => (days > 0 ? l.startTrialShort : l.signupShort)}</WithTrial>
+              </Suspense>
+            </Link>
+          </Button>
+        </div>
       </div>
     </header>
   );
@@ -116,15 +183,16 @@ function Hero() {
       <p className="text-ink-foreground/85 mt-7 max-w-2xl text-xl leading-relaxed text-pretty md:mt-9 md:text-2xl md:leading-relaxed">
         {l.hero.text}
       </p>
-      <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:gap-4 md:mt-12">
+      <div className="mt-10 flex flex-col items-center justify-center gap-x-4 gap-y-5 sm:flex-row sm:flex-wrap md:mt-12">
         <SignUpButton />
         <Button
           asChild
           variant="ghost"
-          className="hover:bg-ink-raised hover:text-ink-foreground h-14 rounded-xl px-6 text-lg "
+          className="hover:bg-ink-raised hover:text-ink-foreground h-14 rounded-full px-6 text-lg max-sm:order-last"
         >
           <a href="#agenda">{l.hero.how}</a>
         </Button>
+        <TrialNote className="text-ink-foreground/85 sm:basis-full" />
       </div>
       <ScrollHint />
     </div>
@@ -235,6 +303,44 @@ function Booking() {
   );
 }
 
+function Whatsapp() {
+  return (
+    <Band id="whatsapp" className="bg-ink text-ink-foreground [--muted-foreground:var(--ink-muted)]">
+      <WhatsappStory
+        heading={
+          <div data-reveal className="grid justify-items-start gap-6">
+            <Suspense>
+              <WhatsappSoon />
+            </Suspense>
+            <SectionTitle>{l.whatsapp.title}</SectionTitle>
+            <Lead>{l.whatsapp.text}</Lead>
+          </div>
+        }
+        action={
+          <div data-reveal className="grid justify-items-start gap-8">
+            <ul className="grid gap-3 text-lg">
+              {l.whatsapp.facts.map((fact) => (
+                <li key={fact} className="flex items-start gap-3">
+                  <Check aria-hidden className="text-ink-muted mt-1 size-5 shrink-0" strokeWidth={2.5} />
+                  {fact}
+                </li>
+              ))}
+            </ul>
+            <SignUpButton />
+          </div>
+        }
+      />
+    </Band>
+  );
+}
+
+/** While the admin marks WhatsApp as coming soon, this section says so like the pricing card. */
+async function WhatsappSoon() {
+  const offer = await getOffer();
+  if (!offer?.comingSoon.includes("WHATSAPP")) return null;
+  return <p className="border-ink-muted rounded-full border px-4 py-1.5 font-medium">{l.whatsapp.soon}</p>;
+}
+
 function FollowUps() {
   return (
     <Band id="suivis" className="bg-muted">
@@ -244,6 +350,43 @@ function FollowUps() {
       </div>
       <div data-reveal className="mt-12 md:mt-16">
         <CallListPreview />
+      </div>
+    </Band>
+  );
+}
+
+const MORE_ICONS = [ClipboardList, UsersRound, Clock3, Tags, History, MonitorSmartphone];
+
+function Stats() {
+  return (
+    <Band id="statistiques">
+      <div data-reveal className="mx-auto grid max-w-3xl gap-5 text-center">
+        <SectionTitle>{l.stats.title}</SectionTitle>
+        <Lead>{l.stats.text}</Lead>
+      </div>
+      <div data-reveal data-from="zoom" className="mt-12 md:mt-16">
+        <StatsPreview />
+      </div>
+      <p className="text-muted-foreground mt-5 text-center text-sm">{l.stats.sample}</p>
+
+      <div className="mt-20 border-t pt-14 md:mt-28 md:pt-20">
+        <h3 data-reveal className="text-3xl font-semibold tracking-tight md:text-4xl">
+          {l.more.title}
+        </h3>
+        <ul className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {l.more.items.map((item, i) => {
+            const Icon = MORE_ICONS[i]!;
+            return (
+              <li key={item.title} data-reveal style={{ "--i": i % 3 } as CSSProperties} className="flex gap-4">
+                <Icon aria-hidden className="text-primary mt-1 size-6 shrink-0" />
+                <div className="grid gap-1.5">
+                  <h4 className="font-display text-xl font-semibold">{item.title}</h4>
+                  <p className="text-muted-foreground text-lg leading-relaxed">{item.text}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </Band>
   );
@@ -285,18 +428,13 @@ function Pricing() {
   );
 }
 
-/** Read on each visit, so a change by the admin shows at once. */
-const getOffer = cache(() => apiFetch<PlanOfferDto>("/public/plans").catch(() => null));
-
 async function PricingLead() {
-  await connection();
   const offer = await getOffer();
   const anyReception = offer?.plans.every((plan) => plan.maxReceptionists === null);
   return <Lead>{anyReception ? l.pricing.text : l.pricing.textLimited}</Lead>;
 }
 
 async function Plans() {
-  await connection();
   const offer = await getOffer();
   if (!offer) return <p className="text-muted-foreground text-center text-lg">{l.pricing.unavailable}</p>;
   return <PricingCard offer={offer} />;
@@ -334,7 +472,10 @@ function Closing() {
           <h2 className="max-w-3xl text-4xl leading-[1.1] font-semibold tracking-tight md:text-6xl">
             {l.closing.title}
           </h2>
-          <SignUpButton />
+          <div className="grid justify-items-center gap-5">
+            <SignUpButton />
+            <TrialNote className="text-ink-foreground/85" />
+          </div>
         </div>
         <div className="border-ink-raised text-ink-muted flex flex-wrap items-center justify-between gap-4 border-t py-8">
           <Logo className="text-ink-foreground" />

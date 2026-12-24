@@ -1,8 +1,6 @@
-import { execFileSync } from "node:child_process";
-import path from "node:path";
 import { expect, test, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import type { AdminOfferDto } from "@dentalflow/validation";
-import { seedClinic, signUpClinic } from "./helpers";
+import { createAdmin, seedClinic, signUpClinic, type AdminCall } from "./helpers";
 
 // The plans are shared by every clinic, so tests that read or change them run one after the other.
 test.describe.configure({ mode: "serial" });
@@ -14,24 +12,11 @@ const useSession = (context: BrowserContext, token: string) =>
   context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
 
 let admin: { token: string; email: string };
+let adminCall: AdminCall;
 let before: AdminOfferDto;
 
-const adminCall = async (request: APIRequestContext, method: "get" | "put", path: string, data?: unknown) => {
-  const res = await request[method](`${API}/admin${path}`, {
-    headers: { Authorization: `Bearer ${admin.token}` },
-    data,
-  });
-  expect(res.ok(), await res.text()).toBeTruthy();
-  return res.json();
-};
-
 test.beforeAll(async ({ request }) => {
-  const email = `admin-${Date.now().toString(36)}@example.com`;
-  const res = await request.post(`${API}/auth/signup`, {
-    data: { clinicName: "DentalFlow", name: "Admin", email, password: "password123" },
-  });
-  admin = { token: ((await res.json()) as { accessToken: string }).accessToken, email };
-  execFileSync("pnpm", ["admin:grant", email], { cwd: path.resolve(process.cwd(), "../..") });
+  ({ admin, adminCall } = await createAdmin(request));
   before = await adminCall(request, "get", "/offer");
 });
 
@@ -64,7 +49,7 @@ test("the pricing card points to the plan that covers the clinic's dentists", as
   await expect(solo).toContainText(/25\s000\sDA\s*par an/);
   await expect(solo).toContainText(/au lieu de 30\s000\sDA/);
 
-  await clinique.getByRole("link", { name: "Essayer 30 jours le plan Clinique" }).click();
+  await clinique.getByRole("link", { name: "Essai gratuit de 30 jours du plan Clinique" }).click();
   await expect(page).toHaveURL(/\/signup\?plan=clinique$/);
   await expect(page.getByLabel("Plan", { exact: true })).toHaveValue("clinique");
 });

@@ -89,6 +89,18 @@
   }
 }
 
+/* A WhatsApp message that just came in. */
+.message-in {
+  animation: df-message 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transform-origin: bottom left;
+}
+@keyframes df-message {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.92);
+  }
+}
+
 .scroll-wheel {
   animation: df-wheel 2s ease-in-out infinite;
 }
@@ -107,7 +119,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scroll-wheel {
+  .scroll-wheel,
+  .message-in {
     animation: none;
   }
 }

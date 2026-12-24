@@ -19,7 +19,16 @@ export default defineConfig({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
     },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", testIgnore: "*.alone.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    // Changes settings that every clinic shares, so it waits for the others.
+    {
+      name: "alone",
+      testMatch: "*.alone.spec.ts",
+      dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: [
     {
       // Stands in for the WhatsApp gateway; e2e/whatsapp.spec.ts "scans" through it.

@@ -146,7 +146,15 @@ function Bar({ step }: { step?: number }) {
 }
 
 /** A slim phone: thin dark edge, status bar, home line. */
-function Phone({ className, children }: { className?: string; children: ReactNode }) {
+export function Phone({
+  className,
+  screenClassName,
+  children,
+}: {
+  className?: string;
+  screenClassName?: string;
+  children: ReactNode;
+}) {
   return (
     <div
       className={cn(
@@ -154,7 +162,12 @@ function Phone({ className, children }: { className?: string; children: ReactNod
         className,
       )}
     >
-      <div className="bg-muted flex h-[36rem] flex-col overflow-hidden rounded-[2.4rem] px-4 pb-2">
+      <div
+        className={cn(
+          "bg-muted flex h-[36rem] flex-col overflow-hidden rounded-[2.4rem] px-4 pb-2",
+          screenClassName,
+        )}
+      >
         <div className="flex h-11 shrink-0 items-center justify-between px-2.5 pt-1 text-xs font-semibold tabular-nums">
           9:41
           <svg viewBox="0 0 58 12" className="h-3" fill="currentColor">
