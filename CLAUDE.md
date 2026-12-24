@@ -18,6 +18,14 @@ Dental clinic appointment SaaS (Algeria first). Plan pages in Notion are the spe
 - Times stored in UTC, shown in the clinic timezone (Africa/Algiers).
 - Every feature ships with tests. API: Jest + supertest. Web: Playwright for key flows.
 
+## Dev server and the `dev` branch
+- The dev server follows the `dev` branch and deploys every new commit on it within 2 minutes.
+- Start each thread's branch from `origin/dev`.
+- When your work is committed and its tests pass, merge it into `dev` and push:
+  `git fetch origin dev && git checkout -B dev origin/dev && git merge --no-edit <your-branch> && git push origin dev`, then `git checkout <your-branch>`.
+  If the merge conflicts, resolve it on `dev` the same way. Still open your PR from your own branch as usual.
+- Never force-push, rebase or reset `dev`: the server only fast-forwards, so rewritten history stops deploys.
+
 ## Commands
 - docker compose up -d
 - pnpm dev | pnpm test | pnpm lint
