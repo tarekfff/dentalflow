@@ -45,13 +45,15 @@ export const landing = {
     ],
     phone: {
       clinic: "Cabinet El Djazair",
-      when: "Mercredi 6 janvier",
-      time: "09:30 - 10:15",
       service: "Détartrage",
-      reminder: {
-        from: "Rappel par e-mail",
-        title: "Votre rendez-vous est demain à 09:30",
-        text: "Dr Benali, Cabinet El Djazair",
+      month: "janv",
+      when: "mer. 6 janv. à 09:30",
+      lock: { date: "Mardi 5 janvier", time: "9:30" },
+      mail: {
+        from: "DentalFlow",
+        at: "maintenant",
+        subject: "Rappel\u00a0: rendez-vous demain",
+        text: "Bonjour Lina, nous vous rappelons votre rendez-vous de demain.",
       },
     },
   },
@@ -69,6 +71,7 @@ export const landing = {
     ],
     facts: ["Votre numéro, relié avec un code QR", "WhatsApp, e-mail ou les deux\u00a0: le patient choisit"],
     chat: {
+      placeholder: "Message",
       clinic: "Cabinet El Djazair",
       hello: "Bonjour Lina,",
       service: "Détartrage",

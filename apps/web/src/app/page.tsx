@@ -264,14 +264,16 @@ function Feature({
   text,
   points,
   picture,
+  className,
 }: {
   title: string;
   text: string;
   points: readonly string[];
   picture: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-24">
+    <div className={cn("grid items-center gap-14 lg:grid-cols-2 lg:gap-24", className)}>
       <div data-reveal className="grid gap-6">
         <SectionTitle>{title}</SectionTitle>
         <Lead>{text}</Lead>
@@ -298,7 +300,7 @@ function Feature({
 function Booking() {
   return (
     <Band id="reservation" className="bg-[oklch(0.92_0.06_168)] [--muted-foreground:oklch(0.4_0.03_212)]">
-      <Feature {...l.booking} picture={<PhonePreview />} />
+      <Feature {...l.booking} picture={<PhonePreview />} className="xl:grid-cols-[minmax(0,1fr)_39rem] xl:gap-16" />
     </Band>
   );
 }
