@@ -79,7 +79,12 @@ export function HeroMouth({ children }: { children: ReactNode }) {
             const { teeth } = GAPS[gap]!;
             const place = teeth.indexOf(i);
             if (filled.includes(gap))
-              return <ToothMark key={i} tooth={tooth} order={place} fresh label={place === 0 ? clock(i) : undefined} />;
+              return (
+                <g key={i}>
+                  <Socket tooth={tooth} />
+                  <ToothMark tooth={tooth} order={place} fresh label={place === 0 ? clock(i) : undefined} />
+                </g>
+              );
             const book = () => setFilled((now) => [...now, gap]);
             // One button per gap for the keyboard; the pointer can use any of its places.
             return (
