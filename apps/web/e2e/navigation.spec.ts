@@ -5,7 +5,7 @@ test("the home page is public and leads to sign up and login", async ({ page }) 
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "L'agenda simple des cabinets dentaires",
+    "Comblez les trous de votre agenda",
   );
   await page.getByText("DentalFlow contient-il des dossiers médicaux").click();
   await expect(page.getByText("Le dossier clinique reste dans votre outil habituel.")).toBeVisible();
@@ -18,8 +18,23 @@ test("the home page is public and leads to sign up and login", async ({ page }) 
   await expect(password).toHaveAttribute("type", "text");
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Créer mon cabinet" }).first().click();
+  await page.getByRole("link", { name: "Commencer mon essai gratuit" }).first().click();
   await expect(page).toHaveURL(/\/signup$/);
+});
+
+test("patients fill the first gaps of the day and the visitor fills the last ones", async ({ page }) => {
+  await page.goto("/");
+  const status = page.getByRole("status").first();
+  await expect(status).toContainText("Omar réserve à 15:15. Il reste 2 trous", { timeout: 15_000 });
+
+  const gaps = page.getByRole("button", { name: /^Combler le trou/ });
+  await expect(gaps).toHaveCount(2);
+  await gaps.first().click();
+  await expect(status).toContainText("Il reste un trou");
+  await gaps.first().focus();
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("Plus un seul trou. La journée est complète.");
+  await expect(gaps).toHaveCount(0);
 });
 
 test("the home page hints at scrolling and brings each part in as it is reached", async ({ page }) => {
@@ -43,6 +58,30 @@ test("the home page stays still for people who prefer less motion", async ({ pag
   await page.goto("/");
   await page.getByRole("heading", { name: "Partagez votre page" }).scrollIntoViewIfNeeded();
   await expect(page.locator('[data-reveal="hidden"], [data-reveal="shown"]')).toHaveCount(0);
+});
+
+test("the home page shows the WhatsApp message of each moment", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const chat = page.getByTestId("whatsapp-chat");
+  await expect(chat).toContainText("Nous vous rappelons votre rendez-vous d'aujourd'hui.");
+
+  await page.getByRole("radio", { name: /Dès la réservation/ }).check({ force: true });
+  await expect(chat.getByRole("listitem")).toHaveCount(1);
+  await expect(chat).toContainText("Votre rendez-vous est bien enregistré.");
+
+  await page.getByRole("radio", { name: /Si le rendez-vous change/ }).check({ force: true });
+  await expect(chat.getByRole("listitem")).toHaveCount(2);
+  await expect(chat.getByRole("listitem").last()).toContainText("Votre rendez-vous a été déplacé.");
+});
+
+test("the WhatsApp messages play once, and stop when one is picked", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("whatsapp-chat").scrollIntoViewIfNeeded();
+  await expect(page.getByRole("radio", { name: /Dès la réservation/ })).toBeChecked();
+  await page.getByRole("radio", { name: /Si le rendez-vous change/ }).check({ force: true });
+  await page.waitForTimeout(2500);
+  await expect(page.getByRole("radio", { name: /Si le rendez-vous change/ })).toBeChecked();
 });
 
 test("the quick search finds a patient from any page", async ({ page, request, context }) => {

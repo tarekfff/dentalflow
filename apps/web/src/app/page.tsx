@@ -2,15 +2,20 @@ import type { Metadata } from "next";
 import { cache, Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import type { PlanOfferDto } from "@dentalflow/validation";
+import { Bite } from "@/components/landing/bite";
 import { CallListPreview } from "@/components/landing/call-list-preview";
 import { CalendarPreview } from "@/components/landing/calendar-preview";
+import { ClosingMouth } from "@/components/landing/closing-mouth";
+import { HeroMouth } from "@/components/landing/hero-mouth";
 import { PhonePreview } from "@/components/landing/phone-preview";
 import { PricingCard } from "@/components/landing/pricing-card";
 import { RevealOnScroll } from "@/components/landing/reveal-on-scroll";
+import { StatsPreview } from "@/components/landing/stats-preview";
 import { StartSteps } from "@/components/landing/start-steps";
 import { ClockToothIcon, MoveToothIcon, ShieldToothIcon } from "@/components/landing/tooth-icons";
+import { WhatsappStory } from "@/components/landing/whatsapp-story";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
@@ -31,20 +36,29 @@ export const metadata: Metadata = {
  */
 export default function Home() {
   return (
-    <div className="bg-card overflow-x-clip">
-      {/* The first screen holds only the message; its lower edge curves like a smile. */}
-      <div className="bg-ink text-ink-foreground flex min-h-[min(100svh,60rem)] flex-col rounded-b-[50%_2.5rem] md:rounded-b-[50%_6rem]">
+    // Titles here use the brand's letters; pictures of the app keep the app's (product-ui).
+    <div className="landing bg-enamel overflow-x-clip">
+      <div className="bg-ink text-ink-foreground flex min-h-svh flex-col overflow-clip">
         <SiteHeader />
-        <Hero />
+        <HeroMouth>
+          <Hero />
+        </HeroMouth>
+        <ScrollHint />
       </div>
       <main>
         <Agenda />
+        <Bite side="upper" className="bg-gum text-enamel" />
         <Booking />
+        <Whatsapp />
+        <Bite side="lower" className="bg-ink text-enamel" />
         <FollowUps />
+        <Stats />
+        <More />
         <Start />
         <Pricing />
         <Questions />
       </main>
+      <Bite side="upper" className="bg-ink text-enamel" />
       <Closing />
       <RevealOnScroll />
     </div>
@@ -60,28 +74,54 @@ function Band({ id, className, children }: { id?: string; className?: string; ch
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="text-4xl leading-[1.12] font-semibold tracking-tight md:text-5xl">{children}</h2>;
+  return <h2 className="text-[2.6rem] leading-[1.02] font-bold tracking-[-0.02em] md:text-6xl lg:text-7xl">{children}</h2>;
 }
 
 function Lead({ children }: { children: ReactNode }) {
   return <p className="text-muted-foreground text-lg leading-relaxed text-pretty md:text-xl">{children}</p>;
 }
 
+/** Read on each visit, so a change by the admin shows at once. */
+const getOffer = cache(async () => {
+  await connection();
+  return apiFetch<PlanOfferDto>("/public/plans").catch(() => null);
+});
+
+/** The main button, a blue tooth set in its gum. It offers the free trial while the admin keeps one. */
 function SignUpButton({ className }: { className?: string }) {
-  return (
-    <Button asChild variant="highlight" className={cn("h-14 rounded-xl px-7 text-lg has-[>svg]:px-7", className)}>
-      <Link href="/signup">
-        {l.signup}
-        <ArrowRight className="size-5 rtl:rotate-180" />
-      </Link>
-    </Button>
+  const button = (label: string) => (
+    <Link href="/signup" className={cn("tooth-button font-display", className)}>
+      {label}
+    </Link>
   );
+  return (
+    <Suspense fallback={button(l.signup)}>
+      <WithTrial>{(days) => button(days > 0 ? l.startTrial : l.signup)}</WithTrial>
+    </Suspense>
+  );
+}
+
+/** Its line of small print: how long the trial is, and that no card is asked for. */
+function TrialNote({ className }: { className?: string }) {
+  return (
+    <p className={cn("min-h-7", className)}>
+      <Suspense>
+        <WithTrial>{(days) => (days > 0 ? t.plans.trial(days) : null)}</WithTrial>
+      </Suspense>
+    </p>
+  );
+}
+
+/** Days of free trial; 0 when there is none, or when the API does not answer. */
+async function WithTrial({ children }: { children: (days: number) => ReactNode }) {
+  return children((await getOffer())?.trialDays ?? 0);
 }
 
 function SiteHeader() {
   const links = [
     ["#agenda", l.nav.agenda],
     ["#reservation", l.nav.booking],
+    ["#whatsapp", l.nav.whatsapp],
     ["#suivis", l.nav.followUps],
     ["#tarifs", l.nav.pricing],
     ["#questions", l.nav.questions],
@@ -92,16 +132,28 @@ function SiteHeader() {
         <Link href="/">
           <Logo />
         </Link>
-        <nav aria-label={t.nav.main} className="text-ink-muted hidden gap-8 lg:flex">
+        <nav aria-label={t.nav.main} className="text-ink-muted hidden gap-6 lg:flex xl:gap-8">
           {links.map(([href, label]) => (
-            <a key={href} href={href} className="hover:text-ink-foreground">
+            <a key={href} href={href} className="hover:text-ink-foreground lg:max-xl:last:hidden">
               {label}
             </a>
           ))}
         </nav>
-        <Button asChild variant="ghost" className="hover:bg-ink-raised hover:text-ink-foreground text-base">
-          <Link href="/login">{l.login}</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="ghost" className="hover:bg-ink-raised hover:text-ink-foreground rounded-xl text-base">
+            <Link href="/login">{l.login}</Link>
+          </Button>
+          <Button
+            asChild
+            className="bg-ink-foreground text-ink hover:bg-ink-foreground/90 h-11 rounded-xl px-5 text-base font-semibold max-sm:hidden"
+          >
+            <Link href="/signup">
+              <Suspense fallback={l.signupShort}>
+                <WithTrial>{(days) => (days > 0 ? l.startTrialShort : l.signupShort)}</WithTrial>
+              </Suspense>
+            </Link>
+          </Button>
+        </div>
       </div>
     </header>
   );
@@ -109,25 +161,16 @@ function SiteHeader() {
 
 function Hero() {
   return (
-    <div className="flex flex-1 flex-col items-center px-5 pt-8 text-center sm:px-8">
-      <h1 className="mt-auto max-w-5xl text-[2.75rem] leading-[1.08] font-semibold tracking-tight sm:text-6xl lg:text-[5.25rem] lg:[@media(max-height:45rem)]:text-6xl">
+    <>
+      <h1 className="hero-title font-bold tracking-[-0.02em]">
         {l.hero.title}
       </h1>
-      <p className="text-ink-foreground/85 mt-7 max-w-2xl text-xl leading-relaxed text-pretty md:mt-9 md:text-2xl md:leading-relaxed">
+      <p className="text-ink-foreground/90 hero-text mt-4 leading-snug text-balance">
         {l.hero.text}
       </p>
-      <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:gap-4 md:mt-12">
-        <SignUpButton />
-        <Button
-          asChild
-          variant="ghost"
-          className="hover:bg-ink-raised hover:text-ink-foreground h-14 rounded-xl px-6 text-lg "
-        >
-          <a href="#agenda">{l.hero.how}</a>
-        </Button>
-      </div>
-      <ScrollHint />
-    </div>
+      <SignUpButton className="mt-6 max-sm:px-4 max-sm:text-[1.0625rem]" />
+      <TrialNote className="mt-5 max-sm:text-[0.9375rem]" />
+    </>
   );
 }
 
@@ -136,13 +179,10 @@ function ScrollHint() {
   return (
     <a
       href="#agenda"
-      className="text-ink-foreground group mt-auto flex flex-col items-center gap-3 rounded-2xl px-4 pt-8 pb-8 font-medium md:pb-10"
+      className="text-ink-foreground mx-auto flex items-center gap-3 rounded-2xl px-4 py-3 font-medium md:pb-5"
     >
-      <span
-        aria-hidden
-        className="border-ink-foreground/80 group-hover:border-sidebar-primary flex h-12 w-7.5 justify-center rounded-full border-2 pt-2.5 transition-colors"
-      >
-        <span className="scroll-wheel bg-sidebar-primary h-2.5 w-1 rounded-full" />
+      <span aria-hidden className="border-ink-foreground/80 flex h-9 w-6 justify-center rounded-full border-2 pt-1.5">
+        <span className="scroll-wheel bg-gum h-2 w-1 rounded-full" />
       </span>
       {l.hero.scroll}
     </a>
@@ -150,38 +190,34 @@ function ScrollHint() {
 }
 
 const AGENDA_ICONS = [
-  { Icon: MoveToothIcon, ground: "bg-accent" },
-  { Icon: ShieldToothIcon, ground: "bg-highlight/20" },
-  { Icon: ClockToothIcon, ground: "bg-primary/20" },
+  { Icon: MoveToothIcon, ground: "bg-[oklch(0.92_0.06_168)]" },
+  { Icon: ShieldToothIcon, ground: "bg-gum" },
+  { Icon: ClockToothIcon, ground: "bg-[oklch(0.86_0.075_245)]" },
 ];
 
 function Agenda() {
   return (
     <Band id="agenda">
-      <div data-reveal className="mx-auto grid max-w-3xl gap-5 text-center">
+      <div data-reveal className="grid max-w-4xl gap-5">
         <SectionTitle>{l.agenda.title}</SectionTitle>
         <Lead>{l.agenda.text}</Lead>
       </div>
       <div data-reveal data-from="zoom" className="mt-12 md:mt-16">
         <CalendarPreview />
       </div>
-      <p className="text-muted-foreground mt-5 text-center text-sm">{l.agenda.sample}</p>
-      <ul className="mt-14 grid gap-6 md:mt-20 md:grid-cols-3">
+      <p className="text-muted-foreground mt-5 text-sm">{l.agenda.sample}</p>
+      {/* Three posters, edge to edge. */}
+      <ul className="mx-[calc(50%-50vw)] mt-16 grid md:mt-24 md:grid-cols-3">
         {l.agenda.points.map((point, i) => {
           const { Icon, ground } = AGENDA_ICONS[i]!;
           return (
-            <li
-              key={point.title}
-              data-reveal
-              style={{ "--i": i } as CSSProperties}
-              className="bg-card shadow-raised overflow-hidden rounded-3xl"
-            >
-              <div className={cn("flex h-52 items-center justify-center p-7", ground)}>
+            <li key={point.title} className={cn("grid justify-items-center gap-8 px-8 pt-14 pb-12 text-center", ground)}>
+              <div data-reveal className="h-44 lg:h-56">
                 <Icon />
               </div>
-              <div className="grid gap-2 p-7">
-                <h3 className="text-2xl font-semibold">{point.title}</h3>
-                <p className="text-muted-foreground text-lg leading-relaxed">{point.text}</p>
+              <div className="grid max-w-sm gap-2">
+                <h3 className="text-3xl font-bold lg:text-4xl">{point.title}</h3>
+                <p className="text-lg leading-snug">{point.text}</p>
               </div>
             </li>
           );
@@ -196,14 +232,16 @@ function Feature({
   text,
   points,
   picture,
+  className,
 }: {
   title: string;
   text: string;
   points: readonly string[];
   picture: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-24">
+    <div className={cn("grid items-center gap-14 lg:grid-cols-2 lg:gap-24", className)}>
       <div data-reveal className="grid gap-6">
         <SectionTitle>{title}</SectionTitle>
         <Lead>{text}</Lead>
@@ -229,15 +267,53 @@ function Feature({
 
 function Booking() {
   return (
-    <Band id="reservation" className="bg-[oklch(0.92_0.06_168)] [--muted-foreground:oklch(0.4_0.03_212)]">
-      <Feature {...l.booking} picture={<PhonePreview />} />
+    <Band id="reservation" className="bg-gum [--muted-foreground:var(--foreground)] [--primary:var(--ink)]">
+      <Feature {...l.booking} picture={<PhonePreview />} className="xl:grid-cols-[minmax(0,1fr)_39rem] xl:gap-16" />
     </Band>
   );
 }
 
+function Whatsapp() {
+  return (
+    <Band id="whatsapp" className="bg-ink text-ink-foreground [--muted-foreground:var(--ink-muted)]">
+      <WhatsappStory
+        heading={
+          <div data-reveal className="grid justify-items-start gap-6">
+            <Suspense>
+              <WhatsappSoon />
+            </Suspense>
+            <SectionTitle>{l.whatsapp.title}</SectionTitle>
+            <Lead>{l.whatsapp.text}</Lead>
+          </div>
+        }
+        action={
+          <div data-reveal className="grid justify-items-start gap-8">
+            <ul className="grid gap-3 text-lg">
+              {l.whatsapp.facts.map((fact) => (
+                <li key={fact} className="flex items-start gap-3">
+                  <Check aria-hidden className="text-ink-muted mt-1 size-5 shrink-0" strokeWidth={2.5} />
+                  {fact}
+                </li>
+              ))}
+            </ul>
+            <SignUpButton />
+          </div>
+        }
+      />
+    </Band>
+  );
+}
+
+/** While the admin marks WhatsApp as coming soon, this section says so like the pricing card. */
+async function WhatsappSoon() {
+  const offer = await getOffer();
+  if (!offer?.comingSoon.includes("WHATSAPP")) return null;
+  return <p className="border-ink-muted rounded-full border px-4 py-1.5 font-medium">{l.whatsapp.soon}</p>;
+}
+
 function FollowUps() {
   return (
-    <Band id="suivis" className="bg-muted">
+    <Band id="suivis">
       <div data-reveal className="grid gap-x-16 gap-y-5 lg:grid-cols-2 lg:items-end">
         <SectionTitle>{l.followUps.title}</SectionTitle>
         <Lead>{l.followUps.text}</Lead>
@@ -249,9 +325,49 @@ function FollowUps() {
   );
 }
 
+function Stats() {
+  return (
+    <Band
+      id="statistiques"
+      className="bg-primary text-white [--muted-foreground:oklch(0.97_0.02_168)]"
+    >
+      <div data-reveal className="grid gap-x-16 gap-y-5 lg:grid-cols-2 lg:items-end">
+        <SectionTitle>{l.stats.title}</SectionTitle>
+        <Lead>{l.stats.text}</Lead>
+      </div>
+      <div data-reveal data-from="still" className="mt-14 md:mt-20">
+        <StatsPreview />
+      </div>
+      <p className="mt-8 text-sm lg:text-end">{l.stats.sample}</p>
+    </Band>
+  );
+}
+
+/** The rest of the product, as a plain list to run through. */
+function More() {
+  return (
+    <Band id="et-aussi">
+      <div data-reveal>
+        <SectionTitle>{l.more.title}</SectionTitle>
+      </div>
+      <dl className="border-ink mt-12 border-t-2">
+        {l.more.items.map((item) => (
+          <div
+            key={item.title}
+            className="border-ink/20 hover:bg-gum grid items-baseline gap-x-12 gap-y-1 border-b py-5 transition-[background-color,padding] duration-300 sm:grid-cols-2 md:py-6 md:hover:px-6"
+          >
+            <dt className="font-display text-2xl leading-tight font-bold md:text-4xl">{item.title}</dt>
+            <dd className="text-lg md:text-xl">{item.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </Band>
+  );
+}
+
 function Start() {
   return (
-    <Band id="demarrer" className="border-t">
+    <Band id="demarrer" className="bg-[oklch(0.92_0.06_168)] [--muted-foreground:oklch(0.36_0.03_212)]">
       <div className="grid gap-14 lg:grid-cols-[5fr_7fr] lg:gap-20">
         {/* The title stays in view while the steps go by. */}
         <div className="lg:sticky lg:top-24 lg:self-start">
@@ -269,7 +385,7 @@ function Start() {
 
 function Pricing() {
   return (
-    <Band id="tarifs" className="bg-accent">
+    <Band id="tarifs" className="bg-gum [--muted-foreground:var(--foreground)]">
       <div data-reveal className="mx-auto grid max-w-3xl gap-5 text-center">
         <SectionTitle>{l.pricing.title}</SectionTitle>
         <Suspense fallback={<Lead>{l.pricing.textLimited}</Lead>}>
@@ -285,18 +401,13 @@ function Pricing() {
   );
 }
 
-/** Read on each visit, so a change by the admin shows at once. */
-const getOffer = cache(() => apiFetch<PlanOfferDto>("/public/plans").catch(() => null));
-
 async function PricingLead() {
-  await connection();
   const offer = await getOffer();
   const anyReception = offer?.plans.every((plan) => plan.maxReceptionists === null);
   return <Lead>{anyReception ? l.pricing.text : l.pricing.textLimited}</Lead>;
 }
 
 async function Plans() {
-  await connection();
   const offer = await getOffer();
   if (!offer) return <p className="text-muted-foreground text-center text-lg">{l.pricing.unavailable}</p>;
   return <PricingCard offer={offer} />;
@@ -304,10 +415,10 @@ async function Plans() {
 
 function Questions() {
   return (
-    <Band id="questions" className="border-t">
+    <Band id="questions">
       <div data-reveal className="mx-auto max-w-3xl">
         <SectionTitle>{l.questions.title}</SectionTitle>
-        <div className="mt-10 divide-y border-y">
+        <div className="border-ink mt-10 divide-y border-t-2">
           {l.questions.items.map((item) => (
             <details key={item.q} className="group">
               <summary className="font-display flex items-center justify-between gap-4 py-6 text-xl font-semibold [&::-webkit-details-marker]:hidden">
@@ -328,18 +439,15 @@ function Questions() {
 
 function Closing() {
   return (
-    <footer className="bg-ink text-ink-foreground px-5 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <div data-reveal className="flex flex-col items-center gap-10 py-24 text-center md:py-36">
-          <h2 className="max-w-3xl text-4xl leading-[1.1] font-semibold tracking-tight md:text-6xl">
-            {l.closing.title}
-          </h2>
-          <SignUpButton />
-        </div>
-        <div className="border-ink-raised text-ink-muted flex flex-wrap items-center justify-between gap-4 border-t py-8">
-          <Logo className="text-ink-foreground" />
-          <span>{t.app.tagline}</span>
-        </div>
+    <footer className="bg-ink text-ink-foreground px-2 pt-8 sm:px-6 md:pt-12">
+      <ClosingMouth>
+        <h2 className="text-[clamp(2rem,6.4vw,6rem)] leading-[0.98] font-bold tracking-[-0.02em]">{l.closing.title}</h2>
+        <SignUpButton className="mt-7 max-sm:px-4 max-sm:text-[1.0625rem] md:mt-10" />
+        <TrialNote className="mt-5 max-sm:text-[0.9375rem]" />
+      </ClosingMouth>
+      <div className="text-ink-muted mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-4 px-3 py-8 md:mt-16">
+        <Logo className="text-ink-foreground" />
+        <span>{t.app.tagline}</span>
       </div>
     </footer>
   );

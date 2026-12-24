@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { TOOTH_SHAPES } from "@/components/brand/teeth";
 import { ServiceIcon } from "@/components/booking/parts";
 import { VisitCard, visitColors } from "@/components/calendar/visit-card";
 import { LINK_BOX } from "@/components/share/link-box";
@@ -17,21 +18,24 @@ export function StartSteps() {
           {i < l.steps.length - 1 && (
             <span
               aria-hidden
-              className="in-line bg-primary/25 absolute start-6 top-16 bottom-2 w-0.5 origin-top -translate-x-1/2 rounded-full [--wait:500ms] sm:start-7 sm:top-18 rtl:translate-x-1/2"
+              className="in-line bg-ink absolute start-6 top-16 bottom-2 w-0.5 origin-top -translate-x-1/2 rounded-full [--wait:500ms] sm:start-7 sm:top-18 rtl:translate-x-1/2"
             />
           )}
           <span
             aria-hidden
-            className="in-pop bg-primary text-primary-foreground font-display flex size-12 shrink-0 items-center justify-center rounded-full text-xl font-bold sm:size-14 sm:text-2xl"
+            className="in-pop text-enamel font-display relative flex size-12 shrink-0 items-center justify-center text-2xl font-bold sm:size-14 sm:text-3xl"
           >
-            {i + 1}
+            <svg viewBox="-10 -10 20 20" className="text-ink absolute inset-0">
+              <path d={TOOTH_SHAPES.molar.outline} fill="currentColor" />
+            </svg>
+            <span className="relative">{i + 1}</span>
           </span>
           <div className="min-w-0 flex-1">
             <h3 className="pt-1.5 text-2xl font-semibold sm:pt-2 md:text-3xl">{step.title}</h3>
             <p className="text-muted-foreground mt-2 text-lg leading-relaxed">{step.text}</p>
             <div
               aria-hidden
-              className="bg-card shadow-surface relative mt-6 overflow-hidden rounded-2xl border select-none max-sm:-ms-17"
+              className="product-ui bg-card shadow-raised relative mt-6 overflow-hidden rounded-2xl select-none max-sm:-ms-17"
             >
               {pictures[i]}
             </div>

@@ -132,7 +132,7 @@ function Plan({
           asChild
           variant={chosen ? "highlight" : "ghost"}
           className={cn(
-            "mt-auto h-12 rounded-xl text-base",
+            "mt-auto h-auto min-h-12 rounded-xl py-2 text-base text-balance whitespace-normal",
             !chosen && "bg-ink-raised hover:bg-ink-raised/70 hover:text-ink-foreground",
           )}
         >

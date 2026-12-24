@@ -16,7 +16,7 @@ export function CallListPreview() {
     { title: t.followUps.dueToday, late: false, rows: l.today },
   ];
   return (
-    <div aria-hidden className="text-start text-sm select-none lg:flex lg:items-start">
+    <div aria-hidden className="product-ui text-start text-sm select-none lg:flex lg:items-start">
       <div className="bg-card shadow-raised min-w-0 flex-1 overflow-hidden rounded-2xl border">
         <div className="flex items-center justify-between gap-4 border-b p-3 sm:px-4">
           <div className="bg-secondary flex rounded-xl p-1">

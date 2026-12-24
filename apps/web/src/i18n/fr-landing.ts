@@ -3,13 +3,30 @@ export const landing = {
   metaTitle: "DentalFlow, l'agenda des cabinets dentaires",
   metaDescription:
     "Rendez-vous, réservation en ligne, rappels par e-mail et suivi des patients à rappeler, pour les cabinets dentaires.",
-  nav: { agenda: "Agenda", booking: "Réservation en ligne", followUps: "Suivis", pricing: "Tarifs", questions: "Questions" },
+  nav: {
+    agenda: "Agenda",
+    booking: "Réservation",
+    whatsapp: "WhatsApp",
+    followUps: "Suivis",
+    pricing: "Tarifs",
+    questions: "Questions",
+  },
   login: "Se connecter",
+  /** Without a free trial, the buttons only offer to sign up. */
   signup: "Créer mon cabinet",
+  startTrial: "Commencer mon essai gratuit",
+  signupShort: "S'inscrire",
+  startTrialShort: "Essai gratuit",
+  /** « Un trou dans l'agenda » is a free slot, and a hole where a tooth is missing. */
   hero: {
-    title: "L'agenda simple des cabinets dentaires",
-    text: "Planifiez vos rendez-vous, laissez vos patients réserver en ligne et sachez toujours qui rappeler.",
-    how: "Voir comment ça marche",
+    title: "Comblez les trous de votre agenda",
+    text: "Réservation en ligne, rappels et liste d'appels pour les cabinets dentaires.",
+    day: "Une journée au cabinet\u00a0: 32 quarts d'heure, autant que de dents.",
+    booked: (patient: string, time: string) => `${patient} réserve à ${time}.`,
+    left: (gaps: number) =>
+      gaps === 1 ? "Il reste un trou, touchez-le." : `Il reste ${gaps} trous, touchez-les pour les combler.`,
+    full: "Plus un seul trou. La journée est complète.",
+    fill: (time: string) => `Combler le trou de ${time}`,
     scroll: "Faites défiler pour découvrir",
   },
   agenda: {
@@ -34,14 +51,65 @@ export const landing = {
     ],
     phone: {
       clinic: "Cabinet El Djazair",
-      when: "Mercredi 6 janvier",
-      time: "09:30 - 10:15",
       service: "Détartrage",
-      reminder: {
-        from: "Rappel par e-mail",
-        title: "Votre rendez-vous est demain à 09:30",
-        text: "Dr Benali, Cabinet El Djazair",
+      month: "janv",
+      when: "mer. 6 janv. à 09:30",
+      lock: { date: "Mardi 5 janvier", time: "9:30" },
+      mail: {
+        from: "DentalFlow",
+        at: "maintenant",
+        subject: "Rappel\u00a0: rendez-vous demain",
+        text: "Bonjour Lina, nous vous rappelons votre rendez-vous de demain.",
       },
+    },
+  },
+  /** The messages say what notification-messages.ts in the API sends. */
+  whatsapp: {
+    soon: "Bientôt disponible",
+    title: "Vos patients sont prévenus sur WhatsApp",
+    text: "Les messages partent seuls, du numéro de votre cabinet. L'accueil n'a rien à écrire.",
+    pick: "Voir le message envoyé",
+    moments: [
+      { title: "Dès la réservation", text: "La confirmation, avec la date, le soin et le dentiste." },
+      { title: "Si le rendez-vous change", text: "Le nouvel horaire, ou l'annulation." },
+      { title: "24\u00a0h avant", text: "Le rappel de la veille, et comment prévenir d'un empêchement." },
+      { title: "2\u00a0h avant", text: "Un dernier rappel, le jour même." },
+    ],
+    facts: ["Votre numéro, relié avec un code QR", "WhatsApp, e-mail ou les deux\u00a0: le patient choisit"],
+    chat: {
+      placeholder: "Message",
+      clinic: "Cabinet El Djazair",
+      hello: "Bonjour Lina,",
+      service: "Détartrage",
+      dentist: "Dr Benali",
+      change: "Pour annuler ou déplacer\u00a0:",
+      link: ".../rdv/x7Kq2m",
+      messages: [
+        {
+          day: "Dimanche 3 janvier",
+          sentAt: "18:42",
+          intro: "Votre rendez-vous est bien enregistré.",
+          when: "mercredi 6 janvier 2027 à 09:30",
+        },
+        {
+          day: "Lundi 4 janvier",
+          sentAt: "11:05",
+          intro: "Votre rendez-vous a été déplacé. Voici le nouvel horaire.",
+          when: "jeudi 7 janvier 2027 à 10:15",
+        },
+        {
+          day: "Mercredi 6 janvier",
+          sentAt: "10:15",
+          intro: "Nous vous rappelons votre rendez-vous de demain.",
+          when: "jeudi 7 janvier 2027 à 10:15",
+        },
+        {
+          day: "Jeudi 7 janvier",
+          sentAt: "08:15",
+          intro: "Nous vous rappelons votre rendez-vous d'aujourd'hui.",
+          when: "jeudi 7 janvier 2027 à 10:15",
+        },
+      ],
     },
   },
   followUps: {
@@ -95,6 +163,24 @@ export const landing = {
       slots: ["09:00", "10:15", "11:00", "14:30"],
       slot: "10:15",
     },
+  },
+  stats: {
+    title: "Voyez ce que les absences vous coûtent",
+    text: "DentalFlow compte les rendez-vous manqués, leur valeur et vos heures les plus chargées. Vous savez quoi changer.",
+    sample: "Exemple avec des données fictives. Le contenu dépend du plan.",
+    missed: { value: 64000, visits: "14" },
+    fillRate: 0.78,
+  },
+  more: {
+    title: "Et tout ce qu'il faut autour",
+    items: [
+      { title: "Fiches patients", text: "Coordonnées, visites passées et à venir, notes de l'accueil." },
+      { title: "Un accès par personne", text: "Propriétaire, dentistes et accueil ont chacun leur compte." },
+      { title: "Horaires par dentiste", text: "Ceux du cabinet, ou les siens s'ils sont différents." },
+      { title: "Vos soins, vos tarifs", text: "Un prix, une durée et une icône pour chaque soin." },
+      { title: "Historique complet", text: "Qui a créé, déplacé ou annulé chaque rendez-vous, et quand." },
+      { title: "Sur tous vos écrans", text: "Ordinateur, tablette ou téléphone, sans rien installer." },
+    ],
   },
   start: {
     title: "Prêt en trois étapes",
@@ -155,8 +241,8 @@ export const landing = {
     yearlyFree: (months: number) => `Par an, ${months} mois offert${months > 1 ? "s" : ""}`,
     orYearly: (price: string) => `ou ${price} par an`,
     insteadOf: (price: string) => `au lieu de ${price}`,
-    try: (days: number) => `Essayer ${days} jour${days > 1 ? "s" : ""}`,
-    tryPlan: (days: number, plan: string) => `Essayer ${days} jour${days > 1 ? "s" : ""} le plan ${plan}`,
+    try: (days: number) => `Essai gratuit de ${days} jour${days > 1 ? "s" : ""}`,
+    tryPlan: (days: number, plan: string) => `Essai gratuit de ${days} jour${days > 1 ? "s" : ""} du plan ${plan}`,
     choose: "Choisir ce plan",
     choosePlan: (plan: string) => `Choisir le plan ${plan}`,
     see: "Voir ce plan",
@@ -172,6 +258,10 @@ export const landing = {
       {
         q: "Comment ajouter mon équipe\u00a0?",
         a: "Le propriétaire du cabinet invite les dentistes et les réceptionnistes par e-mail. Chacun a son propre accès.",
+      },
+      {
+        q: "Quel numéro WhatsApp utiliser\u00a0?",
+        a: "Un numéro réservé au cabinet, pas votre numéro personnel. DentalFlow passe par WhatsApp Web, et non par l'offre officielle de Meta\u00a0: WhatsApp peut bloquer un numéro qui envoie des messages automatiques.",
       },
       {
         q: "DentalFlow contient-il des dossiers médicaux\u00a0?",
