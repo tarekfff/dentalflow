@@ -29,6 +29,8 @@ export const plans = {
       DENTIST_ACCOUNTS: "Un accès et des horaires pour chaque dentiste",
       STATISTICS: "Statistiques\u00a0: absences, heures chargées, taux de remplissage",
       FINANCE: "Finances\u00a0: valeur des visites par dentiste et par soin, montant perdu à cause des absences",
+      CRM: "CRM\u00a0: demandes à traiter et patients à faire revenir",
+      STOCK: "Stock\u00a0: quantités, péremption et commandes aux fournisseurs",
     } satisfies Record<PlanFeature, string>,
   },
 
@@ -99,6 +101,14 @@ export const plans = {
       FINANCE: {
         title: "Voyez ce que rapportent vos visites",
         text: "La valeur des visites par dentiste et par soin, et ce que coûtent les absences.",
+      },
+      CRM: {
+        title: "Ne perdez plus une seule demande",
+        text: "Chaque personne qui appelle ou écrit est suivie jusqu'au rendez-vous, et les patients perdus de vue reviennent.",
+      },
+      STOCK: {
+        title: "Sachez toujours ce qu'il reste au cabinet",
+        text: "Les produits sortent du stock à chaque visite, et la commande au fournisseur est prête à envoyer.",
       },
     } satisfies Record<PlanFeature, { title: string; text: string }>,
     limits: {
@@ -195,6 +205,8 @@ export const admin = {
     DENTIST_ACCOUNTS: "Accès et horaires par dentiste",
     STATISTICS: "Statistiques",
     FINANCE: "Finances",
+    CRM: "CRM",
+    STOCK: "Stock",
   } satisfies Record<PlanFeature, string>,
   settings: {
     title: "Essai gratuit et offre",

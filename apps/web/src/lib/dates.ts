@@ -39,3 +39,14 @@ export function formatDay(date: string, options: Intl.DateTimeFormatOptions = {}
 export function lastDayBefore(iso: string, timeZone: string): string {
   return zonedDate(new Date(new Date(iso).getTime() - 1), timeZone);
 }
+
+const DAY_MS = 86_400_000;
+
+/** "aujourd'hui", "hier", "il y a 3 jours", then the date. Both are clinic-local "YYYY-MM-DD". */
+export function daysAgo(date: string, today: string): string {
+  const days = Math.round((Date.parse(today) - Date.parse(date)) / DAY_MS);
+  if (days <= 0) return "aujourd'hui";
+  if (days === 1) return "hier";
+  if (days <= 14) return `il y a ${days} jours`;
+  return `le ${formatDay(date, { year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric" })}`;
+}

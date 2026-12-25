@@ -1,5 +1,7 @@
+import { crm } from "./fr-crm";
 import { landing } from "./fr-landing";
 import { admin, plans } from "./fr-plans";
+import { stock } from "./fr-stock";
 import type { ReportPeriod, Role, ServiceIconKey } from "@dentalflow/validation";
 
 const visits = (n: string) => (n === "1" ? "visite" : "visites");
@@ -13,11 +15,15 @@ export const fr = {
   landing,
   plans,
   admin,
+  crm,
+  stock,
   nav: {
     overview: "Vue d'ensemble",
     appointments: "Rendez-vous",
     patients: "Patients",
     followUps: "Suivis",
+    crm: "CRM",
+    stock: "Stock",
     finances: "Finances",
     settings: "Paramètres",
     logout: "Se déconnecter",
@@ -25,6 +31,8 @@ export const fr = {
     overviewShort: "Accueil",
     appointmentsShort: "Agenda",
     settingsShort: "Réglages",
+    more: "Plus",
+    moreTitle: "Autres sections",
     quickSearch: "Recherche rapide",
     quickSearchPlaceholder: "Trouver une fiche patient…",
     bookingPage: "Réservation en ligne",
@@ -190,6 +198,8 @@ export const fr = {
       "Donnez un prix à chaque soin. DentalFlow calcule alors la valeur des soins terminés, la moyenne par visite et ce qui est déjà réservé.",
     addPrices: "Ajouter mes tarifs",
     nothingDone: "Aucune visite terminée sur cette période.",
+    stockUsed: "Matériel consommé",
+    stockBought: "Matériel acheté",
   },
   settings: {
     title: "Paramètres",

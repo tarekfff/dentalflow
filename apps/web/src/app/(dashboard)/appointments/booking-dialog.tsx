@@ -17,10 +17,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/native-select";
-import { FormError } from "@/components/form-field";
+import { FormError, FormField } from "@/components/form-field";
 import { formatDay, formatTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n/fr";
+import { bookLeadAction } from "../crm/actions";
 import { createAppointmentAction, freeSlotsAction, searchPatientsAction, type FreeSlots } from "./actions";
 import type { BookingDraft } from "./calendar-types";
 
@@ -32,6 +33,7 @@ export function BookingDialog({
   timeZone,
   initialPatient,
   followUp,
+  lead,
 }: {
   draft: BookingDraft | null;
   onClose: () => void;
@@ -41,16 +43,20 @@ export function BookingDialog({
   initialPatient?: Pick<PatientDto, "id" | "firstName" | "lastName" | "phone">;
   /** Booking from a follow-up: links the new visit to the task. */
   followUp?: { id: string; reason: string; serviceId?: string | null };
+  /** Booking from a request (CRM): someone who may not have a patient record yet. */
+  lead?: { id: string; firstName: string; lastName: string | null; phone: string; serviceId?: string | null };
 }) {
   const uid = useId();
   const activeDentists = dentists.filter((d) => d.active);
   const activeServices = services.filter((s) => s.active);
 
-  const [patient, setPatient] = useState(initialPatient ?? null);
+  const [patient, setPatient] = useState<{ firstName: string; lastName: string; phone: string; id?: string } | null>(
+    initialPatient ?? (lead ? { ...lead, id: undefined, lastName: lead.lastName ?? "" } : null),
+  );
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PatientDto[]>([]);
   const [serviceId, setServiceId] = useState(
-    activeServices.find((s) => s.id === followUp?.serviceId)?.id ?? activeServices[0]?.id ?? "",
+    activeServices.find((s) => s.id === (followUp ?? lead)?.serviceId)?.id ?? activeServices[0]?.id ?? "",
   );
   const [dentistId, setDentistId] = useState(draft?.dentistId ?? activeDentists[0]?.id ?? "");
   const [date, setDate] = useState(draft?.date ?? "");
@@ -94,14 +100,10 @@ export function BookingDialog({
   const submit = () => {
     if (!patient || !startsAt) return;
     startTransition(async () => {
-      const result = await createAppointmentAction({
-        patientId: patient.id,
-        dentistId,
-        serviceId,
-        startsAt,
-        notes: notes || undefined,
-        followUpTaskId: followUp?.id,
-      });
+      const visit = { dentistId, serviceId, startsAt, notes: notes || undefined };
+      const result = lead
+        ? await bookLeadAction(lead.id, { ...visit, lastName: patient.lastName })
+        : await createAppointmentAction({ ...visit, patientId: patient.id, followUpTaskId: followUp?.id });
       if (result.ok) onClose();
       else {
         setError(result.error);
@@ -117,7 +119,11 @@ export function BookingDialog({
         <DialogHeader>
           <DialogTitle>{t.calendar.bookTitle}</DialogTitle>
           <DialogDescription>
-            {followUp ? t.calendar.fromFollowUp(followUp.reason) : t.calendar.bookSubtitle}
+            {followUp
+              ? t.calendar.fromFollowUp(followUp.reason)
+              : lead
+                ? t.crm.bookFrom(lead.firstName)
+                : t.calendar.bookSubtitle}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -130,11 +136,23 @@ export function BookingDialog({
         >
           <FormError message={error} />
 
+          {lead && patient && !lead.lastName ? (
+            <FormField
+              id={`${uid}-last-name`}
+              label={t.crm.bookLastName}
+              hint={t.crm.bookLastNameHint}
+              autoComplete="off"
+              required
+              maxLength={80}
+              value={patient.lastName}
+              onChange={(e) => setPatient({ ...patient, lastName: e.target.value })}
+            />
+          ) : null}
           <div className="grid gap-2">
             <Label htmlFor={`${uid}-patient`}>{t.calendar.patient}</Label>
             {patient ? (
               <div
-                className="flex items-center justify-between rounded-lg border py-1.5 ps-3 pe-1.5 text-sm"
+                className="flex min-h-11 items-center justify-between rounded-lg border py-1.5 ps-3 pe-1.5 text-sm"
                 data-testid="booking-patient"
               >
                 <span>
@@ -143,9 +161,11 @@ export function BookingDialog({
                   </span>{" "}
                   <span className="text-muted-foreground tabular-nums">{formatPhone(patient.phone)}</span>
                 </span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setPatient(null)}>
-                  {t.calendar.changePatient}
-                </Button>
+                {lead ? null : (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setPatient(null)}>
+                    {t.calendar.changePatient}
+                  </Button>
+                )}
               </div>
             ) : (
               <>
@@ -255,7 +275,7 @@ export function BookingDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               {t.setup.cancel}
             </Button>
-            <Button type="submit" disabled={pending || !patient || !startsAt || !slots?.slots.length}>
+            <Button type="submit" disabled={pending || !patient?.lastName.trim() || !startsAt || !slots?.slots.length}>
               {t.calendar.confirmBooking}
             </Button>
           </DialogFooter>

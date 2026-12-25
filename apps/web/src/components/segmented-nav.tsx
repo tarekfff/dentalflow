@@ -8,7 +8,7 @@ export function SegmentedNav({
   className,
 }: {
   label: string;
-  items: { href: string; label: string; active: boolean }[];
+  items: { href: string; label: string; active: boolean; count?: number }[];
   className?: string;
 }) {
   return (
@@ -22,11 +22,16 @@ export function SegmentedNav({
           href={item.href}
           aria-current={item.active ? "page" : undefined}
           className={cn(
-            "focus-visible:ring-ring/50 rounded-lg px-3.5 py-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px]",
+            "focus-visible:ring-ring/50 rounded-lg px-3 py-1.5 sm:px-3.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px]",
             item.active ? "bg-card text-foreground shadow-surface" : "text-muted-foreground hover:text-foreground",
           )}
         >
           {item.label}
+          {item.count ? (
+            <span className="bg-highlight text-highlight-foreground ms-1.5 inline-flex sm:ms-2 h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums">
+              {item.count}
+            </span>
+          ) : null}
         </Link>
       ))}
     </nav>

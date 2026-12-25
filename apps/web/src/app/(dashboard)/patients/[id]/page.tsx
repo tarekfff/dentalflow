@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardPlus, Mail, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, ClipboardPlus, HeartHandshake, Mail, Pencil, Phone } from "lucide-react";
 import {
   formatPhone,
   zonedDate,
@@ -12,6 +12,7 @@ import {
   type MemberDto,
   type PatientDto,
   type ServiceDto,
+  type TimelineEntryDto,
 } from "@dentalflow/validation";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,9 @@ import { PatientDialog } from "../patient-dialog";
 import { STATUS_BADGE } from "../../appointments/status-style";
 import { FollowUpDialog } from "../../follow-ups/follow-up-dialog";
 import { FOLLOW_UP_BADGE } from "../../follow-ups/follow-up-style";
+import { LeadDialog } from "../../crm/lead-dialog";
+import { PatientTimeline } from "./patient-timeline";
+import { RecallChoice } from "./recall-choice";
 
 export const metadata: Metadata = { title: t.patients.title };
 
@@ -69,7 +73,8 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
   const tz = user.organization.timezone;
   const now = new Date();
   const withFollowUps = user.plan.features.includes("FOLLOW_UPS");
-  const [upcoming, followUps, dentists, services, members] = await Promise.all([
+  const withCrm = user.plan.features.includes("CRM");
+  const [upcoming, followUps, dentists, services, members, timeline] = await Promise.all([
     apiFetch<AppointmentDto[]>(
       `/appointments?${new URLSearchParams({
         patientId: patient.id,
@@ -86,6 +91,7 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
     apiFetch<DentistDto[]>("/dentists", { token }),
     apiFetch<ServiceDto[]>("/services", { token }),
     apiFetch<MemberDto[]>("/organization/members", { token }),
+    apiFetch<TimelineEntryDto[]>(`/patients/${patient.id}/timeline`, { token }),
   ]);
   const myDentist = dentists.find((d) => d.userId === user.id && d.active);
 
@@ -126,6 +132,18 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
               }
             />
           )}
+          {withCrm && !patient.archived ? (
+            <LeadDialog
+              patient={patient}
+              services={services}
+              trigger={
+                <Button variant="outline">
+                  <HeartHandshake />
+                  {t.crm.add}
+                </Button>
+              }
+            />
+          ) : null}
           <PatientDialog
             patient={patient}
             trigger={
@@ -188,6 +206,7 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
                 </dd>
               </div>
             </dl>
+            {withCrm ? <RecallChoice patientId={patient.id} optOut={patient.recallOptOut} /> : null}
           </CardContent>
         </Card>
 
@@ -261,6 +280,7 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
               ) : null}
             </Card>
           ) : null}
+          <PatientTimeline patient={patient} entries={timeline} today={zonedDate(now, tz)} timeZone={tz} crm={withCrm} />
         </div>
       </div>
     </div>

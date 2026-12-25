@@ -206,21 +206,28 @@ export async function seedCrm(
         status: 'COMPLETED',
       },
       orderBy: { startsAt: 'desc' },
-      take: WON_SOURCES.length * 4,
+      take: WON_SOURCES.length * 8,
     }),
   ]);
+  // One request per name: namesakes would look like the same person again and again.
+  const nameOf = ({ patient: p }: (typeof done)[number]) =>
+    `${p.firstName} ${p.lastName}`;
+  const names = new Set(coming.map(nameOf));
+  const won = done
+    .filter((a) => !names.has(nameOf(a)) && names.add(nameOf(a)))
+    .filter((_, i) => i % 4 === 0)
+    .slice(0, WON_SOURCES.length);
   const answered = [
     ...coming.map((a, i) => ({
       a,
       stage: 'BOOKED' as const,
       source: BOOKED_SOURCES[i],
     })),
-    ...done
-      .filter(
-        (a, i) =>
-          i % 4 === 0 && !coming.some((c) => c.patientId === a.patientId),
-      )
-      .map((a, i) => ({ a, stage: 'WON' as const, source: WON_SOURCES[i] })),
+    ...won.map((a, i) => ({
+      a,
+      stage: 'WON' as const,
+      source: WON_SOURCES[i],
+    })),
   ];
   for (const { a, stage, source } of answered) {
     const createdAt = new Date(

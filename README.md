@@ -62,6 +62,22 @@ pnpm admin:grant you@example.com            # --remove takes it back
 - During the trial the owner changes plan freely. After it they ask for one: admins get an e-mail, and set the plan and its end in `/admin` once paid. There is no online payment.
 - Clinics that existed before the plans keep everything, without an end.
 
+### CRM
+
+`/crm` follows people who asked for a visit or a price, and brings back patients who stopped coming.
+
+- A request (`Lead`) follows its appointment: booked with it, won when the visit is completed, open again when it is cancelled or missed. `lead-visits.ts` is the one place for that rule.
+- The list of patients to bring back is computed, not stored: absent, cancelled, or not seen for 6, 9 or 12 months, without a coming visit or an open follow-up. A call or a message takes a patient off it for 14 days, and a patient can refuse to be contacted.
+- Messages open in the clinic's own WhatsApp, ready to send. The app never sends them in bulk, because WhatsApp bans numbers that do.
+
+### Stock
+
+`/stock` holds the products, their lots, the orders by supplier and what each treatment uses.
+
+- A quantity only changes through `stock-ledger.ts`, which writes a movement for every change and uses the lot that expires first.
+- Completing a visit takes out what its treatment uses. A visit is never blocked because a product ran out.
+- Prices and costs are the owner's: the API leaves them out for everyone else.
+
 ## Workspace
 
 | Path | What it is |
@@ -83,7 +99,7 @@ pnpm admin:grant you@example.com            # --remove takes it back
 | `pnpm test:e2e` | API e2e tests (Jest + supertest, on a separate `dentalflow_test` database) and web key flows (Playwright). Needs `docker compose up -d`, and `pnpm build` first for Playwright |
 | `pnpm --filter database prisma migrate dev` | Creates and applies a migration |
 | `pnpm admin:grant <email>` | Opens `/admin` for an existing account |
-| `pnpm db:seed` | Rebuilds the demo clinic: 3 dentists, 6 services, 50 patients, a week of appointments and follow-ups |
+| `pnpm db:seed` | Rebuilds the demo clinic: 3 dentists, 6 services, patients, appointments, follow-ups, CRM requests and a stock |
 
 Emails sent in development (invitations, booking confirmations and reminders) land in Mailpit at http://localhost:8025.
 
