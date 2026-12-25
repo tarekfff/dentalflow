@@ -5,10 +5,12 @@ import type {
   PatientListDto,
   PatientListQuery,
   PatientValues,
+  TimelineEntryDto,
   UpdatePatientValues,
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { patientTimeline } from './patient-timeline';
 
 @Injectable()
 export class PatientsService {
@@ -39,6 +41,10 @@ export class PatientsService {
 
   async get(auth: AuthUser, id: string): Promise<PatientDto> {
     return toDto(await this.find(auth, id));
+  }
+
+  async timeline(auth: AuthUser, id: string): Promise<TimelineEntryDto[]> {
+    return patientTimeline(this.prisma, auth, (await this.find(auth, id)).id);
   }
 
   async create(auth: AuthUser, input: PatientValues): Promise<PatientDto> {
@@ -123,6 +129,7 @@ function toDto(patient: Patient): PatientDto {
     dateOfBirth: patient.dateOfBirth?.toISOString().slice(0, 10) ?? null,
     preferredChannel: patient.preferredChannel,
     notes: patient.notes,
+    recallOptOut: patient.recallOptOut,
     archived: patient.archivedAt !== null,
     createdAt: patient.createdAt.toISOString(),
   };

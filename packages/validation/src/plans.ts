@@ -10,6 +10,8 @@ export const PLAN_FEATURES = [
   'DENTIST_ACCOUNTS',
   'STATISTICS',
   'FINANCE',
+  'CRM',
+  'STOCK',
 ] as const;
 export const planFeatureSchema = z.enum(PLAN_FEATURES);
 export type PlanFeature = z.infer<typeof planFeatureSchema>;

@@ -9,3 +9,5 @@ export * from './time';
 export * from './reports';
 export * from './whatsapp';
 export * from './plans';
+export * from './crm';
+export * from './stock';

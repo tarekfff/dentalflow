@@ -11,6 +11,9 @@ import {
   zonedDate,
   zonedTimeToUtc,
 } from '@dentalflow/validation';
+import { seedCrm } from './demo-crm';
+import { seedStock } from './demo-stock';
+import { random, type Random } from './random';
 
 export const DEMO_SLUG = 'demo';
 export const DEMO_PASSWORD = 'demo1234';
@@ -111,24 +114,6 @@ const FOLLOW_UPS: [string, (typeof SERVICES)[number]['name']][] = [
   ['Extraction de la dent de sagesse', 'Extraction'],
 ];
 
-/** Small seeded PRNG so every run builds the same clinic. */
-function random(seed: number) {
-  let a = seed;
-  const next = () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return {
-    next,
-    int: (min: number, max: number) =>
-      min + Math.floor(next() * (max - min + 1)),
-    pick: <T>(items: readonly T[]) => items[Math.floor(next() * items.length)],
-    chance: (p: number) => next() < p,
-  };
-}
-
 /** Sunday to Thursday, 09:00-12:30 and 14:00-18:00; Dr Saadi also Saturday mornings. */
 function weeklyHours(saturday: boolean) {
   const days = [7, 1, 2, 3, 4];
@@ -151,13 +136,17 @@ export interface SeedSummary {
   /** Older ones, for the statistics. */
   pastAppointments: number;
   followUps: number;
+  /** Requests in the CRM. */
+  leads: number;
+  /** Products in the stock. */
+  products: number;
 }
 
 /**
  * Replaces the demo clinic (slug "demo") with fresh data around `now`:
  * 4 team members, 3 dentists, 6 services, 240 patients, a week of
  * appointments (3 days back, today and 3 days ahead), two years of older
- * ones and follow-ups.
+ * ones, follow-ups, requests (CRM) and a stock.
  */
 export async function seedDemo(
   prisma: PrismaClient,
@@ -228,7 +217,10 @@ export async function seedDemo(
     );
   }
 
+  const today = zonedDate(now, DEMO_TIMEZONE);
   const patients = [];
+  /** One in seven stopped coming some months ago: they are there to be brought back. */
+  const leftOn = new Map<string, string>();
   for (let i = 0; i < PATIENTS; i++) {
     const firstName = FIRST_NAMES[i % FIRST_NAMES.length];
     const lastName = LAST_NAMES[(i * 7) % LAST_NAMES.length];
@@ -238,47 +230,51 @@ export async function seedDemo(
     );
     const withEmail = rng.chance(0.6);
     const year = rng.int(1955, 2016);
-    patients.push(
-      await prisma.patient.create({
-        data: {
-          organizationId: org.id,
-          firstName,
-          lastName,
-          phone,
-          email: withEmail
-            ? `${firstName}.${lastName}.${i}@example.com`.toLowerCase()
-            : null,
-          dateOfBirth: new Date(Date.UTC(year, rng.int(0, 11), rng.int(1, 28))),
-          preferredChannel: rng.pick([
-            'PHONE',
-            'PHONE',
-            'SMS',
-            'WHATSAPP',
-            'EMAIL',
-          ] as const),
-          notes: rng.chance(0.15)
-            ? rng.pick([
-                'Préfère les rendez-vous le matin',
-                'Appeler après 17h',
-                'Accompagné de sa mère',
-              ])
-            : null,
-          createdAt: new Date(
-            now.getTime() - rng.int(0, HISTORY_DAYS) * 86_400_000,
-          ),
-        },
-      }),
-    );
+    const patient = await prisma.patient.create({
+      data: {
+        organizationId: org.id,
+        firstName,
+        lastName,
+        phone,
+        email: withEmail
+          ? `${firstName}.${lastName}.${i}@example.com`.toLowerCase()
+          : null,
+        dateOfBirth: new Date(Date.UTC(year, rng.int(0, 11), rng.int(1, 28))),
+        preferredChannel: rng.pick([
+          'PHONE',
+          'PHONE',
+          'SMS',
+          'WHATSAPP',
+          'EMAIL',
+        ] as const),
+        notes: rng.chance(0.15)
+          ? rng.pick([
+              'Préfère les rendez-vous le matin',
+              'Appeler après 17h',
+              'Accompagné de sa mère',
+            ])
+          : null,
+        createdAt: new Date(
+          now.getTime() - rng.int(0, HISTORY_DAYS) * 86_400_000,
+        ),
+        recallOptOut: i % 49 === 3,
+      },
+    });
+    patients.push(patient);
+    if (i % 7 === 3)
+      leftOn.set(patient.id, addDays(today, -190 - ((i * 13) % 240)));
   }
+  const regulars = patients.filter((p) => !leftOn.has(p.id));
 
   // Two years of past visits: a clinic that slowly fills up.
-  const today = zonedDate(now, DEMO_TIMEZONE);
   const history = [];
   for (let offset = -HISTORY_DAYS; offset < -3; offset++) {
     const date = addDays(today, offset);
     const weekday = isoWeekday(date);
     const midnight = zonedTimeToUtc(date, 0, DEMO_TIMEZONE);
-    const clients = patients.filter((p) => p.createdAt <= midnight);
+    const clients = patients.filter(
+      (p) => p.createdAt <= midnight && date < (leftOn.get(p.id) ?? '9999'),
+    );
     if (clients.length === 0) continue;
     for (const dentist of dentists) {
       for (const block of dentist.availabilities) {
@@ -306,6 +302,7 @@ export async function seedDemo(
                 ? ('ONLINE' as const)
                 : ('STAFF' as const),
               createdById: reception.id,
+              createdAt: daysBefore(startsAt, rng.int(1, 15)),
               cancelledAt: status === 'CANCELLED' ? startsAt : null,
             });
             minute = end + service.bufferMinutes;
@@ -343,7 +340,7 @@ export async function seedDemo(
             const startsAt = zonedTimeToUtc(date, minute, DEMO_TIMEZONE);
             const endsAt = zonedTimeToUtc(date, end, DEMO_TIMEZONE);
             const status = statusFor(startsAt, endsAt, now, rng);
-            const patient = rng.pick(patients);
+            const patient = rng.pick(regulars);
             const row = await prisma.appointment.create({
               data: {
                 organizationId: org.id,
@@ -357,6 +354,10 @@ export async function seedDemo(
                 status,
                 source: rng.chance(0.2) ? 'ONLINE' : 'STAFF',
                 createdById: rng.chance(0.2) ? null : reception.id,
+                createdAt: daysBefore(
+                  startsAt < now ? startsAt : now,
+                  rng.int(1, 12),
+                ),
                 ...(status === 'CANCELLED'
                   ? {
                       cancelledAt: new Date(startsAt.getTime() - 86_400_000),
@@ -432,7 +433,7 @@ export async function seedDemo(
       ? dentists.find((d) => d.id === linked.dentistId)!
       : rng.pick(dentists);
     const patientId =
-      linked?.patientId ?? patients[(i * 3 + 5) % patients.length].id;
+      linked?.patientId ?? regulars[(i * 3 + 5) % regulars.length].id;
     const dueFrom = addDays(today, item.dueOffset);
     const [reason, treatment] = FOLLOW_UPS[i % FOLLOW_UPS.length];
     const called = ['UNREACHABLE', 'CONTACTED', 'POSTPONED', 'BOOKED'].includes(
@@ -470,6 +471,16 @@ export async function seedDemo(
     followUps++;
   }
 
+  const demo = {
+    organizationId: org.id,
+    userId: reception.id,
+    services,
+    today,
+    now,
+  };
+  const leads = await seedCrm(prisma, { ...demo, rng });
+  const products = await seedStock(prisma, demo);
+
   return {
     organizationId: org.id,
     dentists: dentists.length,
@@ -478,14 +489,19 @@ export async function seedDemo(
     appointments: appointments.length,
     pastAppointments: history.length,
     followUps,
+    leads,
+    products,
   };
 }
+
+const daysBefore = (date: Date, days: number) =>
+  new Date(date.getTime() - days * 86_400_000);
 
 function statusFor(
   startsAt: Date,
   endsAt: Date,
   now: Date,
-  rng: ReturnType<typeof random>,
+  rng: Random,
 ): AppointmentStatus {
   if (endsAt <= now) {
     const r = rng.next();

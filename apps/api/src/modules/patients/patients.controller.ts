@@ -16,6 +16,7 @@ import {
   type PatientListDto,
   type PatientListQuery,
   type PatientValues,
+  type TimelineEntryDto,
   type UpdatePatientValues,
 } from '@dentalflow/validation';
 import type { AuthUser } from '../../common/auth/auth-user';
@@ -43,6 +44,14 @@ export class PatientsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<PatientDto> {
     return this.patients.get(user, id);
+  }
+
+  @Get(':id/timeline')
+  timeline(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<TimelineEntryDto[]> {
+    return this.patients.timeline(user, id);
   }
 
   @Post()

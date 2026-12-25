@@ -46,6 +46,8 @@ enum PlanFeature {
   DENTIST_ACCOUNTS
   STATISTICS
   FINANCE
+  CRM
+  STOCK
 }
 
 /// A plan clinics can have. The platform admin edits them; the rows come from the
@@ -103,20 +105,29 @@ model Organization {
   requestedPlanId String?
   requestedAt     DateTime?
 
-  plan           Plan                @relation("CurrentPlan", fields: [planId], references: [id], onDelete: Restrict)
-  requestedPlan  Plan?               @relation("RequestedPlan", fields: [requestedPlanId], references: [id], onDelete: Restrict)
-  memberships    Membership[]
-  invitations    Invitation[]
-  dentists       Dentist[]
-  services       Service[]
-  clinicHours    ClinicHours[]
-  availabilities Availability[]
-  patients       Patient[]
-  appointments   Appointment[]
-  followUpTasks  FollowUpTask[]
-  notifications  Notification[]
-  auditLogs      AuditLog[]
-  whatsapp       WhatsappConnection?
+  plan              Plan                @relation("CurrentPlan", fields: [planId], references: [id], onDelete: Restrict)
+  requestedPlan     Plan?               @relation("RequestedPlan", fields: [requestedPlanId], references: [id], onDelete: Restrict)
+  memberships       Membership[]
+  invitations       Invitation[]
+  dentists          Dentist[]
+  services          Service[]
+  clinicHours       ClinicHours[]
+  availabilities    Availability[]
+  patients          Patient[]
+  appointments      Appointment[]
+  followUpTasks     FollowUpTask[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  whatsapp          WhatsappConnection?
+  leads             Lead[]
+  interactions      Interaction[]
+  suppliers         Supplier[]
+  stockItems        StockItem[]
+  stockLots         StockLot[]
+  stockMovements    StockMovement[]
+  stockOrders       StockOrder[]
+  stockOrderLines   StockOrderLine[]
+  treatmentSupplies TreatmentSupply[]
 
   @@index([planId])
 }
@@ -134,12 +145,16 @@ model User {
   updatedAt     DateTime @updatedAt
 
   memberships         Membership[]
-  sentInvitations     Invitation[]   @relation("InvitedBy")
+  sentInvitations     Invitation[]    @relation("InvitedBy")
   dentistProfiles     Dentist[]
-  appointmentsCreated Appointment[]  @relation("AppointmentCreatedBy")
-  followUpsCreated    FollowUpTask[] @relation("FollowUpCreatedBy")
-  followUpsAssigned   FollowUpTask[] @relation("FollowUpAssignedTo")
+  appointmentsCreated Appointment[]   @relation("AppointmentCreatedBy")
+  followUpsCreated    FollowUpTask[]  @relation("FollowUpCreatedBy")
+  followUpsAssigned   FollowUpTask[]  @relation("FollowUpAssignedTo")
   auditLogs           AuditLog[]
+  leadsCreated        Lead[]
+  interactions        Interaction[]
+  stockMovements      StockMovement[]
+  stockOrders         StockOrder[]
 }
 
 /// A user's role in a clinic.
@@ -224,9 +239,11 @@ model Service {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization  Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   appointments  Appointment[]
   followUpTasks FollowUpTask[]
+  leads         Lead[]
+  supplies      TreatmentSupply[]
 
   @@index([organizationId])
 }
@@ -280,6 +297,8 @@ model Patient {
   preferredChannel ContactChannel @default(PHONE)
   /// Admin notes (e.g. "prefers mornings"). Not for medical information.
   notes            String?
+  /// The patient asked not to be called or written to about coming back. Messages about booked visits still go out.
+  recallOptOut     Boolean        @default(false)
   archivedAt       DateTime?
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
@@ -287,6 +306,8 @@ model Patient {
   organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   appointments  Appointment[]
   followUpTasks FollowUpTask[]
+  leads         Lead[]
+  interactions  Interaction[]
 
   @@index([organizationId, lastName, firstName])
   @@index([organizationId, phone])
@@ -325,14 +346,18 @@ model Appointment {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
-  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  dentist       Dentist        @relation(fields: [dentistId], references: [id], onDelete: Restrict)
-  service       Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  createdBy     User?          @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  dentist        Dentist         @relation(fields: [dentistId], references: [id], onDelete: Restrict)
+  service        Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  createdBy      User?           @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   /// The follow-up this visit was booked from, if any.
-  followUpTask  FollowUpTask?
-  notifications Notification[]
+  followUpTask   FollowUpTask?
+  /// The request this visit was booked from, if any.
+  lead           Lead?
+  notifications  Notification[]
+  /// Products used up when the visit was completed.
+  stockMovements StockMovement[]
 
   @@index([organizationId, startsAt])
   @@index([dentistId, startsAt])
@@ -378,6 +403,8 @@ model FollowUpTask {
   lastContactedAt DateTime?
   /// Reception's note from the last call (e.g. "call back after 17:00").
   lastNote        String?
+  /// Created from the CRM's list of patients to bring back, to count how many returned.
+  winBack         Boolean        @default(false)
   createdById     String?        @db.Uuid
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -509,4 +536,286 @@ model AuditLog {
   actorUser    User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, entityType, entityId, createdAt])
+}
+
+// ---------- CRM ----------
+
+enum LeadSource {
+  PHONE
+  WHATSAPP
+  FACEBOOK
+  INSTAGRAM
+  REFERRAL
+  WALK_IN
+  WEBSITE
+  OTHER
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  /// Only by booking a visit from the request.
+  BOOKED
+  /// The person came.
+  WON
+  LOST
+}
+
+enum LostReason {
+  PRICE
+  NO_ANSWER
+  ELSEWHERE
+  NOT_INTERESTED
+  OTHER
+}
+
+/// Someone who asked for a treatment and has no visit for it yet: a new person, or
+/// a patient. It moves with its appointment: completed means won, cancelled or missed
+/// puts it back to contacted. Admin data only, nothing medical.
+model Lead {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  organizationId  String      @db.Uuid
+  /// Set once the person has a patient record.
+  patientId       String?     @db.Uuid
+  firstName       String
+  /// Often unknown until the person books.
+  lastName        String?
+  /// Same format as Patient.phone.
+  phone           String
+  source          LeadSource
+  stage           LeadStage   @default(NEW)
+  /// The treatment asked for, when known.
+  serviceId       String?     @db.Uuid
+  note            String?
+  /// Clinic-local calendar date of the next call.
+  nextActionOn    DateTime?   @db.Date
+  appointmentId   String?     @unique @db.Uuid
+  lostReason      LostReason?
+  contactAttempts Int         @default(0)
+  lastContactedAt DateTime?
+  stageChangedAt  DateTime    @default(now())
+  createdById     String?     @db.Uuid
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  patient      Patient?      @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  service      Service?      @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  appointment  Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  interactions Interaction[]
+
+  @@index([organizationId, stage, stageChangedAt])
+  @@index([organizationId, createdAt])
+  @@index([patientId])
+}
+
+enum InteractionKind {
+  NOTE
+  CALL
+  /// Called, nobody answered.
+  NO_ANSWER
+  WHATSAPP
+}
+
+/// A call, a message or a note about a patient, or about a request that has no patient yet.
+model Interaction {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @db.Uuid
+  patientId      String?         @db.Uuid
+  leadId         String?         @db.Uuid
+  kind           InteractionKind
+  note           String?
+  createdById    String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  patient      Patient?     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  lead         Lead?        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([patientId, createdAt])
+  @@index([leadId, createdAt])
+}
+
+// ---------- Stock ----------
+
+enum StockCategory {
+  PROTECTION
+  HYGIENE
+  ANESTHESIA
+  RESTORATION
+  ENDODONTICS
+  PROSTHETICS
+  SURGERY
+  ORTHODONTICS
+  INSTRUMENTS
+  OTHER
+}
+
+model Supplier {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  name           String
+  /// Same format as Patient.phone. Orders are sent there by WhatsApp.
+  phone          String?
+  email          String?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items        StockItem[]
+  orders       StockOrder[]
+
+  @@index([organizationId])
+}
+
+/// A product the clinic uses up. How much is left is the sum of its lots, never stored here.
+model StockItem {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @db.Uuid
+  supplierId     String?       @db.Uuid
+  name           String
+  category       StockCategory @default(OTHER)
+  /// What is counted: "paire", "carpule", "unité".
+  unit           String
+  /// Units in the box the clinic buys. 1: bought one by one.
+  packSize       Int           @default(1)
+  /// Whole dinars for one box. Null: not given. Only the owner sees it.
+  packPrice      Int?
+  /// At this many units or fewer, it is time to order.
+  minQuantity    Int           @default(0)
+  archivedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  supplier     Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  lots         StockLot[]
+  movements    StockMovement[]
+  orderLines   StockOrderLine[]
+  treatments   TreatmentSupply[]
+
+  @@index([organizationId, name])
+}
+
+/// Units that came in together. The ones that expire first are used first.
+model StockLot {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  itemId         String    @db.Uuid
+  quantity       Int
+  /// Last day it can be used. Null: does not expire.
+  expiresOn      DateTime? @db.Date
+  lotNumber      String?
+  createdAt      DateTime  @default(now())
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  item         StockItem       @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  movements    StockMovement[]
+
+  @@index([organizationId])
+  @@index([itemId, expiresOn])
+}
+
+enum StockMovementKind {
+  RECEIVED
+  USED
+  /// Broken, lost or expired.
+  LOST
+  /// Set right after counting.
+  COUNTED
+}
+
+/// Every change of a lot, in units: positive in, negative out.
+model StockMovement {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organizationId String            @db.Uuid
+  itemId         String            @db.Uuid
+  lotId          String?           @db.Uuid
+  kind           StockMovementKind
+  quantity       Int
+  /// Whole dinars, from the product's price that day. Null: it had none.
+  cost           Int?
+  note           String?
+  /// The visit that used it.
+  appointmentId  String?           @db.Uuid
+  orderId        String?           @db.Uuid
+  createdById    String?           @db.Uuid
+  createdAt      DateTime          @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  item         StockItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  lot          StockLot?    @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  appointment  Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  order        StockOrder?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([itemId, createdAt])
+  @@index([appointmentId])
+}
+
+enum StockOrderStatus {
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+/// What was asked of one supplier. Nothing enters the stock before it is received.
+model StockOrder {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  organizationId String           @db.Uuid
+  supplierId     String?          @db.Uuid
+  status         StockOrderStatus @default(ORDERED)
+  createdById    String?          @db.Uuid
+  createdAt      DateTime         @default(now())
+  closedAt       DateTime?
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  supplier     Supplier?        @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  createdBy    User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  lines        StockOrderLine[]
+  movements    StockMovement[]
+
+  @@index([organizationId, status, createdAt])
+}
+
+model StockOrderLine {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @db.Uuid
+  orderId        String @db.Uuid
+  itemId         String @db.Uuid
+  /// Boxes asked for, and the units each had that day.
+  packs          Int
+  packSize       Int
+  /// Boxes that came. Null until received.
+  receivedPacks  Int?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  order        StockOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  item         StockItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, itemId])
+  @@index([organizationId])
+  @@index([itemId])
+}
+
+/// What one visit of a treatment uses up, taken out of the stock when the visit is completed.
+model TreatmentSupply {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @db.Uuid
+  serviceId      String @db.Uuid
+  itemId         String @db.Uuid
+  quantity       Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  item         StockItem    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, itemId])
+  @@index([organizationId])
+  @@index([itemId])
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@dentalflow/database';
 import {
   addDays,
   isoWeekday,
@@ -202,28 +203,35 @@ export class ReportsService {
     const { organizationId } = auth;
     const now = new Date();
     const { timeZone, range, today } = await this.range(auth, period);
-    const [visits, upcomingRows, services, dentists] = await Promise.all([
-      this.visits(auth, range, timeZone),
-      this.prisma.appointment.findMany({
-        where: {
-          organizationId,
-          status: { in: OPEN_STATUSES },
-          startsAt: {
-            gt: now,
-            lt: zonedTimeToUtc(addDays(today, UPCOMING_DAYS + 1), 0, timeZone),
+    const [visits, upcomingRows, services, dentists, stock] = await Promise.all(
+      [
+        this.visits(auth, range, timeZone),
+        this.prisma.appointment.findMany({
+          where: {
+            organizationId,
+            status: { in: OPEN_STATUSES },
+            startsAt: {
+              gt: now,
+              lt: zonedTimeToUtc(
+                addDays(today, UPCOMING_DAYS + 1),
+                0,
+                timeZone,
+              ),
+            },
           },
-        },
-        select: { serviceId: true, price: true },
-      }),
-      this.prisma.service.findMany({
-        where: { organizationId },
-        select: { id: true, name: true, icon: true, price: true },
-      }),
-      this.prisma.dentist.findMany({
-        where: { organizationId },
-        select: { id: true, displayName: true, color: true },
-      }),
-    ]);
+          select: { serviceId: true, price: true },
+        }),
+        this.prisma.service.findMany({
+          where: { organizationId },
+          select: { id: true, name: true, icon: true, price: true },
+        }),
+        this.prisma.dentist.findMany({
+          where: { organizationId },
+          select: { id: true, displayName: true, color: true },
+        }),
+        this.stockCosts(auth, instants(range.current, timeZone)),
+      ],
+    );
 
     // The price at booking time; visits booked before the treatment had one use today's.
     const prices = new Map(services.map((s) => [s.id, s.price]));
@@ -290,7 +298,30 @@ export class ReportsService {
           (v) => v.status === 'NO_SHOW' && within(v.date, range.current),
         ),
       ),
+      stock,
     };
+  }
+
+  /** Products used up (lost and expired ones too) and bought, at the price they had that day. */
+  private async stockCosts(
+    { organizationId, plan }: AuthUser,
+    createdAt: { gte: Date; lt: Date },
+  ): Promise<FinanceReportDto['stock']> {
+    if (!plan.features.includes('STOCK')) return null;
+    const cost = async (where: Prisma.StockMovementWhereInput) => {
+      const { _sum } = await this.prisma.stockMovement.aggregate({
+        where: { organizationId, createdAt, ...where },
+        _sum: { cost: true },
+      });
+      return _sum.cost;
+    };
+    const [out, bought] = await Promise.all([
+      cost({ quantity: { lt: 0 } }),
+      cost({ kind: 'RECEIVED' }),
+    ]);
+    return out === null && bought === null
+      ? null
+      : { used: out ?? 0, bought: bought ?? 0 };
   }
 
   private async range(auth: AuthUser, period: ReportPeriod) {

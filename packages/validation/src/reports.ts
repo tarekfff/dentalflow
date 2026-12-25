@@ -81,4 +81,6 @@ export interface FinanceReportDto {
   upcoming: { visits: number; value: number };
   /** Visits the patient missed during the period. */
   missed: { visits: number; value: number };
+  /** Products, from the prices the clinic pays. Null without the stock feature or without prices. */
+  stock: { used: number; bought: number } | null;
 }

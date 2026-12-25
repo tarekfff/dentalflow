@@ -69,6 +69,8 @@ export const updatePatientSchema = patientSchema.partial().extend({
   // Without this, partial() would keep the default and reset the channel.
   preferredChannel: contactChannelSchema.optional(),
   archived: z.boolean().optional(),
+  /** The patient does not want to be asked to come back. */
+  recallOptOut: z.boolean().optional(),
 });
 export type UpdatePatientValues = z.output<typeof updatePatientSchema>;
 
@@ -92,6 +94,7 @@ export interface PatientDto {
   dateOfBirth: string | null;
   preferredChannel: ContactChannel;
   notes: string | null;
+  recallOptOut: boolean;
   archived: boolean;
   createdAt: string;
 }
