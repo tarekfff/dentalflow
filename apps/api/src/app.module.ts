@@ -7,6 +7,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
+import { CrmModule } from './modules/crm/crm.module';
 import { DentistsModule } from './modules/dentists/dentists.module';
 import { FollowUpsModule } from './modules/follow-ups/follow-ups.module';
 import { HealthModule } from './modules/health/health.module';
@@ -17,6 +18,7 @@ import { PlansModule } from './modules/plans/plans.module';
 import { PublicBookingModule } from './modules/public-booking/public-booking.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ServicesModule } from './modules/services/services.module';
+import { StockModule } from './modules/stock/stock.module';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 
 @Module({
@@ -44,6 +46,8 @@ import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
     PublicBookingModule,
     ReportsModule,
     WhatsappModule,
+    CrmModule,
+    StockModule,
   ],
 })
 export class AppModule {}

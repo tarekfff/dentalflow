@@ -27,7 +27,7 @@ async function main(): Promise<void> {
     console.log(
       [
         `Demo clinic ready: ${summary.dentists} dentists, ${summary.services} services, ` +
-          `${summary.patients} patients, ${summary.appointments} appointments this week, ${summary.pastAppointments} older ones, ${summary.followUps} follow-ups.`,
+          `${summary.patients} patients, ${summary.appointments} appointments this week, ${summary.pastAppointments} older ones, ${summary.followUps} follow-ups, ${summary.leads} requests, ${summary.products} products.`,
         '',
         `Log in at ${appUrl}/login with password "${DEMO_PASSWORD}":`,
         ...Object.values(DEMO_USERS).map((u) => `  ${u.email}  (${u.name})`),

@@ -1,6 +1,19 @@
 import request from 'supertest';
-import type { AppointmentDto, FollowUpDto } from '@dentalflow/validation';
-import { DEMO_PASSWORD, DEMO_USERS, seedDemo } from '../src/seed/demo-seed';
+import {
+  addDays,
+  zonedDate,
+  zonedTimeToUtc,
+  type AppointmentDto,
+  type FollowUpDto,
+  type LeadDto,
+  type WinBackDto,
+} from '@dentalflow/validation';
+import {
+  DEMO_PASSWORD,
+  DEMO_TIMEZONE,
+  DEMO_USERS,
+  seedDemo,
+} from '../src/seed/demo-seed';
 import { createTestApp, resetDatabase, TestApp } from './utils/test-app';
 
 describe('Demo seed (e2e)', () => {
@@ -44,12 +57,19 @@ describe('Demo seed (e2e)', () => {
       .expect(200);
     const as = (req: request.Test) =>
       req.auth(login.body.accessToken, { type: 'bearer' });
+    // Whole days, at the clinic: three back, today and three ahead.
+    const midnight = (days: number) =>
+      zonedTimeToUtc(
+        addDays(zonedDate(now, DEMO_TIMEZONE), days),
+        0,
+        DEMO_TIMEZONE,
+      );
     const week = await as(
       http()
         .get('/appointments')
         .query({
-          from: new Date(now.getTime() - 4 * 86_400_000).toISOString(),
-          to: new Date(now.getTime() + 4 * 86_400_000).toISOString(),
+          from: midnight(-3).toISOString(),
+          to: midnight(4).toISOString(),
           includeCancelled: 'true',
         }),
     ).expect(200);
@@ -63,6 +83,24 @@ describe('Demo seed (e2e)', () => {
     );
     expect(booked.length).toBeGreaterThan(0);
     expect(booked.every((f) => f.appointment !== null)).toBe(true);
+
+    // Something to see in each part of the CRM and of the stock.
+    const board = await as(http().get('/crm/leads')).expect(200);
+    expect(new Set((board.body as LeadDto[]).map((l) => l.stage))).toEqual(
+      new Set(['NEW', 'CONTACTED', 'BOOKED', 'WON']),
+    );
+    const { counts } = (await as(http().get('/crm/win-back')).expect(200))
+      .body as WinBackDto;
+    expect(Math.min(...Object.values(counts))).toBeGreaterThan(0);
+    const stock = await as(http().get('/stock/summary')).expect(200);
+    expect(stock.body).toMatchObject({ items: 13, out: 1 });
+    // The history of each lot adds up to what is left of it.
+    const [wrong] = await t.prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM (
+        SELECT l."id" FROM "StockLot" l LEFT JOIN "StockMovement" m ON m."lotId" = l."id"
+        GROUP BY l."id" HAVING coalesce(sum(m."quantity"), 0) <> l."quantity"
+      ) lots`;
+    expect(wrong.n).toBe(0);
 
     // The booking page works for the demo clinic.
     const clinic = await http().get('/public/clinics/demo').expect(200);

@@ -1,15 +1,26 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, CalendarDays, PhoneCall } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck,
+  CalendarDays,
+  CalendarX2,
+  Inbox,
+  Package,
+  PhoneCall,
+  type LucideIcon,
+} from "lucide-react";
 import {
   addDays,
   formatPhone,
   zonedDate,
   zonedTimeToUtc,
   type AppointmentDto,
+  type CrmSummaryDto,
   type FollowUpDto,
   type OverviewReportDto,
+  type StockSummaryDto,
 } from "@dentalflow/validation";
 import { STATUS_DOT } from "@/components/calendar/visit-card";
 import { parsePeriod } from "@/components/charts/period";
@@ -48,7 +59,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/overview">, "searchPa
   const period = parsePeriod((await searchParams).period);
   const tz = user.organization.timezone;
   const today = zonedDate(new Date(), tz);
-  const [appointments, followUpsDue, report] = await Promise.all([
+  const [appointments, followUpsDue, report, crm, stock] = await Promise.all([
     apiFetch<AppointmentDto[]>(
       `/appointments?${new URLSearchParams({
         from: zonedTimeToUtc(today, 0, tz).toISOString(),
@@ -61,6 +72,8 @@ async function Overview({ searchParams }: Pick<PageProps<"/overview">, "searchPa
     features.includes("STATISTICS")
       ? apiFetch<OverviewReportDto>(`/reports/overview?period=${period}`, { token })
       : null,
+    features.includes("CRM") ? apiFetch<CrmSummaryDto>("/crm/summary", { token }) : null,
+    features.includes("STOCK") ? apiFetch<StockSummaryDto>("/stock/summary", { token }) : null,
   ]);
   const active = appointments.filter((a) => a.status !== "CANCELLED");
   const now = new Date().getTime();
@@ -96,6 +109,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/overview">, "searchPa
         <Upcoming visits={upcoming} total={active.length} nextId={next?.id} timeZone={tz} />
         {calls ? <CallList followUps={followUpsDue} /> : <LockedFeature feature="FOLLOW_UPS" />}
       </div>
+      <ToDo crm={crm} stock={stock} />
       {report ? <Activity report={report} /> : <LockedFeature feature="STATISTICS" />}
     </>
   );
@@ -212,5 +226,51 @@ function CallList({ followUps }: { followUps: FollowUpDto[] }) {
         </CardContent>
       )}
     </Card>
+  );
+}
+
+/** What else waits today, one tap away. Nothing to do shows nothing. */
+function ToDo({ crm, stock }: { crm: CrmSummaryDto | null; stock: StockSummaryDto | null }) {
+  const items: { href: string; icon: LucideIcon; text: string; hint: string }[] = [];
+  if (crm?.toAnswer) {
+    items.push({ href: "/crm", icon: Inbox, text: t.crm.toAnswer(crm.toAnswer), hint: t.crm.toAnswerHint });
+  }
+  if (stock?.toOrder) {
+    items.push({
+      href: "/stock?tab=commander",
+      icon: Package,
+      text: t.stock.toOrder(stock.toOrder),
+      hint: t.stock.toOrderHint(stock.out),
+    });
+  }
+  if (stock?.expiring) {
+    items.push({
+      href: "/stock?filtre=expiry",
+      icon: CalendarX2,
+      text: t.stock.expiring(stock.expiring),
+      hint: t.stock.expiringHint,
+    });
+  }
+  if (items.length === 0) return null;
+  return (
+    <ul className="grid gap-3 md:auto-cols-fr md:grid-flow-col md:gap-5" data-testid="to-do">
+      {items.map(({ href, icon: Icon, text, hint }) => (
+        <li key={href}>
+          <Link
+            href={href}
+            className="bg-card shadow-surface hover:border-input flex h-full items-center gap-3.5 rounded-2xl border p-4"
+          >
+            <span className="bg-highlight/10 text-highlight flex size-10 shrink-0 items-center justify-center rounded-full">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="text-sm leading-snug font-semibold">{text}</span>
+              <span className="text-muted-foreground text-xs">{hint}</span>
+            </span>
+            <ArrowRight aria-hidden className="text-muted-foreground size-4 shrink-0 rtl:rotate-180" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

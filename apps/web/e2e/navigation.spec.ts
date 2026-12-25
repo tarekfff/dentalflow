@@ -117,21 +117,36 @@ test.describe("on a phone", () => {
     await context.addCookies([{ name: "df_session", value: token, url: "http://localhost:3000" }]);
     await page.goto("/overview");
     const bar = page.getByRole("navigation", { name: "Navigation principale" });
+    const noOverflow = async (path: string) => {
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, path).toBe(0);
+    };
     for (const [label, path] of [
       ["Agenda", "/appointments"],
       ["Patients", "/patients"],
       ["Suivis", "/follow-ups"],
-      ["Finances", "/finances"],
-      ["Réglages", "/settings"],
       ["Accueil", "/overview"],
     ] as const) {
       await bar.getByRole("link", { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(bar.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow, path).toBe(0);
+      await noOverflow(path);
+    }
+    // The other sections are one tap further.
+    for (const [label, path] of [
+      ["CRM", "/crm"],
+      ["Stock", "/stock"],
+      ["Finances", "/finances"],
+      ["Paramètres", "/settings"],
+    ] as const) {
+      await bar.getByRole("button", { name: "Plus" }).click();
+      const more = page.getByRole("dialog", { name: "Autres sections" });
+      await more.getByRole("link", { name: label }).click();
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(more).toBeHidden();
+      await noOverflow(path);
     }
   });
 });

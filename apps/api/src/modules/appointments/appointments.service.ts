@@ -47,7 +47,9 @@ const snapshot = (a: {
 });
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { bookRequest, reopenRequest, winRequest } from '../crm/lead-visits';
 import { NotificationsQueue } from '../notifications/notifications.queue';
+import { StockUseService } from '../stock/stock-use.service';
 import { computeFreeSlots, withinWorkingHours } from './slots';
 
 const include = {
@@ -70,6 +72,7 @@ export class AppointmentsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsQueue,
+    private readonly stock: StockUseService,
   ) {}
 
   private actor(auth: ClinicScope) {
@@ -216,6 +219,8 @@ export class AppointmentsService {
       source?: 'STAFF' | 'ONLINE';
       manageToken?: string;
       whatsappPhone?: string | null;
+      /** The request (CRM) it is booked from. */
+      leadId?: string;
     } = {},
   ): Promise<AppointmentDto> {
     const [org, service] = await Promise.all([
@@ -276,6 +281,7 @@ export class AppointmentsService {
             );
           }
         }
+        await bookRequest(tx, created, extra.leadId);
         await this.audit.record(
           {
             ...this.actor(auth),
@@ -370,6 +376,7 @@ export class AppointmentsService {
         include,
       });
       await reopenFollowUp(tx, current.id);
+      await reopenRequest(tx, current.id);
       await this.audit.record(
         {
           ...this.actor(auth),
@@ -398,9 +405,16 @@ export class AppointmentsService {
       );
     }
     const row = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.appointment.update({
-        where: { id: current.id },
+      // Conditional update: a visit completed twice at once uses its products once.
+      const { count } = await tx.appointment.updateMany({
+        where: { id: current.id, status: current.status },
         data: { status: input.status },
+      });
+      if (count === 0) {
+        throw new ConflictException('This appointment has just been changed');
+      }
+      const updated = await tx.appointment.findUniqueOrThrow({
+        where: { id: current.id },
         include,
       });
       if (input.status === 'COMPLETED') {
@@ -408,8 +422,11 @@ export class AppointmentsService {
           where: { appointmentId: current.id, status: 'BOOKED' },
           data: { status: 'COMPLETED' },
         });
+        await winRequest(tx, current.id);
+        await this.stock.useForVisit(tx, updated, auth.userId ?? null);
       } else if (input.status === 'NO_SHOW') {
         await reopenFollowUp(tx, current.id);
+        await reopenRequest(tx, current.id);
       }
       await this.audit.record(
         {

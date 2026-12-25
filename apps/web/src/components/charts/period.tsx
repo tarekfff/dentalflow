@@ -6,17 +6,26 @@ import { Delta } from "./small";
 
 export const DEFAULT_PERIOD: ReportPeriod = "30d";
 
-export function parsePeriod(value: string | string[] | undefined): ReportPeriod {
-  return REPORT_PERIODS.find((p) => p === value) ?? DEFAULT_PERIOD;
+export function parsePeriod(value: string | string[] | undefined, standard = DEFAULT_PERIOD): ReportPeriod {
+  return REPORT_PERIODS.find((p) => p === value) ?? standard;
 }
 
 /** One choice of period for every number and chart of the page. */
-export function PeriodNav({ path, period }: { path: string; period: ReportPeriod }) {
+export function PeriodNav({
+  path,
+  period,
+  standard = DEFAULT_PERIOD,
+}: {
+  path: string;
+  period: ReportPeriod;
+  /** The period of the page when none is chosen. */
+  standard?: ReportPeriod;
+}) {
   return (
     <SegmentedNav
       label={t.stats.period}
       items={REPORT_PERIODS.map((p) => ({
-        href: p === DEFAULT_PERIOD ? path : `${path}?period=${p}`,
+        href: p === standard ? path : `${path}${path.includes("?") ? "&" : "?"}period=${p}`,
         label: t.stats.periods[p],
         active: p === period,
       }))}

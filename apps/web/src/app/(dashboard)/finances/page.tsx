@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, Info, ReceiptText, Tags, UserRoundX, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarClock, Info, Package, PackagePlus, ReceiptText, Tags, UserRoundX, Wallet, type LucideIcon } from "lucide-react";
 import type { FinanceReportDto, ReportPeriod } from "@dentalflow/validation";
 import { ServiceIcon } from "@/components/booking/parts";
 import { ColumnChart } from "@/components/charts/column-chart";
@@ -193,6 +193,25 @@ function Report({ report: r }: { report: FinanceReportDto }) {
           <Link href="/settings/services">{t.finances.editPrices}</Link>
         </Button>
       </div>
+
+      {r.stock ? (
+        <section aria-label={t.stock.material} data-testid="finance-stock">
+          <dl className="grid gap-4 sm:grid-cols-2 md:gap-6">
+            <Tile
+              icon={Package}
+              label={t.finances.stockUsed}
+              value={formatMoney(r.stock.used)}
+              hint={r.value > 0 ? t.stock.usedShare(formatPercent(r.stock.used / r.value)) : t.stock.materialHint}
+            />
+            <Tile
+              icon={PackagePlus}
+              label={t.finances.stockBought}
+              value={formatMoney(r.stock.bought)}
+              hint={t.stock.materialHint}
+            />
+          </dl>
+        </section>
+      ) : null}
 
       {r.services.length === 0 ? (
         <Card className="text-muted-foreground px-6 py-10 text-center text-sm">{t.finances.nothingDone}</Card>

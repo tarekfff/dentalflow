@@ -37,6 +37,8 @@ const CUSTOM_MESSAGES: Record<string, string> = {
   "End must be after start": t.setup.hours.endAfterStart,
   "The range must end after it starts": t.errors.rangeEnd,
   "Pick the new date": t.errors.required,
+  "Pick a reason": t.errors.required,
+  "Write the note": t.errors.required,
 };
 
 export function localizeError(message: string | undefined): string | undefined {
